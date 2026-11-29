@@ -14,8 +14,11 @@ package org.lineageos.glimpse.ui
  *   columns from the available content width.
  * - >= 800dp: the editor splits canvas (~75%) and tools (~25%).
  *
- * Height matters for the split: a short window falls back to a single
- * column instead of forcing a cramped two-column layout.
+ * Height only gates the fallback for the GIF/ID editors: below 230dp they
+ * keep the single-column layout. The image editor never falls back — a
+ * short, wide pane (25%/50% split-screen) borrows the same two-column
+ * interface as large screens and landscape, with the tools column made
+ * scrollable ([needsScrollableColumn]) so Cancel/Save stay reachable.
  *
  * This object is pure Kotlin (no Android view dependencies) so the
  * breakpoint and span math can be unit-tested on the JVM.
@@ -30,7 +33,11 @@ object LargeScreenLayout {
      */
     const val TWO_COLUMN_MIN_WIDTH_DP = 800
 
-    /** Minimum window height for the two-column editor; below this, fall back. */
+    /**
+     * Fallback height gate: below this a wide-but-short window falls back
+     * to single-column (GIF/ID editors). The image editor instead keeps two
+     * columns and scrolls its tools column — see [needsScrollableColumn].
+     */
     const val TWO_COLUMN_MIN_HEIGHT_DP = 230
 
     /** Maximum width for bottom sheets on wide windows (kept bottom-anchored). */
@@ -49,16 +56,65 @@ object LargeScreenLayout {
 
     /**
      * Editor mode for the given available window size in dp.
-     * Two columns require both a wide window and enough height.
+     *
+     * @param fallBackWhenShort when true (GIF/ID editors) a wide-but-short
+     *   window (< [TWO_COLUMN_MIN_HEIGHT_DP]) falls back to single-column.
+     *   The image editor passes false: 25%/50% split-screen panes borrow the
+     *   large-screen/landscape two-column interface instead, with a
+     *   scrollable tools column ([needsScrollableColumn]).
      */
-    fun editorLayoutMode(availableWidthDp: Int, availableHeightDp: Int): EditorLayoutMode =
+    fun editorLayoutMode(
+        availableWidthDp: Int,
+        availableHeightDp: Int,
+        fallBackWhenShort: Boolean = true,
+    ): EditorLayoutMode =
         if (availableWidthDp >= TWO_COLUMN_MIN_WIDTH_DP &&
-            availableHeightDp >= TWO_COLUMN_MIN_HEIGHT_DP
+            (!fallBackWhenShort || availableHeightDp >= TWO_COLUMN_MIN_HEIGHT_DP)
         ) {
             EditorLayoutMode.TWO_COLUMN
         } else {
             EditorLayoutMode.SINGLE_COLUMN
         }
+
+    /**
+     * True when the two-column tools column must scroll: the pane is
+     * shorter than [TWO_COLUMN_MIN_HEIGHT_DP], so the stacked column
+     * (tabs + strip + history + Cancel/Save) no longer fits and would
+     * otherwise clip the bottom row off the window.
+     */
+    fun needsScrollableColumn(
+        mode: EditorLayoutMode,
+        availableHeightDp: Int,
+    ): Boolean =
+        mode == EditorLayoutMode.TWO_COLUMN &&
+            availableHeightDp < TWO_COLUMN_MIN_HEIGHT_DP
+
+    /**
+     * True when the single-column deck must be compacted so a short window
+     * keeps a clearly visible photo canvas (ruling ⑥ short-window fix).
+     *
+     * Wide short panes now borrow the two-column UI and are never
+     * single-column, so this only applies to narrow windows: below the
+     * fallback height the wrap-content deck — strip + tabs + action bar —
+     * is taller than the window and would otherwise squeeze the canvas
+     * (and the photo in it) to zero height.
+     */
+    fun needsCompactDeck(mode: EditorLayoutMode, availableHeightDp: Int): Boolean =
+        mode == EditorLayoutMode.SINGLE_COLUMN &&
+            availableHeightDp < TWO_COLUMN_MIN_HEIGHT_DP
+
+    /**
+     * Height cap in px for the compacted bottom deck: the deck (including
+     * its inset padding) may take at most half of the window, so the canvas
+     * above it always keeps >= half of the window height visible — the area
+     * where CropImageView fit-centers the photo. With no inset padding this
+     * is exactly `windowHeightPx / 2`: 832x96dp -> deck 48dp / canvas 48dp,
+     * 832x192dp -> deck 96dp / canvas 96dp.
+     */
+    fun compactDeckMaxHeightPx(windowHeightPx: Int, deckPaddingPx: Int = 0): Int {
+        if (windowHeightPx <= 0) return 0
+        return (windowHeightPx - 2 * deckPaddingPx).coerceAtLeast(0) / 2
+    }
 
     /** True when the window is wide enough for the capped bottom-sheet treatment. */
     fun isWideWindow(availableWidthDp: Int): Boolean = availableWidthDp >= COMPACT_MAX_WIDTH_DP

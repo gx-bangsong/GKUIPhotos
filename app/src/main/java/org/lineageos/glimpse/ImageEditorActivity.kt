@@ -73,6 +73,7 @@ import org.lineageos.glimpse.models.CustomShape
 import org.lineageos.glimpse.models.MarkupFonts
 import org.lineageos.glimpse.models.CustomShapeParseResult
 import org.lineageos.glimpse.ui.DeckPanelOps
+import org.lineageos.glimpse.ui.DeckScrollWrap
 import org.lineageos.glimpse.ui.EditorLayoutSwitcher
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.applyWideScreenCap
@@ -426,17 +427,52 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     /** Last applied editor split mode; guards against redundant constraint re-application. */
     private var appliedEditorMode: LargeScreenLayout.EditorLayoutMode? = null
 
+    /** Short-window deck compaction state (ruling ⑥ short-window fix). */
+    private var appliedCompactDeck: Boolean? = null
+    private var appliedDeckWindowPx: Int = 0
+    private var appliedDeckPaddingPx: Int = 0
+    /** Two-column scrollable-tools state for short panes (ruling ⑥). */
+    private var appliedScrollColumn: Boolean? = null
+
     /**
      * Apply the single/two-column editor split for the given available
      * window size in dp (ruling ⑥). No-op while the mode is unchanged, so
      * the root layout listener can call this on every layout pass.
      */
     private fun updateEditorLayoutMode(widthDp: Int, heightDp: Int) {
-        val mode = LargeScreenLayout.editorLayoutMode(widthDp, heightDp)
-        if (mode == appliedEditorMode) return
-        appliedEditorMode = mode
-        EditorLayoutSwitcher.apply(findViewById(R.id.editorRootLayout), mode)
-        applyDeckPresentation(mode)
+        // Image editor: width-only split gate — 25%/50% full-width panes
+        // borrow the large-screen/landscape two-column interface instead of
+        // falling back (GIF/ID editors keep the 230dp height fallback).
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+        )
+        val compactDeck = LargeScreenLayout.needsCompactDeck(mode, heightDp)
+        val scrollColumn = LargeScreenLayout.needsScrollableColumn(mode, heightDp)
+        val windowPx = findViewById<View>(R.id.editorRootLayout).height
+        val deckPaddingPx = (editorBottomDeck as? LinearLayout)?.paddingBottom ?: 0
+        // Re-run when the mode flips, when compaction starts/stops, when the
+        // two-column tools column starts/stops scrolling, or (while
+        // compacting) when the actual window height or the deck's inset
+        // padding changes — the deck cap must track the real split-pane size.
+        if (mode == appliedEditorMode &&
+            compactDeck == appliedCompactDeck &&
+            scrollColumn == appliedScrollColumn &&
+            (!compactDeck ||
+                (windowPx == appliedDeckWindowPx && deckPaddingPx == appliedDeckPaddingPx))
+        ) {
+            return
+        }
+        if (mode != appliedEditorMode) {
+            appliedEditorMode = mode
+            EditorLayoutSwitcher.apply(findViewById(R.id.editorRootLayout), mode)
+        }
+        appliedCompactDeck = compactDeck
+        appliedScrollColumn = scrollColumn
+        appliedDeckWindowPx = windowPx
+        appliedDeckPaddingPx = deckPaddingPx
+        applyDeckPresentation(mode, compactDeck, scrollColumn, windowPx)
     }
 
     /**
@@ -451,8 +487,25 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
      * [adjustParameters] / `currentFilter` / CropImageView /
      * AnnotationOverlayView, so nothing is lost across the switch.
      */
-    private fun applyDeckPresentation(mode: LargeScreenLayout.EditorLayoutMode) {
+    private fun applyDeckPresentation(
+        mode: LargeScreenLayout.EditorLayoutMode,
+        compactDeck: Boolean,
+        scrollColumn: Boolean,
+        windowPx: Int,
+    ) {
         val twoColumn = mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+
+        // Short-window guards (ruling ⑥ short-window fix): a wide 25%/50%
+        // split pane borrows the two-column interface with a scrollable
+        // tools column (Cancel/Save stay reachable); a narrow short pane
+        // compacts the bottom deck so the canvas keeps half the window.
+        DeckScrollWrap.apply(
+            editorBottomDeck as LinearLayout,
+            mode,
+            compactDeck,
+            windowPx,
+            scrollColumn,
+        )
 
         // Crop (ruling ⑥ round 3): the right column keeps only the
         // free/rotate/flip/reset tool row; the 0° angle text + ruler are
