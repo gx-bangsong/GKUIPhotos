@@ -63,6 +63,7 @@ import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.MotionPhoto
 import org.lineageos.glimpse.models.RequestStatus
+import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.dialogs.ImageToolboxBottomSheet
 import org.lineageos.glimpse.ui.dialogs.MediaInfoBottomSheetDialog
 import org.lineageos.glimpse.ui.dialogs.SharePrivacyBottomSheet
@@ -289,7 +290,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                     // the only entry, since the floating capsule is hidden for
                     // videos so it can't cover the progress bar.
                     viewModel.displayedMedia.value?.let {
-                        ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it).show()
+                        ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it)
+                            .also { it.applyWideScreenCap() }.show()
                     }
                     true
                 }
@@ -359,7 +361,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         // Module 6: offline image/video toolbox.
         toolboxButton.setOnClickListener {
             viewModel.displayedMedia.value?.let {
-                ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it).show()
+                ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it)
+                    .also { it.applyWideScreenCap() }.show()
             }
         }
 
@@ -368,7 +371,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
             findViewById<View>(button).setOnClickListener {
                 viewModel.displayedMedia.value?.let { media ->
                     ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity,
-                        listOf(media), section = section).show()
+                        listOf(media), section = section)
+                        .also { it.applyWideScreenCap() }.show()
                 }
             }
         }

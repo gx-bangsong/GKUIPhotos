@@ -9,11 +9,14 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.constraintlayout.widget.Guideline
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,10 +60,20 @@ class EditorLayoutSwitcherTest {
         }
         guide = Guideline(context).apply {
             id = R.id.editorSplitGuide
+            // Mirrors activity_image_editor.xml: wrap_content + a percent.
+            // A bare MATCH_PARENT x MATCH_PARENT guideline LP without a
+            // percent leaves mVerticalDimensionFixed=false after validate(),
+            // and ConstraintLayout then asks the vertical guideline widget
+            // for getAnchor(TOP) — which is null (NPE at
+            // applyConstraintsFromLayoutParams:1485) the first time a mode
+            // is applied without a percent, i.e. SINGLE_COLUMN first.
             layoutParams = ConstraintLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            ).apply { orientation = ConstraintLayout.LayoutParams.VERTICAL }
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                orientation = ConstraintLayout.LayoutParams.VERTICAL
+                guidePercent = 0.7f
+            }
         }
 
         // Initial single-column constraints, as in activity_image_editor.xml.
@@ -206,5 +219,81 @@ class EditorLayoutSwitcherTest {
         assertEquals(1200, crop.width)
         assertEquals(400, deck.width)
         assertEquals(height - deckChildHeight, deck.getChildAt(0).top)
+    }
+
+    @Test
+    fun shortSplitScreenPanesUseScrollableTwoColumnWithFullHeightCanvas() {
+        // Ruling ⑥ short-window fix: the 25%/50%-height split panes of the
+        // 832x384dp reference (96dp / 192dp tall, full width) borrow the
+        // large-screen / landscape two-column interface instead of squeezing
+        // the canvas above a bottom deck — the photo keeps the full pane
+        // height on the left, and the tools column on the right scrolls so
+        // Cancel/Save stay reachable.
+        EditorLayoutSwitcher.apply(root, EditorLayoutMode.TWO_COLUMN)
+
+        DeckScrollWrap.apply(
+            deck, EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 96, scrollColumn = true,
+        )
+        measurePhase(832, 96)
+        // Canvas: full pane height, left 75% at the 0.75 guide.
+        assertEquals(0, crop.top)
+        assertEquals(96, crop.height)
+        assertEquals(96, crop.bottom)
+        assertEquals(624, crop.width)
+        assertEquals(crop.right, deck.left)
+        assertEquals(crop.height, overlay.height)
+        // Tools column: right 25%, full pane height, wrapped + scrollable.
+        assertEquals(208, deck.width)
+        assertEquals(96, deck.height)
+        assertEquals(96, deck.bottom)
+        assertTrue(deck.getChildAt(0) is ScrollView)
+        val scroll = deck.getChildAt(0) as ScrollView
+        assertEquals(96, scroll.height)
+        assertTrue(scroll.canScrollVertically(1))
+
+        // 50% pane: same interface, taller canvas; content still overflows.
+        DeckScrollWrap.apply(
+            deck, EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 192, scrollColumn = true,
+        )
+        measurePhase(832, 192)
+        assertEquals(0, crop.top)
+        assertEquals(192, crop.height)
+        assertEquals(192, crop.bottom)
+        assertEquals(624, crop.width)
+        assertEquals(192, deck.height)
+        assertTrue((deck.getChildAt(0) as ScrollView).canScrollVertically(1))
+
+        // Growing out of the short pane unwraps back to the flat column.
+        DeckScrollWrap.apply(
+            deck, EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 384, scrollColumn = false,
+        )
+        measurePhase(832, 384)
+        assertFalse(deck.getChildAt(0) is ScrollView)
+        assertEquals(384, crop.height)
+        assertEquals(624, crop.width)
+        assertEquals(208, deck.width)
+        assertEquals(deckChildHeight, deck.getChildAt(0).height)
+    }
+
+    /** layout() with the full failure stack (and tree state) in the message. */
+    private fun measurePhase(w: Int, h: Int) {
+        try {
+            layout(w, h)
+        } catch (t: Throwable) {
+            val tree = (0 until root.childCount).joinToString { i ->
+                val c = root.getChildAt(i)
+                "${c.javaClass.simpleName}#${c.id}(lp=${c.layoutParams?.javaClass?.simpleName})"
+            } +
+                " | deck.children=" + (0 until deck.childCount).joinToString { i ->
+                    val c = deck.getChildAt(i)
+                    "${c.javaClass.simpleName}(h=${c.layoutParams?.let {
+                        (it as? LinearLayout.LayoutParams)?.height
+                    }})"
+                }
+            throw AssertionError("[phase ${w}x$h] tree=$tree :: ${t.stackTraceToString()}")
+        }
     }
 }

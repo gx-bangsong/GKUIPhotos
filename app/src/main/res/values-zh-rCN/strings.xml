@@ -381,6 +381,10 @@
     <string name="toolbox_video_to_gif_estimate">约 %1$d 秒 • %2$d fps • %3$dp • 约 %4$d 帧</string>
     <string name="toolbox_video_to_gif_estimate_reduced">约 %1$d 秒 • %2$s fps（已从 %3$d fps 降低，上限 %5$d 帧）• %4$dp • %5$d 帧</string>
 
+    <!-- 图像工具箱芯片不透明度（设置） -->
+    <string name="toolbox_chip_opacity_title">图像工具箱芯片不透明度</string>
+    <string name="toolbox_chip_opacity_summary">工具箱芯片的不透明度（压缩 / 转换 / 滤镜等）</string>
+
     <!-- 分享隐私（模块 2） -->
     <string name="share_privacy_title">隐私分享</string>
     <string name="share_privacy_subtitle">将从用于分享的副本中抹除元数据，不会修改原文件。</string>

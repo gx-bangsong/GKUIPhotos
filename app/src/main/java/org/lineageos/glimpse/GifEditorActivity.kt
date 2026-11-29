@@ -17,16 +17,21 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.view.MenuItem
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +60,9 @@ import java.io.ByteArrayOutputStream
  */
 class GifEditorActivity : AppCompatActivity(R.layout.activity_gif_editor) {
 
-    private val toolbar by lazy { findViewById<MaterialToolbar>(R.id.toolbar) }
-    private val appBarLayout by lazy { findViewById<View>(R.id.appBarLayout) }
+    private val gifActionBar by lazy { findViewById<View>(R.id.gifActionBar) }
+    private val gifCancelButton by lazy { findViewById<View>(R.id.gifCancelButton) }
+    private val gifSaveButton by lazy { findViewById<View>(R.id.gifSaveButton) }
     private val gifRootLayout by lazy { findViewById<android.view.ViewGroup>(R.id.gifRootLayout) }
     private val gifPreviewFrame by lazy { findViewById<View>(R.id.gifPreviewFrame) }
     private val gifControlPanel by lazy { findViewById<View>(R.id.gifControlPanel) }
@@ -101,18 +107,36 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_gif_editor) {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Round 6: immersive status bar (the theme's purple bar never
+        // reaches the edge) + white status icons on the dark editor.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         sourceUri = intent.data ?: intent.getParcelableExtra<Uri>(EXTRA_MEDIA_URI)
         val uri = sourceUri
         if (uri == null) { finish(); return }
 
-        toolbar.setNavigationOnClickListener { finish() }
-        toolbar.setOnMenuItemClickListener(::onMenuItemSelected)
+        // Image-editor-style action bar: 取消 closes, 保存 exports.
+        gifCancelButton.setOnClickListener { finish() }
+        gifSaveButton.setOnClickListener { onExport() }
+
+        // Edge-to-edge: the root pads below the status bar and above the
+        // navigation bar; the bottom-docked action bar sits on the nav inset.
+        ViewCompat.setOnApplyWindowInsetsListener(gifRootLayout) { v, insets ->
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.setPadding(0, status.top, 0, nav.bottom)
+            insets
+        }
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
+            false
 
         // Capture the single-column geometry before any split is applied.
+        // The preview must clear both the control panel and the bottom
+        // action bar (round 6/7), so bake its height into the margin.
         gifSinglePreviewBottomMargin =
-            (gifPreviewFrame.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin
+            (gifPreviewFrame.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin +
+                (gifActionBar.layoutParams?.height ?: 0).coerceAtLeast(0)
         gifSinglePanelHeight = gifControlPanel.layoutParams.height
 
         // configChanges: rotation re-arranges the inflated tree in place.
@@ -164,13 +188,6 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_gif_editor) {
         }
     }
 
-    private fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_export) {
-            onExport()
-            return true
-        }
-        return false
-    }
 
     private fun changeSpeed(factor: Float) {
         speedMultiplier = (speedMultiplier * factor).coerceIn(0.25f, 8f)
@@ -206,7 +223,14 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_gif_editor) {
      * re-inflates, so this runs from the root layout listener.
      */
     private fun updateSplitMode(widthDp: Int, heightDp: Int) {
-        val mode = LargeScreenLayout.editorLayoutMode(widthDp, heightDp)
+        // GIF editor: width-only split gate — 25%/50% full-width panes borrow
+        // the large-screen/landscape two-column interface instead of falling
+        // back (matching the image editor, fallBackWhenShort = false).
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+        )
         if (mode == appliedSplitMode) return
         // Not measured yet: keep the mode unmarked so the first real layout
         // pass still applies it.
@@ -218,17 +242,48 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_gif_editor) {
         if (applied) appliedSplitMode = mode
     }
 
-    /** Keep the right-column panel below the toolbar (ruling ⑥ round 3). */
+    /**
+     * Keep content clear of the bottom-docked action bar (round 6/7): the
+     * 取消/保存 bar spans the full width at the screen bottom, so both the
+     * preview (left column / single stack) and the control panel stop
+     * above it. The status-bar inset is handled by the root padding.
+     */
     private fun applyPanelTopInset() {
-        val lp = gifControlPanel.layoutParams as android.view.ViewGroup.MarginLayoutParams
-        val top = if (appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) {
-            appBarLayout.height
-        } else {
-            0
+        val actionBarH = gifActionBar.height.takeIf { it > 0 }
+            ?: (56 * resources.displayMetrics.density).toInt()
+        val previewLp =
+            gifPreviewFrame.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        val previewBottom =
+            if (appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) {
+                actionBarH
+            } else {
+                gifSinglePreviewBottomMargin
+            }
+        if (previewLp.bottomMargin != previewBottom) {
+            previewLp.bottomMargin = previewBottom
+            gifPreviewFrame.layoutParams = previewLp
         }
-        if (lp.topMargin != top) {
-            lp.topMargin = top
+        val lp = gifControlPanel.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        val changed = lp.topMargin != 0 || lp.bottomMargin != actionBarH
+        if (changed) {
+            lp.topMargin = 0
+            lp.bottomMargin = actionBarH
             gifControlPanel.layoutParams = lp
+        }
+        // Two-column: shrink the action bar to the panel column width and pin
+        // it to the panel's bottom-right corner; single-column: full width.
+        val twoColumn = appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+        val abLp = gifActionBar.layoutParams as? CoordinatorLayout.LayoutParams ?: return
+        val rootW = gifRootLayout.width
+        val panelW =
+            if (twoColumn && rootW > 0) (rootW * 0.25f).roundToInt()
+            else ViewGroup.LayoutParams.MATCH_PARENT
+        val wantWidth = if (twoColumn) panelW else ViewGroup.LayoutParams.MATCH_PARENT
+        val wantGravity = if (twoColumn) Gravity.END or Gravity.BOTTOM else Gravity.BOTTOM
+        if (abLp.width != wantWidth || abLp.gravity != wantGravity) {
+            abLp.width = wantWidth
+            abLp.gravity = wantGravity
+            gifActionBar.layoutParams = abLp
         }
     }
 

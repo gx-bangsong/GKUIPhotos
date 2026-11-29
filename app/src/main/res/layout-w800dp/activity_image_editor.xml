@@ -70,22 +70,31 @@
 
         <!-- Tier 1: Contextual Strip for the active category -->
         <!-- Two-column icon tab row; hidden in single-column layouts (ruling ⑥ round 2). -->
-        <LinearLayout
-            android:id="@+id/iconTabBar"
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp"
-            android:visibility="gone" />
+            android:clipToPadding="false"
+            android:fadingEdgeLength="16dp"
+            android:requiresFadingEdge="horizontal"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/iconTabBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:visibility="gone" />
+        </HorizontalScrollView>
 
         <FrameLayout
             android:id="@+id/contextualStripContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="96dp"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="8dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp">
 
@@ -131,8 +140,8 @@
                             android:id="@+id/cropRatioItem"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="14dp"
-                            android:minWidth="@dimen/editor_tool_item_min_width"
+                            android:layout_marginHorizontal="0dp"
+                            android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
                             android:clickable="true"
                             android:focusable="true"
@@ -167,8 +176,8 @@
                             android:id="@+id/cropRotateItem"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="14dp"
-                            android:minWidth="@dimen/editor_tool_item_min_width"
+                            android:layout_marginHorizontal="0dp"
+                            android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
                             android:clickable="true"
                             android:focusable="true"
@@ -202,8 +211,8 @@
                             android:id="@+id/cropFlipItem"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="14dp"
-                            android:minWidth="@dimen/editor_tool_item_min_width"
+                            android:layout_marginHorizontal="0dp"
+                            android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
                             android:clickable="true"
                             android:focusable="true"
@@ -239,12 +248,14 @@
                             android:id="@+id/cropResetButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
+                            android:layout_marginStart="0dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
+                            android:minWidth="36dp"
                             android:gravity="center"
                             android:clickable="true"
                             android:focusable="true"
-                            android:padding="8dp"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="8dp"
                             android:text="@string/editor_adjust_reset"
                             android:textColor="#A8C7FA"
                             android:textSize="12sp" />

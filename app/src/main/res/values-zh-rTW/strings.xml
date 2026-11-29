@@ -380,6 +380,10 @@
     <string name="toolbox_video_to_gif_estimate">約 %1$d 秒 • %2$d fps • %3$dp • 約 %4$d 幀</string>
     <string name="toolbox_video_to_gif_estimate_reduced">約 %1$d 秒 • %2$s fps（已從 %3$d fps 降低，上限 %5$d 幀）• %4$dp • %5$d 幀</string>
 
+    <!-- 圖像工具箱芯片不透明度（設定） -->
+    <string name="toolbox_chip_opacity_title">圖像工具箱芯片不透明度</string>
+    <string name="toolbox_chip_opacity_summary">工具箱芯片的不透明度（壓縮 / 轉換 / 濾鏡等）</string>
+
     <!-- 分享隱私（模組 2） -->
     <string name="share_privacy_title">隱私分享</string>
     <string name="share_privacy_subtitle">將從用於分享的副本中抹除中繼資料，不會修改原始檔案。</string>

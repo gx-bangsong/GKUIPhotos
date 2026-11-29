@@ -95,6 +95,18 @@
             app:summary="@string/edit_save_behavior_description"
             app:title="@string/edit_save_behavior_title" />
 
+        <!-- Image toolbox chip opacity (module 6) -->
+        <SeekBarPreference
+            android:max="100"
+            app:defaultValue="100"
+            app:iconSpaceReserved="false"
+            app:key="toolbox_chip_opacity"
+            app:min="30"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:summary="@string/toolbox_chip_opacity_summary"
+            app:title="@string/toolbox_chip_opacity_title" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

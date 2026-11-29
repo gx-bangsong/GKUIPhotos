@@ -8,6 +8,8 @@
     <style name="Theme.Glimpse" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="windowActionModeOverlay">true</item>
+        <!-- Module 6: toolbox chips without the default 1px outline (flat pills). -->
+        <item name="chipStyle">@style/Widget.Glimpse.ToolboxChip</item>
     </style>
 
     <!-- Top app bar option -->
@@ -78,5 +80,13 @@
     <!-- Set wallpaper dialog theme -->
     <style name="Theme.Glimpse.SetWallpaperDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog.Centered">
         <item name="listItemLayout">@layout/set_wallpaper_dialog_item</item>
+    </style>
+
+    <!-- Module 6: toolbox chips without the default 1px outline (flat pills).
+         Widget.Material3.Chip / Widget.Material3.Chip.Action are not available
+         in material 1.14.0-alpha10; inherit from Widget.MaterialComponents.Chip.Action
+         instead (which exists in this version). -->
+    <style name="Widget.Glimpse.ToolboxChip" parent="Widget.MaterialComponents.Chip.Action">
+        <item name="chipStrokeWidth">0dp</item>
     </style>
 </resources>
