@@ -998,8 +998,17 @@ class GifTimingInstrumentedTest {
         resolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
         try {
             runOnMainWithTimeout(instrumentation, "trigger GIF export") {
-                val toolbar = editor.findViewById<Toolbar>(R.id.toolbar)
-                check(toolbar.menu.performIdentifierAction(R.id.action_export, 0)) { "Export menu item was not handled" }
+                // Candidate: the toolbar was replaced by a docked Save button
+                // (gifSaveButton, resolved by name so the baseline job still
+                // compiles); baseline keeps the toolbar export menu item.
+                val saveId = context.resources.getIdentifier("gifSaveButton", "id", context.packageName)
+                val save = if (saveId != 0) editor.findViewById<View>(saveId) else null
+                if (save != null) {
+                    check(save.isEnabled && save.performClick()) { "GIF Save button was not handled" }
+                } else {
+                    val toolbar = requireNotNull(editor.findViewById<Toolbar>(R.id.toolbar)) { "No GIF export control" }
+                    check(toolbar.menu.performIdentifierAction(R.id.action_export, 0)) { "Export menu item was not handled" }
+                }
             }
             val deadline = SystemClock.uptimeMillis() + 30_000
             var found: Uri? = null

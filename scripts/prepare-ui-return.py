@@ -144,6 +144,12 @@ with zipfile.ZipFile(out / 'ui-evidence.zip', 'w', compression=zipfile.ZIP_DEFLA
                          sorted(folder.glob('markup-custom-shape.png')) + sorted(folder.glob('markup-custom-shape.xml'))):
                 if file.is_file():
                     archive.write(file, f'{name}/{file.name}')
+        # Split-screen (freeform pane) captures and their measured geometry use synthetic fixtures.
+        if name.startswith('ui-candidate-'):
+            for file in (sorted(folder.glob('split-*.png')) + sorted(folder.glob('split-*.xml')) +
+                         sorted(folder.glob('split-screen-status*.txt'))):
+                if file.is_file():
+                    archive.write(file, f'{name}/{file.name}')
         # Include only synthetic multitouch evidence and sanitized JUnit cases for this suite.
         for file in sorted(folder.glob('touch-*.png')) + sorted(folder.glob('touch-*-trace.txt')):
             if file.is_file():

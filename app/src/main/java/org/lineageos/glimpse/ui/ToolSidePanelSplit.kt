@@ -39,6 +39,7 @@ object ToolSidePanelSplit {
         mode: LargeScreenLayout.EditorLayoutMode,
         singlePreviewBottomMarginPx: Int,
         singlePanelHeightPx: Int,
+        canvasFraction: Float = GUIDE_PERCENT,
     ): Boolean {
         val width = root.width
         if (width <= 0) return false
@@ -48,7 +49,7 @@ object ToolSidePanelSplit {
 
         when (mode) {
             LargeScreenLayout.EditorLayoutMode.TWO_COLUMN -> {
-                val split = (width * GUIDE_PERCENT).roundToInt()
+                val split = (width * canvasFraction).roundToInt()
                 previewLp.width = split
                 (previewLp as? ViewGroup.MarginLayoutParams)?.bottomMargin = 0
                 panelLp.width = width - split

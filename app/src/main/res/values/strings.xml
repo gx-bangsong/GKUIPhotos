@@ -477,6 +477,10 @@
     <string name="toolbox_edit_section">Batch edit</string>
     <string name="toolbox_edit_run">Apply edit</string>
 
+    <!-- Image toolbox chip opacity (settings) -->
+    <string name="toolbox_chip_opacity_title">Image toolbox chip opacity</string>
+    <string name="toolbox_chip_opacity_summary">Transparency of the floating Toolbox / Compress / Convert buttons over the photo</string>
+
     <!-- Privacy watermark in image editor -->
     <string name="editor_watermark">Privacy watermark</string>
     <string name="editor_watermark_description">Add repeating tiled watermark across the image to prevent sensitive document abuse</string>

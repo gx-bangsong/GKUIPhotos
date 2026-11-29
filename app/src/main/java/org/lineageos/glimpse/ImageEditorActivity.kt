@@ -73,6 +73,7 @@ import org.lineageos.glimpse.models.CustomShape
 import org.lineageos.glimpse.models.MarkupFonts
 import org.lineageos.glimpse.models.CustomShapeParseResult
 import org.lineageos.glimpse.ui.DeckPanelOps
+import org.lineageos.glimpse.ui.DeckScrollWrap
 import org.lineageos.glimpse.ui.EditorLayoutSwitcher
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.applyWideScreenCap
@@ -425,6 +426,24 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
     /** Last applied editor split mode; guards against redundant constraint re-application. */
     private var appliedEditorMode: LargeScreenLayout.EditorLayoutMode? = null
+    /** Last applied two-column canvas share (see [LargeScreenLayout.canvasFraction]). */
+    private var appliedCanvasFraction = LargeScreenLayout.CANVAS_FRACTION
+
+    /** Short-window deck compaction state (ruling ⑥ short-window fix). */
+    private var appliedCompactDeck: Boolean? = null
+    private var appliedDeckWindowPx: Int = 0
+    private var appliedDeckPaddingPx: Int = 0
+    /** Two-column scrollable-tools state for short panes (ruling ⑥). */
+    private var appliedScrollColumn: Boolean? = null
+    /**
+     * Natural (uncapped) height of the flat single-column deck in dp;
+     * drives the dynamic half-window compact trigger (round 6). Recorded
+     * only while the deck is laid out flat, so an applied cap never
+     * overwrites the real content height with the capped one.
+     */
+    private var appliedDeckNaturalDp: Float = 0f
+    /** One-shot install flag for the icon-tab re-fit listener (round 7). */
+    private var iconTabBarFitInstalled = false
 
     /**
      * Apply the single/two-column editor split for the given available
@@ -432,11 +451,56 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
      * the root layout listener can call this on every layout pass.
      */
     private fun updateEditorLayoutMode(widthDp: Int, heightDp: Int) {
-        val mode = LargeScreenLayout.editorLayoutMode(widthDp, heightDp)
-        if (mode == appliedEditorMode) return
-        appliedEditorMode = mode
-        EditorLayoutSwitcher.apply(findViewById(R.id.editorRootLayout), mode)
-        applyDeckPresentation(mode)
+        // Image editor: width-only split gate — 25%/50% full-width panes
+        // borrow the large-screen/landscape two-column interface instead of
+        // falling back (GIF/ID editors keep the 230dp height fallback).
+        // Round 10: any split-screen pane — landscape top/bottom, landscape
+        // left/right or portrait top/bottom, 25% or 50% — is two-column even
+        // below the 800dp width gate.
+        val multiWindow = isInMultiWindowMode
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+            inMultiWindow = multiWindow,
+        )
+        // Compact when the pane is below the fixed gate, or (round 6) when
+        // the flat deck's natural height would eat more than half the window
+        // — portrait split panes clear the 230dp gate yet still collapse the
+        // canvas to a sliver without the dynamic trigger.
+        val compactDeck = LargeScreenLayout.needsCompactDeck(mode, heightDp) ||
+            (mode == LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN &&
+                LargeScreenLayout.deckExceedsHalfWindow(appliedDeckNaturalDp, heightDp))
+        val scrollColumn = LargeScreenLayout.needsScrollableColumn(mode, heightDp, multiWindow)
+        val windowPx = findViewById<View>(R.id.editorRootLayout).height
+        val deckPaddingPx = (editorBottomDeck as? LinearLayout)?.paddingBottom ?: 0
+        // Re-run when the mode flips, when compaction starts/stops, when the
+        // two-column tools column starts/stops scrolling, or (while
+        // compacting) when the actual window height or the deck's inset
+        // padding changes — the deck cap must track the real split-pane size.
+        // Round 10 follow-up: narrow split panes keep a >= 200dp tools column.
+        val canvasFraction = LargeScreenLayout.canvasFraction(widthDp)
+        val fractionChanged = mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN &&
+            canvasFraction != appliedCanvasFraction
+        if (mode == appliedEditorMode &&
+            !fractionChanged &&
+            compactDeck == appliedCompactDeck &&
+            scrollColumn == appliedScrollColumn &&
+            (!compactDeck ||
+                (windowPx == appliedDeckWindowPx && deckPaddingPx == appliedDeckPaddingPx))
+        ) {
+            return
+        }
+        if (mode != appliedEditorMode || fractionChanged) {
+            appliedEditorMode = mode
+            appliedCanvasFraction = canvasFraction
+            EditorLayoutSwitcher.apply(findViewById(R.id.editorRootLayout), mode, canvasFraction)
+        }
+        appliedCompactDeck = compactDeck
+        appliedScrollColumn = scrollColumn
+        appliedDeckWindowPx = windowPx
+        appliedDeckPaddingPx = deckPaddingPx
+        applyDeckPresentation(mode, compactDeck, scrollColumn, windowPx)
     }
 
     /**
@@ -451,8 +515,25 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
      * [adjustParameters] / `currentFilter` / CropImageView /
      * AnnotationOverlayView, so nothing is lost across the switch.
      */
-    private fun applyDeckPresentation(mode: LargeScreenLayout.EditorLayoutMode) {
+    private fun applyDeckPresentation(
+        mode: LargeScreenLayout.EditorLayoutMode,
+        compactDeck: Boolean,
+        scrollColumn: Boolean,
+        windowPx: Int,
+    ) {
         val twoColumn = mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+
+        // Short-window guards (ruling ⑥ short-window fix): a wide 25%/50%
+        // split pane borrows the two-column interface with a scrollable
+        // tools column (Cancel/Save stay reachable); a narrow short pane
+        // compacts the bottom deck so the canvas keeps half the window.
+        DeckScrollWrap.apply(
+            editorBottomDeck as LinearLayout,
+            mode,
+            compactDeck,
+            windowPx,
+            scrollColumn,
+        )
 
         // Crop (ruling ⑥ round 3): the right column keeps only the
         // free/rotate/flip/reset tool row; the 0° angle text + ruler are
@@ -463,6 +544,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             stripCrop, cropToolsScroll, cropAngleText, cropAngleRuler, twoColumn, cropRulerAnchor,
         )
         cropRulerAnchor.isVisible = twoColumn
+        // Round 9: fit the crop row into the right column on both layout
+        // trees (a portrait-opened activity keeps the default tree after
+        // rotating to landscape) and clear any stale scroll offset.
+        DeckPanelOps.applyCropRowSpacing(
+            cropToolsScroll, twoColumn, resources.displayMetrics.density,
+        )
 
         // Aspect-ratio grid (ruling ⑥ round 4, google-fotos-tablet-design-2):
         // ratios are a peer section of rotate/flip in the right column —
@@ -555,6 +642,15 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             // Re-evaluate the split whenever the root is laid out; the view
             // width is the authoritative available width for the mode.
             val density = rootView.resources.displayMetrics.density
+            // Round 6: a flat single-column deck's laid-out height is its
+            // natural height — record it (in dp) before the mode pass so the
+            // dynamic half-window compact check below sees fresh content.
+            if (appliedEditorMode == LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN &&
+                appliedCompactDeck != true &&
+                editorBottomDeck.height > 0
+            ) {
+                appliedDeckNaturalDp = editorBottomDeck.height / density
+            }
             updateEditorLayoutMode(
                 (rootView.width / density).roundToInt(),
                 (rootView.height / density).roundToInt(),
@@ -715,6 +811,13 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         updateEditorLayoutMode(newConfig.screenWidthDp, newConfig.screenHeightDp)
     }
 
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // Entering/leaving split-screen flips the two-column gate even when
+        // the pane size happens to stay the same (round 10).
+        updateEditorLayoutMode(newConfig.screenWidthDp, newConfig.screenHeightDp)
+    }
+
     private fun setupCategoryTabs() {
         categoryTabsContainer.removeAllViews()
         val density = resources.displayMetrics.density
@@ -794,6 +897,52 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             }
             iconTabBar.addView(item)
         }
+        // Round 7: shrink the tabs to fit the right column so no circle is
+        // ever clipped at the screen edge (208dp column on the 832dp
+        // reference); re-fit whenever the row is re-laid out (split resize,
+        // rotation, tab rebuild).
+        if (!iconTabBarFitInstalled) {
+            iconTabBarFitInstalled = true
+            iconTabBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                fitIconTabBarItems()
+            }
+        }
+        iconTabBar.post { fitIconTabBarItems() }
+    }
+
+    /**
+     * Round 7: fit the five category tabs into the available row width —
+     * at the 0.75 guide on the 832dp reference the column is 208dp while
+     * 5 x (48dp + 4dp margins) + 16dp padding needs 276dp, so the markup
+     * circle used to be clipped by the screen edge and the tools tab was
+     * pushed off-screen entirely. The item (and its circular background)
+     * shrinks only when the row would overflow; the icon padding tracks
+     * the item size so the glyph stays centered.
+     */
+    private fun fitIconTabBarItems() {
+        val bar = iconTabBar
+        val count = bar.childCount
+        if (count == 0) return
+        val density = resources.displayMetrics.density
+        val hostWidth = (bar.parent as? View)?.width?.takeIf { it > 0 } ?: bar.width
+        if (hostWidth <= 0) return
+        val margin = (2 * density).toInt()
+        val available = hostWidth - bar.paddingLeft - bar.paddingRight
+        val size = minOf((48 * density).toInt(), available / count - 2 * margin)
+        if (size <= 0) return
+        for (i in 0 until count) {
+            val item = bar.getChildAt(i)
+            val lp = item.layoutParams as LinearLayout.LayoutParams
+            if (lp.width != size || lp.height != size) {
+                lp.width = size
+                lp.height = size
+                item.layoutParams = lp
+            }
+            val icon = (item as? ViewGroup)?.getChildAt(0) as? ImageView ?: continue
+            val iconSize = minOf((24 * density).toInt(), size - (8 * density).toInt())
+            val pad = ((size - iconSize) / 2).coerceAtLeast(0)
+            if (icon.paddingLeft != pad) icon.setPadding(pad, pad, pad, pad)
+        }
     }
 
     private fun categoryTabIcon(category: EditorCategory): Int = when (category) {
@@ -836,6 +985,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             iconTabBar.paddingRight,
             baseTabPadding,
         )
+        fitIconTabBarItems()
     }
 
     /**
@@ -1593,6 +1743,33 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
     /** Three-column grid of square previews (Google Photos tablet style). */
     private fun buildFilterGrid(density: Float) {
+        // Round 6: fixed 64dp previews touched each other in the narrow
+        // two-column pane (~59dp cells at the 0.75 guide). Size the card to
+        // the real cell share minus a 14dp gap, and space the cells/rows.
+        val gapDp = 14
+        val listWdp = filtersVerticalList.width / density
+        if (listWdp <= 0f) {
+            // The first build can run from onCreate before the first layout
+            // pass; a fixed 64dp fallback overflows the real ~52dp cells
+            // (neighbouring borders touch and the card radius is clipped)
+            // until something rebuilds the grid. Size the cards from the
+            // real width as soon as the list has been laid out (round 9).
+            filtersVerticalList.addOnLayoutChangeListener(
+                object : View.OnLayoutChangeListener {
+                    override fun onLayoutChange(
+                        v: View, l: Int, t: Int, r: Int, b: Int,
+                        ol: Int, ot: Int, or_: Int, ob: Int,
+                    ) {
+                        v.removeOnLayoutChangeListener(this)
+                        setupFilterCards()
+                    }
+                },
+            )
+            return
+        }
+        val cardSizeDp = minOf(64, (listWdp / 3 - gapDp).toInt().coerceAtLeast(40))
+        val marginPx = (6 * density).toInt()
+        val rowMarginPx = (8 * density).toInt()
         var row: LinearLayout? = null
         filterEntries.forEachIndexed { index, (filter, labelRes) ->
             if (index % 3 == 0) {
@@ -1602,16 +1779,20 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                    )
+                    ).apply {
+                        bottomMargin = rowMarginPx
+                    }
                 }
                 filtersVerticalList.addView(created)
                 row = created
             }
             val currentRow = row ?: return@forEachIndexed
-            val cell = buildFilterCell(filter, labelRes, density, 64)
+            val cell = buildFilterCell(filter, labelRes, density, cardSizeDp)
             cell.layoutParams = LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
-            )
+            ).apply {
+                setMargins(marginPx, 0, marginPx, 0)
+            }
             currentRow.addView(cell)
         }
 
@@ -1798,9 +1979,19 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 layoutParams = LinearLayout.LayoutParams(
                     itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                minimumWidth = resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
+                // Two-column cells are exact thirds of the strip (192dp/3 =
+                // 64dp at the reference pane): keep the floor and the side
+                // padding below that share so minimumWidth can never re-inflate
+                // the row past the viewport and clip the first/last cell
+                // (the 涂鸦/图形/文本 row defect, ruling ⑥ round 8).
+                minimumWidth = if (twoColumn) {
+                    (56 * density).toInt()
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
+                }
                 minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
-                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                val cellPadH = if (twoColumn) 4 else 8
+                setPadding((cellPadH * density).toInt(), 0, (cellPadH * density).toInt(), 0)
                 isClickable = true
                 isFocusable = true
                 isSelected = selected

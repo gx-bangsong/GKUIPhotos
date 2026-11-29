@@ -14,8 +14,16 @@ package org.lineageos.glimpse.ui
  *   columns from the available content width.
  * - >= 800dp: the editor splits canvas (~75%) and tools (~25%).
  *
- * Height matters for the split: a short window falls back to a single
- * column instead of forcing a cramped two-column layout.
+ * Height only gates the fallback for the GIF/ID editors: below 230dp they
+ * keep the single-column layout. The image editor never falls back — a
+ * short, wide pane (25%/50% split-screen) borrows the same two-column
+ * interface as large screens and landscape, with the tools column made
+ * scrollable ([needsScrollableColumn]) so Cancel/Save stay reachable.
+ *
+ * Split-screen (round 10): whenever the activity is in multi-window mode
+ * the GIF and image editors are two-column regardless of the pane size —
+ * landscape top/bottom, landscape left/right and portrait top/bottom
+ * 25%/50% panes all keep the canvas left (~75%) and tools right (~25%).
  *
  * This object is pure Kotlin (no Android view dependencies) so the
  * breakpoint and span math can be unit-tested on the JVM.
@@ -30,8 +38,46 @@ object LargeScreenLayout {
      */
     const val TWO_COLUMN_MIN_WIDTH_DP = 800
 
-    /** Minimum window height for the two-column editor; below this, fall back. */
+    /**
+     * Fallback height gate: below this a wide-but-short window falls back
+     * to single-column (GIF/ID editors). The image editor instead keeps two
+     * columns and scrolls its tools column — see [needsScrollableColumn].
+     */
     const val TWO_COLUMN_MIN_HEIGHT_DP = 230
+
+    /** Preferred canvas share of a two-column editor (tools get the rest). */
+    const val CANVAS_FRACTION = 0.75f
+
+    /** The canvas never shrinks below this share to widen the tools column. */
+    const val CANVAS_MIN_FRACTION = 0.5f
+
+    /**
+     * Minimum tools-column width in dp (round 10 follow-up). 25% of a
+     * split-screen pane can be ~100dp, which crushed the right column; the
+     * column now keeps at least this width (natural 832dp landscape is
+     * unchanged: 25% = 208dp >= 200dp).
+     */
+    const val TOOLS_COLUMN_MIN_WIDTH_DP = 200
+
+    /**
+     * Canvas share of the window width for the two-column editors: 75% when
+     * the remaining 25% is at least [TOOLS_COLUMN_MIN_WIDTH_DP], otherwise
+     * whatever leaves the tools column that minimum — but never below
+     * [CANVAS_MIN_FRACTION]. 832dp -> 0.75, 411dp -> ~0.513, 208dp -> 0.5.
+     */
+    /**
+     * True when a weighted control row must stack vertically: the sum of its
+     * children's measured natural widths exceeds the available width. An
+     * unmeasured row (no children or width <= 0) keeps the inflated layout.
+     */
+    fun shouldStackControlRow(naturalWidthsPx: List<Int>, availableWidthPx: Int): Boolean =
+        availableWidthPx > 0 && naturalWidthsPx.isNotEmpty() && naturalWidthsPx.sum() > availableWidthPx
+
+    fun canvasFraction(availableWidthDp: Int): Float {
+        if (availableWidthDp <= 0) return CANVAS_FRACTION
+        val toolsDp = maxOf(availableWidthDp * (1f - CANVAS_FRACTION), TOOLS_COLUMN_MIN_WIDTH_DP.toFloat())
+        return (1f - toolsDp / availableWidthDp).coerceIn(CANVAS_MIN_FRACTION, CANVAS_FRACTION)
+    }
 
     /** Maximum width for bottom sheets on wide windows (kept bottom-anchored). */
     const val BOTTOM_SHEET_MAX_WIDTH_DP = 640
@@ -49,16 +95,134 @@ object LargeScreenLayout {
 
     /**
      * Editor mode for the given available window size in dp.
-     * Two columns require both a wide window and enough height.
+     *
+     * @param fallBackWhenShort when true (GIF/ID editors) a wide-but-short
+     *   window (< [TWO_COLUMN_MIN_HEIGHT_DP]) falls back to single-column.
+     *   The image editor passes false: 25%/50% split-screen panes borrow the
+     *   large-screen/landscape two-column interface instead, with a
+     *   scrollable tools column ([needsScrollableColumn]).
+     * @param inMultiWindow true while the activity is in split-screen /
+     *   multi-window mode: the split always selects two columns, whatever
+     *   the pane width or height (round 10).
      */
-    fun editorLayoutMode(availableWidthDp: Int, availableHeightDp: Int): EditorLayoutMode =
-        if (availableWidthDp >= TWO_COLUMN_MIN_WIDTH_DP &&
-            availableHeightDp >= TWO_COLUMN_MIN_HEIGHT_DP
+    fun editorLayoutMode(
+        availableWidthDp: Int,
+        availableHeightDp: Int,
+        fallBackWhenShort: Boolean = true,
+        inMultiWindow: Boolean = false,
+    ): EditorLayoutMode =
+        if (inMultiWindow) {
+            // Round 10: every split-screen pane (landscape top/bottom,
+            // landscape left/right, portrait top/bottom; 25% or 50%) keeps
+            // the canvas-left / tools-right interface regardless of width.
+            EditorLayoutMode.TWO_COLUMN
+        } else if (availableWidthDp >= TWO_COLUMN_MIN_WIDTH_DP &&
+            (!fallBackWhenShort || availableHeightDp >= TWO_COLUMN_MIN_HEIGHT_DP)
         ) {
             EditorLayoutMode.TWO_COLUMN
         } else {
             EditorLayoutMode.SINGLE_COLUMN
         }
+
+    /**
+     * True when the two-column tools column must scroll: the pane is
+     * shorter than [TWO_COLUMN_MIN_HEIGHT_DP], so the stacked column
+     * (tabs + strip + history + Cancel/Save) no longer fits and would
+     * otherwise clip the bottom row off the window. Split-screen panes
+     * ([inMultiWindow]) always scroll: their tools column can be as narrow
+     * as ~100dp, where the stacked rows wrap taller than the pane.
+     */
+    fun needsScrollableColumn(
+        mode: EditorLayoutMode,
+        availableHeightDp: Int,
+        inMultiWindow: Boolean = false,
+    ): Boolean =
+        mode == EditorLayoutMode.TWO_COLUMN &&
+            (inMultiWindow || availableHeightDp < TWO_COLUMN_MIN_HEIGHT_DP)
+
+    /**
+     * True when the single-column deck must be compacted so a short window
+     * keeps a clearly visible photo canvas (ruling ⑥ short-window fix).
+     *
+     * Wide short panes now borrow the two-column UI and are never
+     * single-column, so this only applies to narrow windows: below the
+     * fallback height the wrap-content deck — strip + tabs + action bar —
+     * is taller than the window and would otherwise squeeze the canvas
+     * (and the photo in it) to zero height.
+     */
+    fun needsCompactDeck(mode: EditorLayoutMode, availableHeightDp: Int): Boolean =
+        mode == EditorLayoutMode.SINGLE_COLUMN &&
+            availableHeightDp < TWO_COLUMN_MIN_HEIGHT_DP
+
+    /**
+     * Dynamic half-window compact trigger (round 6): true when the deck's
+     * natural (uncapped) height takes more than half the window even though
+     * the pane clears the fixed [TWO_COLUMN_MIN_HEIGHT_DP] gate.
+     *
+     * Portrait split panes around 360dp tall are the motivating case: the
+     * natural single-column deck (strip + tabs + action bar) measures ~300dp,
+     * which passes the 230dp gate yet leaves the photo canvas a ~40dp sliver
+     * under the status bar. Capping the deck at [compactDeckMaxHeightPx]
+     * (half the window) restores a canvas the same size as the deck.
+     * `deckNaturalDp` of 0 (not measured yet) never triggers the cap.
+     */
+    fun deckExceedsHalfWindow(deckNaturalDp: Float, availableHeightDp: Int): Boolean =
+        availableHeightDp > 0 && deckNaturalDp > 0f &&
+            deckNaturalDp * 2 > availableHeightDp
+
+    /**
+     * Height cap in px for the compacted bottom deck: the deck (including
+     * its inset padding) may take at most half of the window, so the canvas
+     * above it always keeps >= half of the window height visible — the area
+     * where CropImageView fit-centers the photo. With no inset padding this
+     * is exactly `windowHeightPx / 2`: 832x96dp -> deck 48dp / canvas 48dp,
+     * 832x192dp -> deck 96dp / canvas 96dp.
+     */
+    fun compactDeckMaxHeightPx(windowHeightPx: Int, deckPaddingPx: Int = 0): Int {
+        if (windowHeightPx <= 0) return 0
+        return (windowHeightPx - 2 * deckPaddingPx).coerceAtLeast(0) / 2
+    }
+
+    /**
+     * Height below which the viewer's floating toolbox capsules switch to
+     * their compact (icon-only) form outside split-screen. 360dp keeps the
+     * full capsules on a regular landscape phone (e.g. 832x384dp).
+     */
+    const val CAPSULE_COMPACT_MAX_HEIGHT_DP = 360
+
+    /** Width below which the floating toolbox capsules switch to compact. */
+    const val CAPSULE_COMPACT_MAX_WIDTH_DP = 360
+
+    /**
+     * True when the viewer's floating toolbox capsules (工具箱/压缩/转换)
+     * should use the compact icon-only form: every split-screen pane, and
+     * any window that is short or narrow on its own (round 10).
+     */
+    fun compactToolboxCapsules(
+        availableWidthDp: Int,
+        availableHeightDp: Int,
+        inMultiWindow: Boolean,
+    ): Boolean =
+        inMultiWindow ||
+            (availableHeightDp in 1 until CAPSULE_COMPACT_MAX_HEIGHT_DP) ||
+            (availableWidthDp in 1 until CAPSULE_COMPACT_MAX_WIDTH_DP)
+
+    /**
+     * True when the capsule row fits between the top app bar and the bottom
+     * action sheet: `windowHeightPx - topBarPx - bottomSheetPx - gapPx`
+     * must hold the row. A 25% landscape pane (~96dp) has no such room, so
+     * the row is hidden there — the overflow menu keeps the toolbox entry.
+     */
+    fun toolboxCapsulesFit(
+        windowHeightPx: Int,
+        topBarPx: Int,
+        bottomSheetPx: Int,
+        rowHeightPx: Int,
+        gapPx: Int,
+    ): Boolean {
+        if (windowHeightPx <= 0 || rowHeightPx <= 0) return true
+        return windowHeightPx - topBarPx - bottomSheetPx - gapPx >= rowHeightPx
+    }
 
     /** True when the window is wide enough for the capped bottom-sheet treatment. */
     fun isWideWindow(availableWidthDp: Int): Boolean = availableWidthDp >= COMPACT_MAX_WIDTH_DP

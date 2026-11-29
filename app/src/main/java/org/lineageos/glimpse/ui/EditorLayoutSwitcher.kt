@@ -34,7 +34,16 @@ object EditorLayoutSwitcher {
     /** Canvas/tools split point as a fraction of the window width. */
     private const val GUIDE_PERCENT = 0.75f
 
-    fun apply(root: ConstraintLayout, mode: LargeScreenLayout.EditorLayoutMode) {
+    /**
+     * @param canvasFraction two-column split point (window-width fraction);
+     *   see [LargeScreenLayout.canvasFraction] — narrow split-screen panes
+     *   move it left so the tools column keeps a usable width.
+     */
+    fun apply(
+        root: ConstraintLayout,
+        mode: LargeScreenLayout.EditorLayoutMode,
+        canvasFraction: Float = GUIDE_PERCENT,
+    ) {
         val crop = R.id.cropImageView
         val overlay = R.id.annotationOverlayView
         val deck = R.id.editorBottomDeck
@@ -45,7 +54,7 @@ object EditorLayoutSwitcher {
 
         when (mode) {
             LargeScreenLayout.EditorLayoutMode.TWO_COLUMN -> {
-                set.setGuidelinePercent(guide, GUIDE_PERCENT)
+                set.setGuidelinePercent(guide, canvasFraction)
                 for (id in intArrayOf(crop, overlay)) {
                     set.connect(id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
                     set.connect(id, ConstraintSet.END, guide, ConstraintSet.END)

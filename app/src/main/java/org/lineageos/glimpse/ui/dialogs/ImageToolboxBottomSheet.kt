@@ -6,6 +6,7 @@
 package org.lineageos.glimpse.ui.dialogs
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.Handler
@@ -19,6 +20,8 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.R as MaterialR
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
@@ -165,6 +168,14 @@ class ImageToolboxBottomSheet(
         findViewById<MaterialButton>(R.id.videoToGifRunButton)!!.setOnClickListener {
             runVideoToGifModern()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Landscape: a bottom-sheet dialog is capped at ~half screen height by
+        // default, which cuts off the toolbox content. Expand it fully so every
+        // section and its Run button stays reachable.
+        expandSheetInLandscape()
     }
 
     private fun setupCompressControls() {
@@ -352,6 +363,20 @@ class ImageToolboxBottomSheet(
             }
             filterChipGroup.addView(chip)
         }
+    }
+
+    /**
+     * Expand the bottom sheet to full height in landscape. BottomSheetDialog caps
+     * the sheet at ~half screen height in landscape, which hides the bottom of the
+     * scrollable toolbox content. Calling after the window exists (onStart) makes
+     * `design_bottom_sheet` discoverable.
+     */
+    private fun expandSheetInLandscape() {
+        if (context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
+        val sheet = findViewById<View>(MaterialR.id.design_bottom_sheet) ?: return
+        val behavior = BottomSheetBehavior.from(sheet)
+        behavior.isFitToContents = false
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
     private fun setupVideoToGifModernUi() {

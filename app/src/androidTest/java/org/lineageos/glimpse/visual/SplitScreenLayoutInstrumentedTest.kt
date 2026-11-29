@@ -1,0 +1,482 @@
+/* Round 10: real multi-window (freeform) panes for the editors and viewer capsules.
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.lineageos.glimpse.visual
+
+import android.Manifest
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Environment
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ScrollView
+import android.widget.SeekBar
+import androidx.preference.PreferenceManager
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import androidx.test.uiautomator.UiDevice
+import com.google.android.material.button.MaterialButton
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.lineageos.glimpse.GifEditorActivity
+import org.lineageos.glimpse.ImageEditorActivity
+import org.lineageos.glimpse.R
+import org.lineageos.glimpse.ViewActivity
+
+/**
+ * Opens the GIF editor, the image editor and the media viewer inside real
+ * multi-window panes so `Activity.isInMultiWindowMode` is true, just like a
+ * 25%/50% split-screen pane on a device. The exported viewer is started by
+ * the shell in a freeform window (`am start --windowingMode 5`), the task is
+ * resized to the pane bounds (`am task resize`), and the non-exported
+ * editors are started from inside that task so they inherit the window:
+ *
+ * - `quarter`: full width x 25% height (landscape top/bottom 25% analogue),
+ * - `half`: full width x 50% height,
+ * - `side`: 50% width x full height (left/right split analogue).
+ *
+ * Asserts the canvas-left / tools-right split (75/25, tools column >= 200dp)
+ * for both editors and
+ * the compact, outline-free, opacity-aware toolbox capsules in the viewer.
+ * When the emulator cannot create freeform windows the test records the
+ * reason in `split-screen-status.txt` and is skipped instead of failing.
+ *
+ * The baseline screenshot job compiles this harness against the baseline
+ * product sources, so every candidate-only symbol (new view ids, the opacity
+ * preference, LargeScreenLayout) is resolved at run time, not compile time.
+ */
+@RunWith(AndroidJUnit4::class)
+class SplitScreenLayoutInstrumentedTest {
+    private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val launched = mutableListOf<Activity>()
+    private val insertedImages = mutableListOf<Uri>()
+    private val pendingCaptures = mutableListOf<Pair<File, String>>()
+    private val status = StringBuilder()
+    private var setupStarted = false
+    private var oldFreeform: String = "null"
+    private var oldResizable: String = "null"
+    private var oldOpacity: Int? = null
+
+    private data class Pane(val label: String, val bounds: Rect)
+
+    private fun shell(command: String): String = device.executeShellCommand(command).trim()
+
+    private fun panes(): List<Pane> {
+        val w = device.displayWidth
+        val h = device.displayHeight
+        return listOf(
+            Pane("quarter", Rect(0, 0, w, h / 4)),
+            Pane("half", Rect(0, 0, w, h / 2)),
+            Pane("side", Rect(0, 0, w / 2, h)),
+        )
+    }
+
+    @Before fun setUp() {
+        assumeTrue(
+            "Split-screen layout checks are candidate-only",
+            InstrumentationRegistry.getArguments().getString("uiVersion") != "baseline",
+        )
+        setupStarted = true
+        oldFreeform = shell("settings get global enable_freeform_support")
+        oldResizable = shell("settings get global force_resizable_activities")
+        shell("settings put global enable_freeform_support 1")
+        shell("settings put global force_resizable_activities 1")
+        listOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO,
+        ).forEach { instrumentation.uiAutomation.grantRuntimePermission(context.packageName, it) }
+        device.waitForIdle(1000)
+        status.append("display=${device.displayWidth}x${device.displayHeight} ")
+            .append("density=${context.resources.displayMetrics.density}\n")
+    }
+
+    @After fun tearDown() {
+        if (!setupStarted) return
+        try {
+            finishAll()
+            publishText("split-screen-status.txt", status.toString())
+            publishCaptures()
+        } finally {
+            insertedImages.forEach { context.contentResolver.delete(it, null, null) }
+            oldOpacity?.let {
+                PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putInt(OPACITY_KEY, it).commit()
+            }
+            restoreSetting("enable_freeform_support", oldFreeform)
+            restoreSetting("force_resizable_activities", oldResizable)
+        }
+    }
+
+    private fun restoreSetting(name: String, value: String) {
+        if (value.isEmpty() || value == "null") {
+            shell("settings delete global $name")
+        } else {
+            shell("settings put global $name $value")
+        }
+    }
+
+    private fun finishAll() {
+        launched.forEach { activity -> instrumentation.runOnMainSync { activity.finish() } }
+        launched.clear()
+        device.waitForIdle(1000)
+    }
+
+    private fun launchFullscreen(intent: Intent): Activity {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        val activity = instrumentation.startActivitySync(intent)
+        launched.add(activity)
+        waitForBoundedUiIdle(instrumentation, device, "launch fullscreen")
+        return activity
+    }
+
+    private fun resumedActivities(): List<Activity> {
+        var resumed: List<Activity> = emptyList()
+        instrumentation.runOnMainSync {
+            resumed = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).toList()
+        }
+        return resumed
+    }
+
+    private fun <T : Activity> waitForResumed(type: Class<T>, before: Collection<Activity>): T {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            resumedActivities().firstOrNull { type.isInstance(it) && it !in before }?.let {
+                return type.cast(it)!!
+            }
+            SystemClock.sleep(100)
+        }
+        throw AssertionError("${type.simpleName} did not resume within 15 s")
+    }
+
+    /**
+     * Start the exported viewer for [media] in a freeform window resized to
+     * [pane], i.e. a real multi-window pane.
+     */
+    private fun launchViewerInPane(media: Uri, pane: Pane): ViewActivity {
+        val before = resumedActivities()
+        val component = "${context.packageName}/${ViewActivity::class.java.name}"
+        // 0x18000000 = FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_MULTIPLE_TASK
+        val started = shell(
+            "am start -W --windowingMode 5 -a ${MediaStore.ACTION_REVIEW} " +
+                "-d $media -t image/png -f 0x18000000 -n $component"
+        )
+        status.append("am start (${pane.label}): ${started.lines().firstOrNull { "Status" in it } ?: started.take(80)}\n")
+        val viewer = waitForResumed(ViewActivity::class.java, before)
+        launched.add(viewer)
+        val b = pane.bounds
+        val resized = shell("am task resize ${viewer.taskId} ${b.left} ${b.top} ${b.right} ${b.bottom}")
+        if (resized.isNotEmpty()) status.append("am task resize (${pane.label}): ${resized.take(120)}\n")
+        waitForBoundedUiIdle(instrumentation, device, "viewer ${pane.label}")
+        SystemClock.sleep(500)
+        return viewer
+    }
+
+    /** Start [intent] from inside [host]'s task, inheriting its window. */
+    private fun <T : Activity> startInTask(host: Activity, intent: Intent, type: Class<T>): T {
+        val before = resumedActivities()
+        runOnMainWithTimeout(instrumentation, "start ${type.simpleName}") { host.startActivity(intent) }
+        val activity = waitForResumed(type, before)
+        launched.add(0, activity)
+        waitForBoundedUiIdle(instrumentation, device, "start ${type.simpleName}")
+        return activity
+    }
+
+    /** Skip (not fail) when the emulator could not create a multi-window pane. */
+    private fun requireMultiWindow(activity: Activity, what: String, pane: Pane) {
+        var multiWindow = false
+        var size = ""
+        runOnMainWithTimeout(instrumentation, "read multi-window state") {
+            multiWindow = activity.isInMultiWindowMode
+            val config = activity.resources.configuration
+            size = "${config.screenWidthDp}x${config.screenHeightDp}dp"
+        }
+        status.append("$what pane=${pane.label} bounds=${pane.bounds.toShortString()} ")
+            .append("multiWindow=$multiWindow window=$size\n")
+        assumeTrue(
+            "Freeform multi-window unavailable on this emulator ($what ${pane.label})",
+            multiWindow,
+        )
+    }
+
+    /** Poll [condition] on the main thread until it holds or [timeoutMs] passes. */
+    private fun waitOnMain(timeoutMs: Long, condition: () -> Boolean): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            var ok = false
+            runOnMainWithTimeout(instrumentation, "poll") { ok = condition() }
+            if (ok) return true
+            SystemClock.sleep(100)
+        }
+        return false
+    }
+
+    /** View id that only exists in the candidate sources (see class doc). */
+    private fun candidateId(name: String): Int =
+        Class.forName("org.lineageos.glimpse.R\$id").getField(name).getInt(null)
+
+    private val largeScreenLayout: Any by lazy {
+        Class.forName("org.lineageos.glimpse.ui.LargeScreenLayout").getField("INSTANCE").get(null)!!
+    }
+
+    /** LargeScreenLayout.canvasFraction(widthDp), called reflectively. */
+    private fun fractionFor(widthPx: Int): Float {
+        val widthDp = (widthPx / context.resources.displayMetrics.density).roundToInt()
+        return largeScreenLayout.javaClass
+            .getMethod("canvasFraction", Int::class.javaPrimitiveType)
+            .invoke(largeScreenLayout, widthDp) as Float
+    }
+
+    private fun toolsMinPx(): Int {
+        val minDp = largeScreenLayout.javaClass.getField("TOOLS_COLUMN_MIN_WIDTH_DP").getInt(null)
+        return (minDp * context.resources.displayMetrics.density).roundToInt()
+    }
+
+    /** Split tolerance: config-dp vs measured-root rounding, at most ~2%. */
+    private fun tolerance(widthPx: Int): Int = maxOf(3, widthPx / 50)
+
+    private fun View.leftIn(root: View): Int {
+        val a = IntArray(2)
+        val b = IntArray(2)
+        getLocationInWindow(a)
+        root.getLocationInWindow(b)
+        return a[0] - b[0]
+    }
+
+    private fun writeGif(): Uri {
+        // 8x8, 4-colour palette, two frames.
+        val palette = intArrayOf(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE)
+        val first = ByteArray(64) { (it % 4).toByte() }
+        val second = ByteArray(64) { ((it + 1) % 4).toByte() }
+        val bytes = MinimalGif.write(8, 8, palette, listOf(first to 20, second to 20))
+        val file = File(context.cacheDir, "split-screen-fixture.gif")
+        file.writeBytes(bytes)
+        return Uri.fromFile(file)
+    }
+
+    private fun writePng(): Uri {
+        val file = File(context.cacheDir, "split-screen-fixture.png")
+        val bitmap = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.rgb(60, 120, 200))
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally {
+            bitmap.recycle()
+        }
+        return Uri.fromFile(file)
+    }
+
+    private fun insertMediaStorePng(): Uri {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "split_screen_fixture.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GlimpseSplitTest")
+        }
+        val uri = requireNotNull(
+            context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        )
+        insertedImages.add(uri)
+        val bitmap = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.rgb(200, 120, 60))
+            requireNotNull(context.contentResolver.openOutputStream(uri)).use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        return uri
+    }
+
+    @Test fun gifEditorIsTwoColumnInEveryMultiWindowPane() {
+        val source = writeGif()
+        val media = insertMediaStorePng()
+        for (pane in panes()) {
+            val host = launchViewerInPane(media, pane)
+            val intent = Intent(context, GifEditorActivity::class.java)
+                .putExtra(GifEditorActivity.EXTRA_MEDIA_URI, source)
+            val editor = startInTask(host, intent, GifEditorActivity::class.java)
+            requireMultiWindow(editor, "gif", pane)
+            assertTrue("GIF editor did not decode the fixture (${pane.label})", waitOnMain(20_000) {
+                editor.findViewById<SeekBar>(R.id.frameSeekBar).max == 1
+            })
+            var observed = ""
+            val split = waitOnMain(5_000) {
+                val root = editor.findViewById<ViewGroup>(candidateId("gifRootLayout"))
+                val preview = editor.findViewById<View>(candidateId("gifPreviewFrame"))
+                val panel = editor.findViewById<View>(candidateId("gifControlPanel"))
+                val expected = (root.width * fractionFor(root.width)).roundToInt()
+                val innerHeight = root.height - root.paddingTop - root.paddingBottom
+                // Narrow tools column: buttons stack instead of wrapping
+                // their labels one letter per line.
+                val buttons = listOf("speedSlowerButton", "speedFasterButton", "rotateButton", "filterButton")
+                    .map { editor.findViewById<android.widget.TextView>(candidateId(it)) }
+                val lines = buttons.joinToString(",") { "${it.lineCount}" }
+                observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
+                    "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
+                    "buttonLines=$lines"
+                root.width > 0 &&
+                    abs(preview.width - expected) <= tolerance(root.width) &&
+                    // The tools column keeps a usable width (>= 200dp unless
+                    // the pane is too narrow to give it more than half).
+                    panel.width >= minOf(toolsMinPx(), root.width / 2) - tolerance(root.width) &&
+                    panel.leftIn(root) >= preview.width - 3 &&
+                    buttons.all { it.width > 0 && it.lineCount == 1 } &&
+                    // Two-column: the preview keeps the full column height.
+                    preview.height >= innerHeight - 3
+            }
+            status.append("gif ${pane.label}: $observed split=$split\n")
+            capture("split-gif-${pane.label}")
+            assertTrue("GIF editor not two-column in ${pane.label}: $observed", split)
+            assertTrue(
+                "GIF control panel must scroll (${pane.label})",
+                editor.findViewById<View>(candidateId("gifControlPanel")) is ScrollView,
+            )
+            finishAll()
+        }
+    }
+
+    @Test fun imageEditorIsTwoColumnInEveryMultiWindowPane() {
+        val source = writePng()
+        val media = insertMediaStorePng()
+        for (pane in panes()) {
+            val host = launchViewerInPane(media, pane)
+            // Extras only: a file:// Uri in the intent data would trip the
+            // StrictMode file-URI exposure check on startActivity.
+            val intent = Intent(context, ImageEditorActivity::class.java)
+                .putExtra(ImageEditorActivity.EXTRA_MEDIA_URI, source)
+                .putExtra(ImageEditorActivity.EXTRA_MIME_TYPE, "image/png")
+            val editor = startInTask(host, intent, ImageEditorActivity::class.java)
+            requireMultiWindow(editor, "image", pane)
+            var observed = ""
+            val split = waitOnMain(10_000) {
+                val root = editor.findViewById<View>(R.id.editorRootLayout)
+                val crop = editor.findViewById<View>(R.id.cropImageView)
+                val deck = editor.findViewById<View>(R.id.editorBottomDeck)
+                val guide = (root.width * fractionFor(root.width)).roundToInt()
+                val cropRight = crop.leftIn(root) + crop.width
+                val deckLeft = deck.leftIn(root)
+                observed = "root=${root.width}x${root.height} cropRight=$cropRight deckLeft=$deckLeft " +
+                    "deck=${deck.width}x${deck.height} guide=$guide"
+                root.width > 0 && deck.width > 0 &&
+                    cropRight <= guide + tolerance(root.width) &&
+                    deckLeft >= guide - tolerance(root.width) &&
+                    deck.width >= minOf(toolsMinPx(), root.width / 2) - tolerance(root.width)
+            }
+            status.append("image ${pane.label}: $observed split=$split\n")
+            capture("split-image-${pane.label}")
+            assertTrue("Image editor not two-column in ${pane.label}: $observed", split)
+            finishAll()
+        }
+    }
+
+    @Test fun viewerCapsulesAreFlatTranslucentAndCompactInMultiWindow() {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        oldOpacity = preferences.getInt(OPACITY_KEY, 100)
+        preferences.edit().putInt(OPACITY_KEY, 50).commit()
+        val media = insertMediaStorePng()
+        fun reviewIntent() = Intent(MediaStore.ACTION_REVIEW).setDataAndType(media, "image/png")
+            .setClass(context, ViewActivity::class.java)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val capsuleIds = listOf(R.id.toolboxButton, candidateId("toolboxCompressButton"), candidateId("toolboxConvertButton"))
+
+        // Full-screen phone portrait: full capsules, but flat and translucent.
+        val fullscreen = launchFullscreen(reviewIntent())
+        var observed = ""
+        val fullOk = waitOnMain(10_000) {
+            val buttons = capsuleIds.map { fullscreen.findViewById<MaterialButton>(it) }
+            observed = buttons.joinToString { "text='${it.text}' stroke=${it.strokeWidth} alpha=${it.alpha}" }
+            buttons.all { it.strokeWidth == 0 && abs(it.alpha - 0.5f) < 0.01f && it.text.isNotEmpty() }
+        }
+        status.append("viewer fullscreen: $observed ok=$fullOk\n")
+        capture("split-viewer-fullscreen")
+        assertTrue("Full-screen capsules wrong: $observed", fullOk)
+        finishAll()
+
+        for (pane in panes()) {
+            val viewer = launchViewerInPane(media, pane)
+            requireMultiWindow(viewer, "viewer", pane)
+            val ok = waitOnMain(10_000) {
+                val row = viewer.findViewById<View>(candidateId("toolboxActions"))
+                val sheet = viewer.findViewById<View>(R.id.bottomSheetLinearLayout)
+                val buttons = capsuleIds.map { viewer.findViewById<MaterialButton>(it) }
+                val rowLoc = IntArray(2).also { row.getLocationInWindow(it) }
+                val sheetLoc = IntArray(2).also { sheet.getLocationInWindow(it) }
+                val rowBottom = rowLoc[1] + row.height
+                observed = "row=${row.visibility}/${row.height} rowBottom=$rowBottom sheetTop=${sheetLoc[1]} " +
+                    buttons.joinToString { "text='${it.text}' h=${it.height} stroke=${it.strokeWidth} alpha=${it.alpha}" }
+                buttons.all { it.strokeWidth == 0 && abs(it.alpha - 0.5f) < 0.01f && it.text.isEmpty() } &&
+                    // Either hidden for lack of room, or above the action sheet.
+                    (row.visibility != View.VISIBLE || (row.height > 0 && rowBottom <= sheetLoc[1] + 1))
+            }
+            status.append("viewer ${pane.label}: $observed ok=$ok\n")
+            capture("split-viewer-${pane.label}")
+            assertTrue("Compact capsules wrong in ${pane.label}: $observed", ok)
+            finishAll()
+        }
+        assertEquals(50, preferences.getInt(OPACITY_KEY, 100))
+    }
+
+    private fun capture(name: String) {
+        device.waitForIdle(1000)
+        val image = File(context.cacheDir, "$name.png")
+        if (device.takeScreenshot(image)) pendingCaptures.add(image to "application/octet-stream")
+        val hierarchy = File(context.cacheDir, "$name.xml")
+        runCatching { device.dumpWindowHierarchy(hierarchy) }
+            .onSuccess { pendingCaptures.add(hierarchy to "application/xml") }
+    }
+
+    private fun publishText(name: String, text: String) {
+        val file = File(context.cacheDir, name)
+        file.writeText(text)
+        pendingCaptures.add(file to "text/plain")
+    }
+
+    private fun publishCaptures() {
+        pendingCaptures.forEach { (file, mime) ->
+            if (!file.exists()) return@forEach
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, file.name)
+                put(MediaStore.Downloads.MIME_TYPE, mime)
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/GlimpseUiTest")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return@forEach
+            file.inputStream().use { input ->
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { input.copyTo(it) }
+            }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            context.contentResolver.update(uri, values, null, null)
+            file.delete()
+        }
+        pendingCaptures.clear()
+    }
+
+    private companion object {
+        /** Mirrors the candidate's TOOLBOX_CHIP_OPACITY_KEY (private there). */
+        const val OPACITY_KEY = "toolbox_chip_opacity"
+    }
+}

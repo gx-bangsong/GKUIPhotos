@@ -8,6 +8,15 @@
     <style name="Theme.Glimpse" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="windowActionModeOverlay">true</item>
+        <!-- Immersive system bars from the very first frame: the launch
+             splash / starting window used Material3's purple status bar
+             until enableEdgeToEdge() ran in onCreate. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLightStatusBar">@bool/glimpse_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/glimpse_light_system_bars</item>
     </style>
 
     <!-- Top app bar option -->
@@ -25,6 +34,13 @@
     <!-- Media viewer -->
     <style name="Theme.Glimpse.MediaViewer" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <!-- Dark, immersive system bars from the starting window on. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <!-- Media viewer bottom sheet -->
@@ -53,6 +69,8 @@
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">16dp</item>
         <item name="android:elevation">4dp</item>
+        <!-- Round 10: flat capsules, no 1dp outline. -->
+        <item name="strokeWidth">0dp</item>
     </style>
 
     <!-- Media info bottom sheet dialog -->

@@ -152,3 +152,16 @@ var SharedPreferences.longPressSpeed: Float
 var SharedPreferences.pinnedAlbumUris: Set<String>
     get() = getStringSet("pinned_album_uris", emptySet())?.toSet() ?: emptySet()
     set(value) = edit { putStringSet("pinned_album_uris", value.toSet()) }
+
+// Image toolbox chip opacity, stored as percent (30..100), default 100% opaque.
+private const val TOOLBOX_CHIP_OPACITY_KEY = "toolbox_chip_opacity"
+private const val TOOLBOX_CHIP_OPACITY_DEFAULT_PERCENT = 100
+var SharedPreferences.toolboxChipOpacityPercent: Int
+    get() = getInt(TOOLBOX_CHIP_OPACITY_KEY, TOOLBOX_CHIP_OPACITY_DEFAULT_PERCENT)
+    set(value) = edit {
+        putInt(TOOLBOX_CHIP_OPACITY_KEY, value.coerceIn(30, 100))
+    }
+
+/** Chip opacity as 0.30..1.00, derived from the persisted percent value. */
+val SharedPreferences.toolboxChipOpacity: Float
+    get() = (toolboxChipOpacityPercent / 100f).coerceIn(0.3f, 1.0f)
