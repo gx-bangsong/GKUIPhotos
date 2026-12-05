@@ -101,6 +101,9 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = false
+            // Robolectric needs the merged app resources to inflate real layouts
+            // (e.g. MarkupGridTapTest exercises the w800dp editor XML).
+            isIncludeAndroidResources = true
         }
     }
 }

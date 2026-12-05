@@ -851,6 +851,18 @@ class UiScreenshotTest {
         }
         assertTrue("Mosaic scroll injection failed", device.swipe(viewport.right - 12, viewport.centerY(),
             viewport.left + 12, viewport.centerY(), 30))
+        // The swipe can leave a fling running; scrollTo() does not cancel an
+        // OverScroller fling, which would keep moving the row after the reset.
+        // Wait for the scroll position to settle before resetting to the start.
+        fun mosaicScrollX(): Int { var x = 0; instrumentation.runOnMainSync { x = requireNotNull(mosaicScroll).scrollX }; return x }
+        var settled = mosaicScrollX()
+        val settleDeadline = android.os.SystemClock.uptimeMillis() + 3000
+        while (android.os.SystemClock.uptimeMillis() < settleDeadline) {
+            android.os.SystemClock.sleep(100)
+            val now = mosaicScrollX()
+            if (now == settled) break
+            settled = now
+        }
         instrumentation.runOnMainSync { requireNotNull(mosaicScroll).scrollTo(0, 0) }
         device.waitForIdle()
         val mosaic = device.wait(Until.findObject(By.res(context.packageName, "markup_add_pattern")), 5000)
@@ -863,7 +875,10 @@ class UiScreenshotTest {
             assertEquals("Mosaic import must be first", 0, group.indexOfChild(button))
             assertTrue("Mosaic import must be clickable", button.isClickable)
             val visible = Rect()
-            assertTrue("Mosaic import entrance is clipped", button.getGlobalVisibleRect(visible) &&
+            val shown = button.getGlobalVisibleRect(visible)
+            assertTrue("Mosaic import entrance is clipped: visible=$visible shown=$shown " +
+                "button=${button.width}x${button.height} scrollX=${requireNotNull(mosaicScroll).scrollX} " +
+                "scroller=${requireNotNull(mosaicScroll).width}", shown &&
                 visible.width() == button.width && visible.height() == button.height)
         }
         screenshot("touch-inventory-mosaic-import")

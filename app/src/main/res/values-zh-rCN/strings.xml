@@ -133,6 +133,7 @@
     <string name="editor_filter_invert">反色</string>
     <string name="editor_filter_warm">暖色</string>
     <string name="editor_filter_cool">冷色</string>
+    <string name="editor_filter_intensity">强度</string>
 
     <!-- Generic dialog actions -->
     <string name="close">关闭</string>
@@ -226,6 +227,7 @@
     <string name="editor_markup_add_text">添加文字</string>
     <string name="editor_flip">镜像翻转</string>
     <string name="editor_crop_free">自由</string>
+    <string name="editor_crop_aspect_ratios">比例</string>
     <string name="editor_markup_stroke_width">画笔粗细</string>
     <string name="editor_markup_mosaic_brush">涂抹粗细</string>
     <string name="editor_markup_text_hint">点击编辑文本</string>
@@ -378,6 +380,10 @@
     <string name="toolbox_video_to_gif_run">生成 GIF</string>
     <string name="toolbox_video_to_gif_estimate">约 %1$d 秒 • %2$d fps • %3$dp • 约 %4$d 帧</string>
     <string name="toolbox_video_to_gif_estimate_reduced">约 %1$d 秒 • %2$s fps（已从 %3$d fps 降低，上限 %5$d 帧）• %4$dp • %5$d 帧</string>
+
+    <!-- 图像工具箱芯片不透明度（设置） -->
+    <string name="toolbox_chip_opacity_title">图像工具箱芯片不透明度</string>
+    <string name="toolbox_chip_opacity_summary">照片上方悬浮的工具箱 / 压缩 / 转换按钮的不透明度</string>
 
     <!-- 分享隐私（模块 2） -->
     <string name="share_privacy_title">隐私分享</string>

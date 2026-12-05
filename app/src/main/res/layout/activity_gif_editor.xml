@@ -5,34 +5,16 @@
 -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/gifRootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appBarLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/black"
-        android:fitsSystemWindows="true">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:menu="@menu/menu_gif_editor"
-            app:navigationIcon="@drawable/ic_back"
-            app:navigationIconTint="@android:color/white"
-            app:title="@string/gif_editor_title"
-            app:titleTextColor="@android:color/white" />
-
-    </com.google.android.material.appbar.AppBarLayout>
-
     <FrameLayout
+        android:id="@+id/gifPreviewFrame"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="300dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:layout_marginBottom="300dp">
 
         <ImageView
             android:id="@+id/gifPreview"
@@ -50,11 +32,22 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <LinearLayout
+    <!-- Round 10: the control panel scrolls, so a short split-screen pane
+         (25%/50%) or a narrow right column never clips its controls. -->
+    <ScrollView
+        android:id="@+id/gifControlPanel"
         android:layout_width="match_parent"
         android:layout_height="300dp"
         android:layout_gravity="bottom"
+        android:layout_marginBottom="?attr/actionBarSize"
         android:background="@drawable/bg_media_viewer_bottom_sheet"
+        android:fillViewport="true"
+        android:scrollbarStyle="outsideOverlay">
+
+    <LinearLayout
+        android:id="@+id/gifControlContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
 
@@ -179,5 +172,60 @@
         </LinearLayout>
 
     </LinearLayout>
+    </ScrollView>
+
+    <!-- Round 7: image-editor-style action bar (取消 text | 保存 pill),
+         docked to the screen bottom above the navigation-bar inset. -->
+    <FrameLayout
+        android:id="@+id/gifActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom"
+        android:background="@android:color/black"
+        android:paddingHorizontal="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/gifCancelButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="8dp"
+                android:text="@string/cancel"
+                android:textColor="@android:color/white"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/gifSaveButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:gravity="center"
+                android:background="@drawable/bg_google_photos_save_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="10dp"
+                android:text="@string/editor_save"
+                android:textColor="#001D35"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
