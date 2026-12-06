@@ -61,7 +61,7 @@ jobs:
           "$BT/apksigner" --version
 
       # The repository script owns decoding, building, validation, naming, and metadata creation.
-      - name: Build and validate the production APK
+      - name: Build and validate the production APKs (legacy and standalone)
         id: build
         shell: bash
         env:
@@ -91,10 +91,17 @@ jobs:
           - APK SHA-256: `${{ steps.build.outputs.apk_sha256 }}`
           - source for this commit: ${{ steps.build.outputs.source_url }}
 
+          ## Standalone APK (second install identity, coexists with the one above)
+
+          - applicationId: `${{ steps.build.outputs.standalone_application_id }}`
+          - same versionCode, versionName and signer as above
+          - APK SHA-256: `${{ steps.build.outputs.standalone_apk_sha256 }}`
+          - data (settings, locked album, ID folder, custom assets) is not shared with the production APK; see docs/DISTRIBUTION.md
+
           This release is signed for production; it cannot be installed over previous `dev`/`debug` versions—please uninstall the old version before installing this one.
           NOTES
 
-      # Publish the APK, checksum, and machine-readable build-info.json under the generated tag.
+      # Publish both APKs, their checksums, build-info.json and build-info-standalone.json under the generated tag.
       - name: Create GitHub Release
         shell: bash
         env:
