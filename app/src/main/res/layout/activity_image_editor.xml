@@ -386,21 +386,35 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone">
 
-                <!-- Single-column: horizontal chip row. -->
-                <HorizontalScrollView
-                    android:id="@+id/filtersScroll"
+                <!-- Single-column: strength slider (selected filter only) above the chip row. -->
+                <LinearLayout
+                    android:id="@+id/filtersSingleColumn"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:scrollbars="none">
+                    android:orientation="vertical">
 
-                    <LinearLayout
-                        android:id="@+id/filtersContainer"
-                        android:layout_width="wrap_content"
+                    <FrameLayout
+                        android:id="@+id/filtersIntensityHost"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="8dp" />
-                </HorizontalScrollView>
+                        android:paddingHorizontal="12dp"
+                        android:visibility="gone" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/filtersScroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/filtersContainer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="8dp" />
+                    </HorizontalScrollView>
+                </LinearLayout>
 
                 <!-- Two-column: vertical preview + name chip list (ruling ⑥ round 2). -->
                 <ScrollView

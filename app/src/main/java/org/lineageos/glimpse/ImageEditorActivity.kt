@@ -198,7 +198,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val cropRulerAnchor by lazy { findViewById<LinearLayout>(R.id.cropRulerAnchor) }
     private val adjustVerticalScroll by lazy { findViewById<View>(R.id.adjustVerticalScroll) }
     private val adjustVerticalList by lazy { findViewById<LinearLayout>(R.id.adjustVerticalList) }
-    private val filtersScroll by lazy { findViewById<View>(R.id.filtersScroll) }
+    private val filtersSingleColumn by lazy { findViewById<View>(R.id.filtersSingleColumn) }
+    private val filtersIntensityHost by lazy { findViewById<FrameLayout>(R.id.filtersIntensityHost) }
     private val filtersVerticalScroll by lazy { findViewById<View>(R.id.filtersVerticalScroll) }
     private val filtersVerticalList by lazy { findViewById<LinearLayout>(R.id.filtersVerticalList) }
     private val markupVerticalScroll by lazy { findViewById<ScrollView>(R.id.markupVerticalScroll) }
@@ -575,7 +576,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         }
 
         // Filters: vertical preview + name chip list in the right column.
-        filtersScroll.isVisible = !twoColumn
+        filtersSingleColumn.isVisible = !twoColumn
         filtersVerticalScroll.isVisible = twoColumn
         setupFilterCards()
 
@@ -1723,6 +1724,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private fun setupFilterCards() {
         filtersContainer.removeAllViews()
         filtersVerticalList.removeAllViews()
+        filtersIntensityHost.removeAllViews()
+        filtersIntensityHost.isVisible = false
         val density = resources.displayMetrics.density
 
         // Right column (ruling ⑥ round 3): one row of three square preview
@@ -1739,6 +1742,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT,
             )
             filtersContainer.addView(cell)
+        }
+        // Single column (portrait phones): the same strength slider the grid shows
+        // under the selected row, placed above the chips; "None" has no strength.
+        if (currentFilter != ImageFilter.NONE) {
+            filtersIntensityHost.addView(buildFilterIntensityRow(density))
+            filtersIntensityHost.isVisible = true
         }
     }
 
