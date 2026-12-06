@@ -96,7 +96,7 @@ jobs:
           - applicationId: `${{ steps.build.outputs.standalone_application_id }}`
           - same versionCode, versionName and signer as above
           - APK SHA-256: `${{ steps.build.outputs.standalone_apk_sha256 }}`
-          - data (settings, vault, custom assets) is not shared with the production APK; see docs/DISTRIBUTION.md
+          - data (settings, locked album, ID folder, custom assets) is not shared with the production APK; see docs/DISTRIBUTION.md
 
           This release is signed for production; it cannot be installed over previous `dev`/`debug` versions—please uninstall the old version before installing this one.
           NOTES

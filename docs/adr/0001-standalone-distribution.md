@@ -21,7 +21,8 @@ never change without stranding its users, so this name is permanent.
 
 ## Consequences
 
-- The two distributions share no private data (settings, vault, custom assets). Uninstalling
-  legacy deletes its vault contents. No import is provided (`docs/DISTRIBUTION.md`).
+- The two distributions share no private data (settings, 私密相册 locked album, 证件夹 ID
+  folder, custom assets). Uninstalling legacy deletes its locked album and ID folder. No import
+  is provided (`docs/DISTRIBUTION.md`).
 - Only legacy can hold the system gallery role, through the existing RRO.
 - A release publishes only if both distributions pass every gate.

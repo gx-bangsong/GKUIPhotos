@@ -33,7 +33,7 @@ replace the other's APK.
 
 ## 签名 (Signing)
 
-Unchanged from `README.md` and `AGENTS.md` §4, for both distributions:
+Unchanged from `docs/BUILD.md` and `AGENTS.md` §4, for both distributions:
 
 - Release signing comes only from `KEYSTORE_FILE`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`.
 - Without them a local release build is **unsigned**; it never falls back to the debug key.
@@ -63,13 +63,14 @@ A different applicationId is a different app. Android keeps each app's private d
 so installing `standalone` gives it nothing from `legacy`, and the reverse is also true. No
 import is provided.
 
-- Settings and the privacy lock.
+- Settings and the privacy PIN.
 - Custom crop ratios, markup colours, fonts, stickers and mosaic patterns, ID-photo presets,
-  smart-album rules, and the ID/licence store.
-- **The private vault.** Vault items are moved out of the shared media library into the
-  installing app's private storage. `standalone` cannot see `legacy`'s vault, and
-  **uninstalling `legacy` (or clearing its data) deletes everything in its vault.** Move items
-  out of the vault in `legacy` before uninstalling it.
+  and smart-album rules.
+- **私密相册 (Locked album) and 证件夹 (ID folder).** Locked-album items are removed from the
+  shared media library and kept only in the installed app's private storage; ID-folder photos
+  are stored there too. `standalone` cannot see `legacy`'s, and **uninstalling an app (or
+  clearing its data) deletes its locked album and ID folder for good.** Before uninstalling,
+  move locked-album items back to the public album and save any ID-folder photos you need.
 
 Photos and videos in the shared media library are visible to both distributions.
 
@@ -79,7 +80,7 @@ Photos and videos in the shared media library are visible to both distributions.
 |---|---|
 | System gallery role | The RRO `rro_overlays/GlimpseFrameworksBaseOverlay` names `org.lineageos.glimpse`, so only `legacy` can be the system gallery. `standalone` is an ordinary app. |
 | Trash, delete, favourite, overwrite | Both use MediaStore confirmation requests. With the "Media management" special access (`MANAGE_MEDIA`, which the app already asks for and any package can be granted) they skip the confirmation dialog. Without it, `standalone` shows the system dialog for media other apps own. |
-| Vault ownership check | Compares `OWNER_PACKAGE_NAME` with the installed package, so it is scoped to the installed distribution. |
+| Locked album ownership check | Compares `OWNER_PACKAGE_NAME` with the installed package, so it is scoped to the installed distribution. |
 | FileProvider | Authority is `${applicationId}.fileprovider`, so it follows the installed identity. |
 | PiP play/pause broadcasts | Sent with `setPackage(packageName)` to a non-exported receiver; the two installs do not cross-talk. |
 | Image/video viewer and picker intents | Both distributions register them, so Android may offer both in its chooser. |
@@ -95,5 +96,5 @@ Photos and videos in the shared media library are visible to both distributions.
 - The standalone **release** identity is checked only by `scripts/ci-build.sh` during a release,
   because CI cannot build release APKs without the production secrets.
 - **Not verified on a device:** installing both distributions side by side, launch, viewer,
-  editors, vault, wallpaper, picker, and the legacy-to-legacy update path.
+  editors, locked album, ID folder, wallpaper, picker, and the legacy-to-legacy update path.
 - The screenshot workflow does not test `standalone`.
