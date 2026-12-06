@@ -58,7 +58,7 @@ class AlbumsViewModel(application: Application) : GlimpseViewModel(application) 
         )
 
     /**
-     * Module 3: OPPO 式智能相册，自动识别外卖/打车/社交等应用拍摄的照片并生成专属图集。
+     * Module 3: 智能相册，自动识别外卖/打车/社交等应用拍摄的照片并生成专属图集。
      * 现已支持通过设置添加自定义规则，并可导入导出。
      */
     @OptIn(ExperimentalCoroutinesApi::class)

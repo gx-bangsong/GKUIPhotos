@@ -40,7 +40,7 @@ class SourceAlbumRulesRepository private constructor(context: Context) {
             }
         }
 
-        // 内置规则，来自 OPPO 式外卖图集，扩展到通用应用
+        // 内置规则：外卖配送类应用，可扩展到任意应用
         val BUILT_IN_RULES: List<AppRule> = listOf(
             AppRule(
                 key = "meituan",

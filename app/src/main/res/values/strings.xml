@@ -625,10 +625,10 @@
     <string name="markup_color_green_channel">Green</string>
     <string name="markup_color_blue_channel">Blue</string>
     <string name="markup_color_opacity">Opacity</string>
-    <!-- Smart albums (OPPO style) -->
+    <!-- Smart albums -->
     <string name="smart_album_header">Smart albums</string>
     <string name="smart_album_enabled_title">Enable smart albums</string>
-    <string name="smart_album_enabled_desc">Auto-recognize photos from delivery/social apps and generate dedicated albums, like OPPO\'s delivery album</string>
+    <string name="smart_album_enabled_desc">Automatically recognize photos from delivery and social apps and group them into dedicated albums</string>
     <string name="smart_album_manage_title">Manage app rules</string>
     <string name="smart_album_manage_desc">Add, edit, enable/disable rules for any app</string>
     <string name="smart_album_import_title">Import rules</string>
@@ -660,4 +660,13 @@
     <string name="smart_album_import_mode_title">Import mode</string>
     <string name="smart_album_import_mode_merge">Merge (key conflict overwrites)</string>
     <string name="smart_album_import_mode_overwrite">Overwrite all</string>
+    <string name="smart_album_rule_keywords_helper">Separate keywords with commas, e.g. Meituan, com.tencent.mm</string>
+    <string name="smart_album_name_required">Enter an album name</string>
+    <string name="smart_album_keyword_required">Add at least one keyword</string>
+    <string name="smart_album_key_exists">Key already exists: %s</string>
+    <string name="smart_album_builtin_label">%s • Built-in</string>
+    <string name="smart_album_rule_path_line">Path: %s</string>
+    <string name="smart_album_rule_sw_line">EXIF: %s</string>
+    <string name="smart_album_reset_confirm">Restore the built-in delivery and social app rules? Custom rules will be removed.</string>
+    <string name="smart_album_reset_done">Rules restored</string>
 </resources>

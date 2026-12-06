@@ -10,7 +10,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * OPPO 式智能相册：自动识别在外卖/打车/社交等应用中拍摄的照片并生成专属图集
+ * 智能相册：自动识别在外卖/打车/社交等应用中拍摄的照片并生成专属图集
  * 可通过设置添加规则实现任意应用扩展。
  */
 data class AppRule(

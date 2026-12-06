@@ -70,7 +70,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="用逗号分隔多个关键字，例如：美团, Meituan, com.tencent.mm"
+            android:text="@string/smart_album_rule_keywords_helper"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
