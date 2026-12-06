@@ -80,6 +80,15 @@
             android:drawableTop="@drawable/ic_edit"
             android:text="@string/file_action_edit" />
 
+        <!-- Private viewer only (ADR 0002): move out / replace. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/privateActionButton"
+            style="@style/Theme.Glimpse.MediaViewer.BottomSheet.Button"
+            android:drawableTop="@drawable/ic_lock_open"
+            android:text="@string/privacy_locked_unlock_public"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/deleteButton"
             style="@style/Theme.Glimpse.MediaViewer.BottomSheet.Button"

@@ -463,6 +463,7 @@
     <string name="privacy_locked_unlocked_success">已將 %d 項移出至公開相簿</string>
     <string name="privacy_locked_unlocked_toast">已移出到公開相簿</string>
     <string name="privacy_locked_deleted_success">已永久刪除 %d 項</string>
+    <string name="privacy_viewer_delete_confirm">永久刪除此項目？此操作無法復原。</string>
     <string name="id_license_type_id_card">身分證</string>
     <string name="id_license_id_card_desc">支援儲存正面與背面</string>
     <string name="id_license_side_portrait">正面</string>

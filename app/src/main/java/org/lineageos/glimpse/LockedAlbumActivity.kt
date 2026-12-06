@@ -28,7 +28,6 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,6 +36,8 @@ import org.lineageos.glimpse.ext.createDeleteRequest
 import org.lineageos.glimpse.ui.dialogs.PrivacyPinDialog
 import org.lineageos.glimpse.utils.privacy.LockedVaultRepository
 import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
+import org.lineageos.glimpse.utils.privacy.PrivateMediaProvider
+import org.lineageos.glimpse.utils.privacy.PrivateViewer
 import org.lineageos.glimpse.utils.privacy.VaultItem
 
 /**
@@ -112,6 +113,9 @@ class LockedAlbumActivity : AppCompatActivity(R.layout.activity_locked_album) {
                 }
             }
         }
+
+    private val privateViewerLauncher =
+        registerForActivityResult(PrivateViewer.Contract()) { onPrivateViewerResult(it) }
 
     private val adapter by lazy { VaultAdapter() }
 
@@ -350,41 +354,51 @@ class LockedAlbumActivity : AppCompatActivity(R.layout.activity_locked_album) {
         selectionCountText.text = getString(R.string.selection_count, selectedItems.size)
     }
 
+    /** Opens the tapped item in the normal viewer, swipeable across the vault (ADR 0002). */
     private fun previewVaultItem(item: VaultItem) {
-        val dialog = BottomSheetDialog(this)
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_license_viewer, null)
-        val titleText = view.findViewById<TextView>(R.id.viewerTitle)
-        val imageView = view.findViewById<ImageView>(R.id.viewerImage)
-        val deleteButton = view.findViewById<Button>(R.id.viewerDeleteButton)
-        val replaceButton = view.findViewById<Button>(R.id.viewerReplaceButton)
-        val closeButton = view.findViewById<Button>(R.id.viewerCloseButton)
+        val items = vaultItems
+        val index = items.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
+        isLaunchingSystemFlow = true
+        privateViewerLauncher.launch(
+            PrivateViewer.Request(
+                PrivateViewer.Source.LOCKED_ALBUM,
+                items.map { PrivateMediaProvider.uriFor(this, it.file) },
+                index,
+            )
+        )
+    }
 
-        titleText.text = item.displayName
-        replaceButton.setText(R.string.privacy_locked_unlock_public)
+    private fun onPrivateViewerResult(result: PrivateViewer.Result?) {
+        isLaunchingSystemFlow = false
+        result ?: return
+        val id = PrivateMediaProvider.vaultIdOf(result.uri) ?: return
+        val item = LockedVaultRepository.getVaultItems(this).firstOrNull { it.id == id } ?: return
+        lifecycleScope.launch {
+            when (result.action) {
+                PrivateViewer.Action.MOVE_OUT -> {
+                    val restored = withContext(Dispatchers.IO) {
+                        LockedVaultRepository.restoreToPublic(this@LockedAlbumActivity, item)
+                    }
+                    if (restored != null) {
+                        Toast.makeText(
+                            this@LockedAlbumActivity, R.string.privacy_locked_unlocked_toast, Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
 
-        Glide.with(this)
-            .load(item.file)
-            .into(imageView)
+                PrivateViewer.Action.DELETE -> {
+                    withContext(Dispatchers.IO) { LockedVaultRepository.deleteItem(this@LockedAlbumActivity, item) }
+                    Toast.makeText(
+                        this@LockedAlbumActivity,
+                        getString(R.string.privacy_locked_deleted_success, 1),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
 
-        deleteButton.setOnClickListener {
-            LockedVaultRepository.deleteItem(this, item)
+                PrivateViewer.Action.REPLACE -> Unit
+            }
             loadVault()
-            dialog.dismiss()
         }
-
-        replaceButton.setOnClickListener {
-            LockedVaultRepository.restoreToPublic(this, item)
-            loadVault()
-            dialog.dismiss()
-            Toast.makeText(this, R.string.privacy_locked_unlocked_toast, Toast.LENGTH_SHORT).show()
-        }
-
-        closeButton.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.setContentView(view)
-        dialog.show()
     }
 
     inner class VaultAdapter : RecyclerView.Adapter<VaultAdapter.ViewHolder>() {

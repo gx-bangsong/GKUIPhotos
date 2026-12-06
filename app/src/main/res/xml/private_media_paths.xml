@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Private area files, served only to this app's own viewer (ADR 0002). -->
+<paths>
+    <files-path
+        name="locked_vault"
+        path="locked_vault/" />
+    <files-path
+        name="id_licenses"
+        path="id_licenses/" />
+</paths>

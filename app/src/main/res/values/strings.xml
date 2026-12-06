@@ -529,6 +529,7 @@
     <string name="privacy_locked_unlocked_success">Restored %d items to Pictures/Glimpse</string>
     <string name="privacy_locked_unlocked_toast">Restored to Pictures/Glimpse</string>
     <string name="privacy_locked_deleted_success">Permanently deleted %d items</string>
+    <string name="privacy_viewer_delete_confirm">Permanently delete this item? This cannot be undone.</string>
     <string name="id_license_type_id_card">Resident ID Card</string>
     <string name="id_license_id_card_desc">Supports portrait side and emblem side</string>
     <string name="id_license_side_portrait">Portrait side (Front)</string>
