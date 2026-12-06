@@ -510,6 +510,7 @@
     <string name="privacy_pin_confirm_title">Confirm Privacy PIN</string>
     <string name="privacy_pin_confirm_subtitle">Re-enter your PIN to confirm</string>
     <string name="privacy_pin_enter_title">Enter Privacy PIN</string>
+    <string name="privacy_pin_field_label">PIN (4–6 digits)</string>
     <string name="privacy_pin_enter_subtitle">Enter your PIN to access private safe</string>
     <string name="privacy_pin_next">Next</string>
     <string name="privacy_pin_done">Done</string>
@@ -530,6 +531,10 @@
     <string name="privacy_locked_unlocked_toast">Restored to Pictures/Glimpse</string>
     <string name="privacy_locked_deleted_success">Permanently deleted %d items</string>
     <string name="privacy_viewer_delete_confirm">Permanently delete this item? This cannot be undone.</string>
+    <plurals name="privacy_locked_delete_confirm">
+        <item quantity="one">Permanently delete %d item? This cannot be undone.</item>
+        <item quantity="other">Permanently delete %d items? This cannot be undone.</item>
+    </plurals>
     <string name="id_license_type_id_card">Resident ID Card</string>
     <string name="id_license_id_card_desc">Supports portrait side and emblem side</string>
     <string name="id_license_side_portrait">Portrait side (Front)</string>

@@ -455,6 +455,7 @@
     <string name="privacy_pin_confirm_title">确认隐私密码</string>
     <string name="privacy_pin_confirm_subtitle">请再次输入密码以确认</string>
     <string name="privacy_pin_enter_title">输入隐私密码</string>
+    <string name="privacy_pin_field_label">隐私密码（4–6 位数字）</string>
     <string name="privacy_pin_enter_subtitle">请输入隐私密码以访问私密空间</string>
     <string name="privacy_pin_next">下一步</string>
     <string name="privacy_pin_done">完成</string>
@@ -475,6 +476,9 @@
     <string name="privacy_locked_unlocked_toast">已移出到公开相册</string>
     <string name="privacy_locked_deleted_success">已永久删除 %d 项</string>
     <string name="privacy_viewer_delete_confirm">永久删除此项目？此操作无法撤销。</string>
+    <plurals name="privacy_locked_delete_confirm">
+        <item quantity="other">永久删除 %d 个项目？此操作无法撤销。</item>
+    </plurals>
     <string name="id_license_type_id_card">居民身份证</string>
     <string name="id_license_id_card_desc">支持保存人像面与国徽面</string>
     <string name="id_license_side_portrait">人像面（正面）</string>
