@@ -92,6 +92,7 @@ import org.lineageos.glimpse.utils.media.AdjustParameters
 import org.lineageos.glimpse.utils.media.ImageAdjuster
 import org.lineageos.glimpse.utils.media.ImageFilter
 import org.lineageos.glimpse.utils.media.ImageToolbox
+import org.lineageos.glimpse.utils.media.MediaEdits
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.max
@@ -3471,6 +3472,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 }.getOrDefault(false)
             }
             if (written) {
+                // Same Uri, new pixels: invalidate cached bitmaps of this file.
+                MediaEdits.markOverwritten(uri)
                 finishWithSaved(uri)
             } else if (requestPermission) {
                 pendingOverwrite = bytes

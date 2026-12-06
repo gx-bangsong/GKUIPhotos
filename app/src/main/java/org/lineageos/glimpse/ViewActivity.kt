@@ -75,6 +75,7 @@ import org.lineageos.glimpse.ui.recyclerview.MediaViewerAdapter
 import org.lineageos.glimpse.utils.MediaDialogsUtils
 import org.lineageos.glimpse.utils.PermissionsChecker
 import org.lineageos.glimpse.utils.PermissionsUtils
+import org.lineageos.glimpse.utils.media.MediaEdits
 import org.lineageos.glimpse.viewmodels.IntentsViewModel
 import org.lineageos.glimpse.viewmodels.IntentsViewModel.ParsedIntent
 import org.lineageos.glimpse.viewmodels.LocalPlayerViewModel
@@ -125,6 +126,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private var toolboxCapsulesCompact = false
     private var toolboxCapsulesFit = true
     private var toolboxPlacementListenerInstalled = false
+    /** [MediaEdits.version] at the last bind; a change means a file was overwritten. */
+    private var boundEditsVersion = MediaEdits.version
     private val useAsButton by lazy { toolbar.menu.findItem(R.id.useAs) }
     private val viewPager by lazy { findViewById<ViewPager2>(R.id.viewPager) }
 
@@ -451,6 +454,12 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         viewModel.play()
         // Round 10: the Settings opacity slider may have changed meanwhile.
         applyToolboxCapsuleStyle()
+        // Back from an in-place overwrite: the Uri is unchanged, so re-bind the pages
+        // to load them with the new Glide signature instead of the cached bitmap.
+        if (boundEditsVersion != MediaEdits.version) {
+            boundEditsVersion = MediaEdits.version
+            mediaViewerAdapter.notifyItemRangeChanged(0, mediaViewerAdapter.itemCount)
+        }
     }
 
     override fun onPause() {

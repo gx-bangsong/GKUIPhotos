@@ -17,6 +17,7 @@ import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.request.RequestOptions
 import com.github.panpf.zoomimage.GlideZoomImageView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -28,6 +29,7 @@ import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.MotionPhoto
 import org.lineageos.glimpse.ui.MediaGestureListener
+import org.lineageos.glimpse.utils.media.glideSignature
 import org.lineageos.glimpse.viewmodels.LocalPlayerViewModel
 
 class MediaViewerAdapter(
@@ -291,7 +293,7 @@ class MediaViewerAdapter(
 
         fun bind(media: Media) {
             this.media = media
-            imageView.load(media.uri)
+            imageView.load(media.uri, RequestOptions().signature(media.glideSignature()))
         }
 
         fun onViewAttachedToWindow() {
