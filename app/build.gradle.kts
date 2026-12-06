@@ -31,6 +31,27 @@ val buildVersionCode = gitCommitCount?.takeIf { it > 0 } ?: 1
 val buildVersionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() }
     ?: "${LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE)}.$buildVersionCode"
 
+// Distributions (GLOSSARY.md, docs/DISTRIBUTION.md, docs/adr/0001-standalone-distribution.md).
+// "legacy" is the default and keeps the LineageOS stock install identity that GKUI-Pack replaces.
+// "standalone" is a second install identity that coexists with it. Choose with
+// -Pdistribution=<name>; the set is closed and any other value fails configuration. Only the
+// install identity and the APK file name change: namespace, R class and class names stay the same.
+val distributionIds: Map<String, String> = mapOf(
+    "legacy" to "org.lineageos.glimpse",
+    "standalone" to "io.github.gxbangsong.gkuiphotos",
+)
+val distributionName: String = providers.gradleProperty("distribution").getOrElse("legacy")
+require(distributionName in distributionIds) {
+    "Unknown -Pdistribution=$distributionName. Use one of: ${distributionIds.keys.joinToString()}."
+}
+val distributionApplicationId: String = distributionIds.getValue(distributionName)
+// Non-legacy APKs get their own file name (app-standalone-debug.apk, app-standalone-release.apk)
+// so building one distribution never overwrites the other's APK. Legacy names stay unchanged
+// because CI, ui-screenshots and ci-build.sh read them.
+if (distributionName != "legacy") {
+    the<BasePluginExtension>().archivesName.set("app-$distributionName")
+}
+
 val keystoreFile = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 val keystorePassword = System.getenv("KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
 val keyAliasName = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
@@ -44,7 +65,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "org.lineageos.glimpse"
+        applicationId = distributionApplicationId
         minSdk = 30
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
