@@ -34,6 +34,10 @@ certificate can upgrade one another without losing app data. Matching the Lineag
 package name does **not** guarantee an upgrade over a ROM copy: Android also requires the ROM APK
 and downloaded APK to have the same signing certificate.
 
+A second, coexisting install identity (`standalone`, applicationId
+`io.github.gxbangsong.gkuiphotos`, same certificate) is built with `-Pdistribution=standalone`.
+It shares no private data with the production app; see `docs/DISTRIBUTION.md`.
+
 ### 1. Generate and protect the production keystore
 
 Run this once on a trusted offline/admin machine. Choose strong, unique passwords and retain
@@ -146,6 +150,8 @@ A successful automated release contains:
 - `Glimpse-<versionName>.apk`
 - `Glimpse-<versionName>.apk.sha256`
 - `build-info.json`
+- `Glimpse-standalone-<versionName>.apk`, its `.sha256`, and `build-info-standalone.json`
+  (standalone distribution, same version and signer)
 
 `build-info.json` records `applicationId`, `versionCode`, `versionName`, signer and APK SHA-256
 hashes, the exact commit, and its source-code URL for GKUI-Pack and independent verification.
