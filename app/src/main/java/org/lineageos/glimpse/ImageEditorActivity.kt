@@ -527,14 +527,16 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         // Short-window guards (ruling ⑥ short-window fix): a wide 25%/50%
         // split pane borrows the two-column interface with a scrollable
-        // tools column (Cancel/Save stay reachable); a narrow short pane
-        // compacts the bottom deck so the canvas keeps half the window.
+        // tools column; a narrow short pane compacts the bottom deck so the
+        // canvas keeps half the window. Round 11: Cancel/Save stay docked
+        // under the scrolling column instead of scrolling out of view.
         DeckScrollWrap.apply(
             editorBottomDeck as LinearLayout,
             mode,
             compactDeck,
             windowPx,
             scrollColumn,
+            pinned = findViewById(R.id.actionBarContainer),
         )
 
         // Crop (ruling ⑥ round 3): the right column keeps only the
@@ -545,7 +547,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         DeckPanelOps.applyCropOrder(
             stripCrop, cropToolsScroll, cropAngleText, cropAngleRuler, twoColumn, cropRulerAnchor,
         )
-        cropRulerAnchor.isVisible = twoColumn
+        updateCropRulerVisibility()
         // Round 9: fit the crop row into the right column on both layout
         // trees (a portrait-opened activity keeps the default tree after
         // rotating to landscape) and clear any stale scroll offset.
@@ -1103,6 +1105,17 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         refreshAdjustRowSelection()
     }
 
+    /**
+     * Two-column keeps the 0° angle ruler under the photo, but only while
+     * cropping (round 11): it used to stay there in every category, and the
+     * canvas now stops above it, so other tools get the full height back.
+     */
+    private fun updateCropRulerVisibility() {
+        cropRulerAnchor.isVisible =
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN &&
+                activeCategory == EditorCategory.CROP
+    }
+
     private fun switchCategory(category: EditorCategory) {
         activeCategory = category
         // All editor categories share the same dark canvas and action-bar colors.
@@ -1119,6 +1132,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         setupCategoryTabs()
 
         stripCrop.isVisible = category == EditorCategory.CROP
+        updateCropRulerVisibility()
         stripAdjust.isVisible = category == EditorCategory.ADJUST
         stripFilters.isVisible = category == EditorCategory.FILTERS
         stripMarkup.isVisible = category == EditorCategory.MARKUP

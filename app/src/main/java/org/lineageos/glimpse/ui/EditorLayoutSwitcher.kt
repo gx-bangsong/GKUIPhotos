@@ -6,6 +6,7 @@
 package org.lineageos.glimpse.ui
 
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
@@ -48,6 +49,8 @@ object EditorLayoutSwitcher {
         val overlay = R.id.annotationOverlayView
         val deck = R.id.editorBottomDeck
         val guide = R.id.editorSplitGuide
+        // Crop angle ruler (two-column only). Optional so bare test trees work.
+        val ruler = R.id.cropRulerAnchor.takeIf { root.findViewById<View>(it) != null }
 
         val set = ConstraintSet()
         set.clone(root)
@@ -59,9 +62,23 @@ object EditorLayoutSwitcher {
                     set.connect(id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
                     set.connect(id, ConstraintSet.END, guide, ConstraintSet.END)
                     set.connect(id, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
-                    set.connect(id, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                    // Round 11: the canvas stops above the crop ruler instead of
+                    // running under it, so on a short split pane the ruler no
+                    // longer covers the photo. A GONE ruler collapses to a point
+                    // at the bottom edge (margins count as 0), giving the canvas
+                    // the full height outside crop mode.
+                    if (ruler != null) {
+                        set.connect(id, ConstraintSet.BOTTOM, ruler, ConstraintSet.TOP)
+                    } else {
+                        set.connect(id, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                    }
                     set.constrainWidth(id, ConstraintSet.MATCH_CONSTRAINT)
                     set.constrainHeight(id, ConstraintSet.MATCH_CONSTRAINT)
+                }
+                // connect() swaps the bottom target but keeps the inflated
+                // margin (clear() would zero it).
+                if (ruler != null) {
+                    set.connect(ruler, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
                 }
                 set.connect(deck, ConstraintSet.START, guide, ConstraintSet.START)
                 set.connect(deck, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
@@ -78,6 +95,10 @@ object EditorLayoutSwitcher {
                     set.connect(id, ConstraintSet.BOTTOM, deck, ConstraintSet.TOP)
                     set.constrainWidth(id, ConstraintSet.MATCH_CONSTRAINT)
                     set.constrainHeight(id, ConstraintSet.MATCH_CONSTRAINT)
+                }
+                // Back to the inflated anchoring (the ruler is hidden here anyway).
+                if (ruler != null) {
+                    set.connect(ruler, ConstraintSet.BOTTOM, crop, ConstraintSet.BOTTOM)
                 }
                 // The deck drops its top edge and goes back to wrap content;
                 // clear() zeroes the top margin left over from full height.

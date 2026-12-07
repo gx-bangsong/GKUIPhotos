@@ -296,4 +296,63 @@ class EditorLayoutSwitcherTest {
             throw AssertionError("[phase ${w}x$h] tree=$tree :: ${t.stackTraceToString()}")
         }
     }
+
+    private fun addRulerAnchor(rulerHeight: Int, marginBottom: Int): View {
+        val ruler = View(root.context).apply { id = R.id.cropRulerAnchor }
+        // Inflated anchoring from activity_image_editor.xml: under the photo,
+        // bottom-aligned with the canvas.
+        root.addView(
+            ruler,
+            ConstraintLayout.LayoutParams(0, rulerHeight).apply {
+                startToStart = R.id.cropImageView
+                endToEnd = R.id.cropImageView
+                bottomToBottom = R.id.cropImageView
+                bottomMargin = marginBottom
+            },
+        )
+        return ruler
+    }
+
+    @Test
+    fun twoColumnCanvasStopsAboveTheCropRuler() {
+        // Round 11: on a 25% phone pane (411x217dp) the ruler covered the
+        // bottom of the photo; the canvas now ends where the ruler begins.
+        val ruler = addRulerAnchor(rulerHeight = 50, marginBottom = 16)
+        EditorLayoutSwitcher.apply(root, EditorLayoutMode.TWO_COLUMN, 0.5f)
+        layout(411, 217)
+
+        assertEquals(217 - 16, ruler.bottom)
+        assertEquals(ruler.top, crop.bottom)
+        assertEquals(ruler.top, overlay.bottom)
+        assertEquals(0, crop.top)
+        assertEquals(crop.left, ruler.left)
+        assertEquals(crop.right, ruler.right)
+        assertEquals(crop.right, deck.left)
+        assertEquals(217, deck.height)
+    }
+
+    @Test
+    fun hiddenCropRulerGivesTheCanvasTheFullHeight() {
+        // Outside crop the ruler is GONE and the canvas fills the column.
+        val ruler = addRulerAnchor(rulerHeight = 50, marginBottom = 16)
+        ruler.visibility = View.GONE
+        EditorLayoutSwitcher.apply(root, EditorLayoutMode.TWO_COLUMN, 0.5f)
+        layout(411, 217)
+
+        assertEquals(0, crop.top)
+        assertEquals(217, crop.bottom)
+        assertEquals(217, overlay.bottom)
+    }
+
+    @Test
+    fun singleColumnPutsTheRulerBackUnderTheCanvas() {
+        val ruler = addRulerAnchor(rulerHeight = 50, marginBottom = 16)
+        EditorLayoutSwitcher.apply(root, EditorLayoutMode.TWO_COLUMN)
+        layout()
+        EditorLayoutSwitcher.apply(root, EditorLayoutMode.SINGLE_COLUMN)
+        layout()
+
+        assertEquals(deck.top, crop.bottom)
+        assertEquals(crop.bottom - 16, ruler.bottom)
+    }
 }
