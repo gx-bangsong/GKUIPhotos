@@ -8,6 +8,7 @@ package org.lineageos.glimpse
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
@@ -54,6 +55,7 @@ import org.lineageos.glimpse.models.idphoto.IdPhotoCatalog
 import org.lineageos.glimpse.models.idphoto.IdPhotoCustomPresetManager
 import org.lineageos.glimpse.models.idphoto.IdPhotoPreset
 import org.lineageos.glimpse.models.idphoto.PresetGroup
+import org.lineageos.glimpse.ui.DeckScrollWrap
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.ToolSidePanelSplit
 import org.lineageos.glimpse.ui.views.CropImageView
@@ -87,6 +89,7 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
 
     /** Two-column split state (ruling ⑥ round 3); configChanges never re-inflates. */
     private var appliedSplitMode: LargeScreenLayout.EditorLayoutMode? = null
+    private var appliedCanvasFraction = 0f
     private var storedStatusTop = 0
     private var storedNavPad = 0
     private var idBasePanelTopPadding = 0
@@ -302,17 +305,59 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
      * stacked layout in single-column.
      */
     private fun updateSplitMode(widthDp: Int, heightDp: Int) {
-        val mode = LargeScreenLayout.editorLayoutMode(widthDp, heightDp)
-        if (mode == appliedSplitMode) return
-        val root = findViewById<android.view.ViewGroup>(R.id.idPhotoRootLayout)
-        // Not measured yet: keep the mode unmarked so the first real layout
-        // pass still applies it.
-        if (root.width <= 0) return
-        val applied = ToolSidePanelSplit.apply(
-            root, previewContainer, bottomControls, mode,
-            idSinglePreviewBottomMargin, idSinglePanelHeight,
+        // Round 14 ②: like the GIF and image editors, every split-screen
+        // pane (25%/50%, top/bottom or left/right) and every wide-but-short
+        // window uses the two-column interface. The single-column stack's
+        // ~230dp control deck is taller than a 25% pane and left the photo
+        // canvas with no height at all.
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+            inMultiWindow = isInMultiWindowMode,
         )
-        if (applied) appliedSplitMode = mode
+        // Narrow panes widen the tools column to >= 200dp (round 10).
+        val fraction = LargeScreenLayout.canvasFraction(widthDp)
+        val scroll = LargeScreenLayout.needsScrollableColumn(mode, heightDp, isInMultiWindowMode)
+        val root = findViewById<android.view.ViewGroup>(R.id.idPhotoRootLayout)
+        if (mode != appliedSplitMode ||
+            (mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN && fraction != appliedCanvasFraction)
+        ) {
+            // Not measured yet: keep the mode unmarked so the first real
+            // layout pass still applies it.
+            if (root.width <= 0) return
+            val applied = ToolSidePanelSplit.apply(
+                root, previewContainer, bottomControls, mode,
+                idSinglePreviewBottomMargin, idSinglePanelHeight, fraction,
+            )
+            if (!applied) return
+            appliedSplitMode = mode
+            appliedCanvasFraction = fraction
+        }
+        // A short or split pane scrolls the tools column, with 取消/保存
+        // docked underneath so Save never scrolls out of view.
+        (bottomControls as? LinearLayout)?.let { deck ->
+            DeckScrollWrap.apply(
+                deck,
+                mode,
+                compact = false,
+                windowHeightPx = root.height,
+                scrollColumn = scroll,
+                pinned = findViewById(R.id.actionBarContainer),
+            )
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // Entering/leaving split-screen flips the two-column gate even when
+        // the pane size stays the same (round 10).
+        val root = findViewById<View>(R.id.idPhotoRootLayout)
+        if (root.width > 0) {
+            val density = resources.displayMetrics.density
+            updateSplitMode((root.width / density).roundToInt(), (root.height / density).roundToInt())
+            applyControlInsets()
+        }
     }
 
     /** Panel insets: XML padding + status/nav insets; status only when columned. */
