@@ -231,7 +231,7 @@
     <string name="editor_flip">水平翻轉</string>
     <string name="editor_crop_free">自由</string>
     <string name="editor_markup_stroke_width">線條粗細</string>
-    <string name="editor_markup_mosaic_brush">塗抹粗细</string>
+    <string name="editor_markup_mosaic_brush">塗抹粗細</string>
     <string name="editor_markup_text_hint">點擊編輯文字</string>
     <string name="editor_markup_text_bg">背景底色</string>
     <string name="editor_sticker_import">+ 匯入圖片</string>
@@ -621,4 +621,25 @@
     <string name="markup_font_import">匯入字型</string>
     <string name="markup_font_import_failed">無法匯入此字型。請使用小於 8 MB 且包含基本拉丁字元的有效 TTF 或 OTF。</string>
     <string name="markup_font_option">字型 %1$s</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">刪除預設「%1$s」？</string>
+    <string name="editor_ratio_name_hint">預設名稱（選填，例如 21:9、A4）</string>
+    <string name="editor_ratio_apply">套用</string>
+    <string name="editor_sticker_default_name">貼紙</string>
+    <string name="editor_shape_error_empty">輸入內容為空</string>
+    <string name="editor_shape_error_too_large">檔案超過大小限制（%1$s KB）</string>
+    <string name="editor_shape_error_no_path">未在 SVG 中找到有效的路徑資料（d 屬性）</string>
+    <string name="editor_shape_error_polygon">多邊形頂點資料無效（頂點數不足 3 個或座標不成對）</string>
+    <string name="editor_shape_error_invalid_path">無效的路徑資料</string>
+    <string name="editor_shape_error_start">路徑資料未以有效指令開頭：「%1$s」</string>
+    <string name="editor_shape_error_arc">暫不支援橢圓弧（A/a）指令</string>
+    <string name="editor_shape_error_command">不支援的路徑指令：「%1$s」（僅支援 M、L、H、V、C、Q、Z）</string>
+    <string name="editor_shape_error_too_many">路徑指令過多（超過 %1$s 條）</string>
+    <string name="editor_shape_error_coordinates">指令 %1$s 缺少座標參數</string>
+    <string name="editor_shape_error_arguments">指令 %1$s 缺少參數</string>
+    <string name="editor_shape_error_no_commands">未解析到有效的路徑指令</string>
+    <string name="editor_shape_error_degenerate">退化圖形：寬度或高度為 0</string>
+    <string name="id_photo_matting_refused_uneven">偵測到背景色彩不均勻，目前僅支援純色背景證件照換底。已為您保留原背景繼續產生。</string>
+    <string name="id_photo_matting_refused_separability">人物與背景顏色過於接近，無法安全換底。已為您保留原背景繼續產生。</string>
+    <string name="id_photo_print_sheet_suffix">_排版_6吋</string>
 </resources>

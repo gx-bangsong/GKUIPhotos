@@ -619,4 +619,25 @@
     <string name="smart_album_rule_sw_line">EXIF：%s</string>
     <string name="smart_album_reset_confirm">恢复内置的外卖、社交应用规则？自定义规则将被清除。</string>
     <string name="smart_album_reset_done">已恢复内置规则</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">删除预设“%1$s”？</string>
+    <string name="editor_ratio_name_hint">预设名称（可选，如 21:9、A4）</string>
+    <string name="editor_ratio_apply">应用</string>
+    <string name="editor_sticker_default_name">贴纸</string>
+    <string name="editor_shape_error_empty">输入内容为空</string>
+    <string name="editor_shape_error_too_large">文件超过大小限制（%1$s KB）</string>
+    <string name="editor_shape_error_no_path">未在 SVG 中找到有效的路径数据（d 属性）</string>
+    <string name="editor_shape_error_polygon">多边形顶点数据无效（顶点数不足 3 个或坐标不成对）</string>
+    <string name="editor_shape_error_invalid_path">无效的路径数据</string>
+    <string name="editor_shape_error_start">路径数据未以有效指令开头：“%1$s”</string>
+    <string name="editor_shape_error_arc">暂不支持椭圆弧（A/a）指令</string>
+    <string name="editor_shape_error_command">不支持的路径指令：“%1$s”（仅支持 M、L、H、V、C、Q、Z）</string>
+    <string name="editor_shape_error_too_many">路径指令过多（超过 %1$s 条）</string>
+    <string name="editor_shape_error_coordinates">指令 %1$s 缺少坐标参数</string>
+    <string name="editor_shape_error_arguments">指令 %1$s 缺少参数</string>
+    <string name="editor_shape_error_no_commands">未解析到有效的路径指令</string>
+    <string name="editor_shape_error_degenerate">退化图形：宽度或高度为 0</string>
+    <string name="id_photo_matting_refused_uneven">检测到背景色彩不均匀，当前仅支持纯色背景证件照换底。已为您保留原背景继续生成。</string>
+    <string name="id_photo_matting_refused_separability">人物与背景颜色过于接近，无法安全换底。已为您保留原背景继续生成。</string>
+    <string name="id_photo_print_sheet_suffix">_排版_6寸</string>
 </resources>

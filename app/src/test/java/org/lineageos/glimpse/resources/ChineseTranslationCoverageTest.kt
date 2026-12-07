@@ -58,4 +58,41 @@ class ChineseTranslationCoverageTest {
         val text = File(res, "values/strings.xml").readText()
         assertTrue("default strings must not compare the app with OPPO", !text.contains("OPPO"))
     }
+
+    /**
+     * Round 11: UI text in Kotlin goes through string resources too. Allowed
+     * exceptions are data, not UI copy: the China-specific ID photo spec
+     * catalog and the delivery/shopping app names plus the path keywords
+     * that match their folders.
+     */
+    @Test fun kotlinDoesNotHardcodeChineseUiText() {
+        val allowed = setOf("IdPhotoCatalog.kt", "SourceAlbumAggregator.kt", "SourceAlbumRulesRepository.kt")
+        val java = File(res.parentFile, "java")
+        val literal = Regex(""""((?:[^"\\]|\\.)*)"""")
+        val cjk = Regex("[\\u4e00-\\u9fff]")
+        val offenders = java.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && it.name !in allowed }
+            .flatMap { file ->
+                file.readLines().asSequence().mapIndexedNotNull { i, line ->
+                    val code = line.trim()
+                    if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) return@mapIndexedNotNull null
+                    val hit = literal.findAll(line.substringBefore("//")).any { cjk.containsMatchIn(it.groupValues[1]) }
+                    if (hit) "${file.name}:${i + 1}" else null
+                }
+            }
+            .toList()
+        assertTrue("hardcoded Chinese UI text in Kotlin: $offenders", offenders.isEmpty())
+    }
+
+    /** zh-TW must not use simplified-only characters (e.g. the old "塗抹粗细"). */
+    @Test fun traditionalChineseHasNoSimplifiedCharacters() {
+        val simplifiedOnly = "细设图编辑选择删页览读败认证级线这个们时间对话项应该头发颜贴纸画笔复儿车门马鸟鱼东为过还后请输开关闭简体"
+        val text = File(res, "values-zh-rTW/strings.xml").readText()
+            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        val offenders = Regex(">([^<]+)<").findAll(text)
+            .map { it.groupValues[1] }
+            .filter { value -> value.any { it in simplifiedOnly } }
+            .toList()
+        assertTrue("simplified characters in values-zh-rTW: $offenders", offenders.isEmpty())
+    }
 }

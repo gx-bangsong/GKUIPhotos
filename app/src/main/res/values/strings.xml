@@ -675,4 +675,25 @@
     <string name="smart_album_rule_sw_line">EXIF: %s</string>
     <string name="smart_album_reset_confirm">Restore the built-in delivery and social app rules? Custom rules will be removed.</string>
     <string name="smart_album_reset_done">Rules restored</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">Delete preset \"%1$s\"?</string>
+    <string name="editor_ratio_name_hint">Preset name (optional, e.g. 21:9, A4)</string>
+    <string name="editor_ratio_apply">Apply</string>
+    <string name="editor_sticker_default_name">Sticker</string>
+    <string name="editor_shape_error_empty">The file is empty</string>
+    <string name="editor_shape_error_too_large">The file is larger than %1$s KB</string>
+    <string name="editor_shape_error_no_path">No path data (d attribute) found in the SVG</string>
+    <string name="editor_shape_error_polygon">Invalid polygon points (fewer than 3 points or unpaired coordinates)</string>
+    <string name="editor_shape_error_invalid_path">Invalid path data</string>
+    <string name="editor_shape_error_start">Path data does not start with a valid command: \'%1$s\'</string>
+    <string name="editor_shape_error_arc">Elliptical arc (A/a) commands are not supported yet</string>
+    <string name="editor_shape_error_command">Unsupported path command \'%1$s\' (only M, L, H, V, C, Q and Z)</string>
+    <string name="editor_shape_error_too_many">Too many path commands (more than %1$s)</string>
+    <string name="editor_shape_error_coordinates">Command %1$s is missing coordinates</string>
+    <string name="editor_shape_error_arguments">Command %1$s is missing arguments</string>
+    <string name="editor_shape_error_no_commands">No valid path commands found</string>
+    <string name="editor_shape_error_degenerate">The shape has zero width or height</string>
+    <string name="id_photo_matting_refused_uneven">The background is not a single even color. Only plain backgrounds can be swapped, so the original background was kept.</string>
+    <string name="id_photo_matting_refused_separability">The person and the background are too close in color to swap safely, so the original background was kept.</string>
+    <string name="id_photo_print_sheet_suffix">_print_sheet_6in</string>
 </resources>

@@ -59,6 +59,7 @@ import org.lineageos.glimpse.ui.ToolSidePanelSplit
 import org.lineageos.glimpse.ui.views.CropImageView
 import org.lineageos.glimpse.utils.media.IdPhotoGenerator
 import org.lineageos.glimpse.utils.media.IdPhotoPrintSheetComposer
+import org.lineageos.glimpse.utils.media.SolidColorMattingEngine
 import org.lineageos.glimpse.viewmodels.IdPhotoBgColorItem
 import org.lineageos.glimpse.viewmodels.IdPhotoBottomTab
 import org.lineageos.glimpse.viewmodels.IdPhotoViewModel
@@ -473,7 +474,15 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
                         if (reason != null) {
                             MaterialAlertDialogBuilder(this@IdPhotoActivity)
                                 .setTitle(R.string.id_photo_title)
-                                .setMessage(reason)
+                                .setMessage(
+                                    when (reason) {
+                                        SolidColorMattingEngine.REFUSAL_MESSAGE ->
+                                            getString(R.string.id_photo_matting_refused_uneven)
+                                        SolidColorMattingEngine.REFUSAL_MESSAGE_SEPARABILITY ->
+                                            getString(R.string.id_photo_matting_refused_separability)
+                                        else -> reason
+                                    }
+                                )
                                 .setPositiveButton(android.R.string.ok, null)
                                 .show()
                             viewModel.clearMattingRefusalEvent()

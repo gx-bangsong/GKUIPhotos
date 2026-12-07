@@ -372,7 +372,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         }
                     }
                     is CustomShapeParseResult.Error -> {
-                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, shapeErrorMessage(result), Toast.LENGTH_LONG).show()
                     }
                 }
             } else {
@@ -1105,6 +1105,27 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         refreshAdjustRowSelection()
     }
 
+    /** Localized text for a custom-shape import failure (round 11). */
+    private fun shapeErrorMessage(error: CustomShapeParseResult.Error): String {
+        val res = when (error.reason) {
+            CustomShapeParseResult.Reason.EMPTY -> R.string.editor_shape_error_empty
+            CustomShapeParseResult.Reason.TOO_LARGE -> R.string.editor_shape_error_too_large
+            CustomShapeParseResult.Reason.NO_PATH_DATA -> R.string.editor_shape_error_no_path
+            CustomShapeParseResult.Reason.INVALID_POLYGON -> R.string.editor_shape_error_polygon
+            CustomShapeParseResult.Reason.INVALID_PATH -> R.string.editor_shape_error_invalid_path
+            CustomShapeParseResult.Reason.INVALID_START -> R.string.editor_shape_error_start
+            CustomShapeParseResult.Reason.ARC_UNSUPPORTED -> R.string.editor_shape_error_arc
+            CustomShapeParseResult.Reason.UNSUPPORTED_COMMAND -> R.string.editor_shape_error_command
+            CustomShapeParseResult.Reason.TOO_MANY_COMMANDS -> R.string.editor_shape_error_too_many
+            CustomShapeParseResult.Reason.MISSING_COORDINATES -> R.string.editor_shape_error_coordinates
+            CustomShapeParseResult.Reason.MISSING_ARGUMENTS -> R.string.editor_shape_error_arguments
+            CustomShapeParseResult.Reason.NO_COMMANDS -> R.string.editor_shape_error_no_commands
+            CustomShapeParseResult.Reason.DEGENERATE -> R.string.editor_shape_error_degenerate
+        }
+        // Extra format arguments are ignored by strings without placeholders.
+        return getString(res, error.detail)
+    }
+
     /**
      * Two-column keeps the 0° angle ruler under the photo, but only while
      * cropping (round 11): it used to stay there in every category, and the
@@ -1379,8 +1400,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     }
                     setOnLongClickListener {
                         MaterialAlertDialogBuilder(this@ImageEditorActivity)
-                            .setMessage("删除预设 \"${custom.label}\"？")
-                            .setPositiveButton("删除") { _, _ ->
+                            .setMessage(getString(R.string.editor_ratio_delete_confirm, custom.label))
+                            .setPositiveButton(R.string.delete) { _, _ ->
                                 CustomCropRatioManager.deleteRatio(this@ImageEditorActivity, custom.ratio)
                                 dialog.dismiss()
                                 showRatioBottomSheet()
@@ -1481,7 +1502,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         container.addView(row)
 
         val labelInput = TextInputEditText(this).apply {
-            hint = "预设名称（可选，如 21:9、A4）"
+            hint = getString(R.string.editor_ratio_name_hint)
             setPadding(0, (16 * density).toInt(), 0, (8 * density).toInt())
         }
         container.addView(labelInput)
@@ -1507,7 +1528,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.ratio_custom_title)
             .setView(container)
-            .setPositiveButton("应用") { _, _ ->
+            .setPositiveButton(R.string.editor_ratio_apply) { _, _ ->
                 val w = widthInput.text?.toString()?.toFloatOrNull()
                 val h = heightInput.text?.toString()?.toFloatOrNull()
                 if (w == null || h == null || !CustomCropRatioManager.validate(w, h)) {
