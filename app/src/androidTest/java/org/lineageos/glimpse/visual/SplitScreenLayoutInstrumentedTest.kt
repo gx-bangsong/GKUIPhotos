@@ -508,12 +508,20 @@ class SplitScreenLayoutInstrumentedTest {
             val deck = editor.findViewById<ViewGroup>(R.id.editorBottomDeck)
             val circle = (48 * editor.resources.displayMetrics.density).roundToInt()
             val cells = toolLabels.map { deck.exactDescription(it) }
-            gridObserved = cells.joinToString { cell ->
-                cell?.let { "${it.width}-${it.paddingLeft}-${it.paddingRight}" } ?: "missing"
+            // Round 12 follow-up: every tool fully on screen without scrolling
+            // (贴纸 needed a scroll in the OnePlus pane). The 25% phone pane
+            // (~385x220dp) is too short even for compact cells and may scroll.
+            val mustFit = label != "quarter-phone"
+            val visible = cells.map { cell -> Rect().also { r -> cell?.getGlobalVisibleRect(r) } }
+            gridObserved = cells.indices.joinToString { i ->
+                cells[i]?.let { "${it.width}x${it.height}-${it.paddingLeft}-${it.paddingRight}@${visible[i].toShortString()}" }
+                    ?: "missing"
             }
-            cells.all { it != null && it.width - it.paddingLeft - it.paddingRight >= circle - 1 }
+            cells.all { it != null && it.width - it.paddingLeft - it.paddingRight >= circle - 1 } &&
+                (!mustFit || cells.indices.all { i -> visible[i].height() >= cells[i]!!.height - 1 })
         }
         status.append("markup grid $label: cells=$gridObserved ok=$gridOk\n")
+        SystemClock.sleep(500) // the screenshot lagged the tab switch in round 12
         capture("split-image-$label-markup")
         if (!gridOk) failures += "markup grid $label: cells=$gridObserved"
 

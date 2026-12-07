@@ -31,6 +31,35 @@ object MarkupPanelLayout {
     /** Main markup panel grid width in the tools column (2 x 3 for five tools). */
     const val GRID_COLUMNS = 2
 
+    /** Height of a [GridCell.COMPACT] grid cell: small circle with the label beside it. */
+    const val COMPACT_CELL_HEIGHT_DP = 36
+
+    /** Main markup panel grid cell style. */
+    enum class GridCell {
+        /** 48dp circle with the label under it. */
+        REGULAR,
+
+        /** [COMPACT_CELL_HEIGHT_DP]-tall row: small circle, label beside it. */
+        COMPACT,
+    }
+
+    /**
+     * Cell style for the main markup panel grid: regular cells when all rows
+     * fit in [availableHeightPx] (tools column height left between the
+     * category icon row and the bottom bar), otherwise compact cells so a
+     * short split pane (OnePlus 7T Pro top pane, ~385x253dp) shows every tool
+     * without scrolling. Unmeasured (<= 0) keeps regular cells.
+     */
+    fun gridCell(
+        availableHeightPx: Int,
+        itemCount: Int,
+        regularCellHeightPx: Int,
+        columns: Int = GRID_COLUMNS,
+    ): GridCell {
+        // TODO(round 12 follow-up): old behaviour, fixed in the next commit.
+        return GridCell.REGULAR
+    }
+
     /** Whether the markup tools show as the main-panel grid (vs. one scrolling row). */
     fun usesGrid(twoColumn: Boolean, subEditing: Boolean): Boolean = twoColumn && !subEditing
 

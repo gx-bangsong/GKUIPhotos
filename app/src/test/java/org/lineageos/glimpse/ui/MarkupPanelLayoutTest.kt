@@ -166,6 +166,27 @@ class MarkupPanelLayoutTest {
     }
 
     @Test
+    fun aShortSplitPaneGetsCompactCellsThatFitAllThreeRows() {
+        // Regular cell: 48dp circle + 4dp + an 11sp label line, ~71dp at the
+        // emulator's 1.3 font scale; 3 rows = 213dp.
+        val regular = 71
+        // OnePlus 7T Pro top pane (~385x253dp): about 120dp between the icon
+        // row and the bottom bar once the status bar is inset (148dp on the
+        // CI emulator, whose pane sits below the status bar). 贴纸 needed a
+        // scroll there.
+        for (available in listOf(120, 148)) {
+            assertEquals(MarkupPanelLayout.GridCell.COMPACT, MarkupPanelLayout.gridCell(available, 5, regular))
+            assertTrue(3 * MarkupPanelLayout.COMPACT_CELL_HEIGHT_DP <= available)
+        }
+        // A half-height pane (~297dp left) keeps the regular cells.
+        assertEquals(MarkupPanelLayout.GridCell.REGULAR, MarkupPanelLayout.gridCell(297, 5, regular))
+        assertEquals(MarkupPanelLayout.GridCell.REGULAR, MarkupPanelLayout.gridCell(213, 5, regular))
+        assertEquals(MarkupPanelLayout.GridCell.COMPACT, MarkupPanelLayout.gridCell(212, 5, regular))
+        // Unmeasured: no change.
+        assertEquals(MarkupPanelLayout.GridCell.REGULAR, MarkupPanelLayout.gridCell(0, 5, regular))
+    }
+
+    @Test
     fun theGridOnlyAppliesToTheMainPanelOfTheToolsColumn() {
         assertTrue(MarkupPanelLayout.usesGrid(twoColumn = true, subEditing = false))
         assertEquals(false, MarkupPanelLayout.usesGrid(twoColumn = true, subEditing = true))
