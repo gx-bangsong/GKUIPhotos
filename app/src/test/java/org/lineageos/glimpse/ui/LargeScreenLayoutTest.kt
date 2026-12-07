@@ -241,16 +241,38 @@ class LargeScreenLayoutTest {
         // Portrait split pane: tools column widens to 200dp (was ~103dp).
         val portrait = LargeScreenLayout.canvasFraction(411)
         assertEquals(200f, 411 * (1f - portrait), 0.5f)
-        // Very narrow panes never give the canvas less than half.
-        assertEquals(0.5f, LargeScreenLayout.canvasFraction(208), 0.0001f)
-        assertEquals(0.5f, LargeScreenLayout.canvasFraction(120), 0.0001f)
+        // Round 12: the OnePlus 7T Pro split pane (385dp) keeps the full
+        // 200dp tools column (was 192dp, clipping the markup circles).
+        val oneplus = LargeScreenLayout.canvasFraction(385)
+        assertEquals(200f, 385 * (1f - oneplus), 0.5f)
+        // Very narrow panes never give the canvas less than 40%.
+        assertEquals(0.4f, LargeScreenLayout.canvasFraction(208), 0.0001f)
+        assertEquals(0.4f, LargeScreenLayout.canvasFraction(120), 0.0001f)
         // Unknown width falls back to the default split.
         assertEquals(0.75f, LargeScreenLayout.canvasFraction(0), 0.0001f)
-        // Tools column is never narrower than 200dp unless capped at half.
+        // Tools column is never narrower than 200dp unless capped at 60%.
         for (w in 200..2000 step 7) {
             val tools = w * (1f - LargeScreenLayout.canvasFraction(w))
-            assertTrue("w=$w tools=$tools", tools >= minOf(200f, w / 2f) - 0.5f)
+            assertTrue("w=$w tools=$tools", tools >= minOf(200f, w * 0.6f) - 0.5f)
         }
+        // ... and wins over the canvas floor from 334dp up (200 / 0.6).
+        for (w in 334..800) {
+            val tools = w * (1f - LargeScreenLayout.canvasFraction(w))
+            assertTrue("w=$w tools=$tools", tools >= 200f - 0.5f)
+        }
+    }
+
+    @Test
+    fun subEditBarGoesIconOnlyInANarrowToolsColumn() {
+        // 385dp pane -> 200dp tools column: ✕ undo redo clear ✓.
+        assertTrue(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.TWO_COLUMN, 200))
+        assertTrue(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.TWO_COLUMN, 319))
+        // Wide tools column keeps "Close" / "Done".
+        assertFalse(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.TWO_COLUMN, 320))
+        assertFalse(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.TWO_COLUMN, 480))
+        // Single-column has the full window width; unmeasured stays as is.
+        assertFalse(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.SINGLE_COLUMN, 200))
+        assertFalse(LargeScreenLayout.compactSubEditBar(EditorLayoutMode.TWO_COLUMN, 0))
     }
 
     @Test

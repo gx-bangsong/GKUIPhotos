@@ -76,6 +76,8 @@ import org.lineageos.glimpse.ui.DeckPanelOps
 import org.lineageos.glimpse.ui.DeckScrollWrap
 import org.lineageos.glimpse.ui.EditorLayoutSwitcher
 import org.lineageos.glimpse.ui.LargeScreenLayout
+import org.lineageos.glimpse.ui.MarkupPanelLayout
+import org.lineageos.glimpse.ui.SubEditBarStyle
 import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.views.AngleRulerView
 import org.lineageos.glimpse.ui.views.AnnotationItem
@@ -220,6 +222,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val subEditRedoButton by lazy { findViewById<ImageView>(R.id.subEditRedoButton) }
     private val subEditClearButton by lazy { findViewById<ImageView>(R.id.subEditClearButton) }
     private val subEditDoneButton by lazy { findViewById<View>(R.id.subEditDoneButton) }
+    private val subEditCloseIcon by lazy { findViewById<View>(R.id.subEditCloseIcon) }
+    private val subEditDoneIcon by lazy { findViewById<View>(R.id.subEditDoneIcon) }
 
     private var sourceUri: Uri? = null
     private var sourceMimeType: String? = null
@@ -584,15 +588,13 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         // Markup tools flow vertically inside a scrollable list in the right
         // column; single-column keeps the original horizontal row.
-        val markupHost = if (twoColumn) markupVerticalScroll else markupToolsScroll
-        DeckPanelOps.placeChild(markupHost, markupToolsRow, 0)
-        markupToolsScroll.isVisible = !twoColumn
-        markupVerticalScroll.isVisible = twoColumn
-        markupToolsRow.orientation =
-            if (twoColumn) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        // Rebuild so the two-column 3-per-row sub-tool grid (ruling ⑥ round 4)
-        // applies right away when rotating mid-session.
+        // Round 12: MarkupPanelLayout owns the grid / switcher / pill / options
+        // arrangement for both layouts.
+        applyMarkupPanelOrder()
+        // Rebuild so the two-column markup grid applies right away when
+        // rotating mid-session.
         if (activeCategory == EditorCategory.MARKUP) updateMarkupToolButtons()
+        applySubEditBarStyle()
 
         // Tools strip stacks vertically in the right column.
         stripTools.orientation =
@@ -630,6 +632,10 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         super.onCreate(savedInstanceState)
         MarkupFonts.initialize(this)
         swapMarkupToolbarGroups()
+        // Round 12: the icon-only ✕ / ✓ of a narrow tools column act exactly
+        // like the text buttons they replace.
+        subEditCloseIcon.setOnClickListener { subEditCancelButton.performClick() }
+        subEditDoneIcon.setOnClickListener { subEditDoneButton.performClick() }
 
         val configuration = resources.configuration
         updateEditorLayoutMode(configuration.screenWidthDp, configuration.screenHeightDp)
@@ -983,13 +989,67 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
      */
     private fun applyIconTabBarInset() {
         val baseTabPadding = (4 * resources.displayMetrics.density).toInt()
-        iconTabBar.setPadding(
-            iconTabBar.paddingLeft,
-            statusTopInset + baseTabPadding,
-            iconTabBar.paddingRight,
+        // Round 12: the inset goes on the whole tools column, so an open
+        // markup tool (icon row hidden) no longer slides under the status bar.
+        MarkupPanelLayout.applyStatusInset(
+            editorBottomDeck,
+            iconTabBar,
+            statusTopInset,
             baseTabPadding,
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
         )
         fitIconTabBarItems()
+    }
+
+    private fun isMarkupSubEditing(): Boolean =
+        activeCategory == EditorCategory.MARKUP && annotationOverlayView.activeTool != MarkupTool.NONE
+
+    /** Single-column options viewport (see [updateMarkupPanelHeight]). */
+    private var markupOptionsFixedHeightPx = 0
+
+    private val markupPanelViews by lazy {
+        MarkupPanelLayout.Views(
+            strip = stripMarkup as LinearLayout,
+            toolsScroll = markupToolsScroll,
+            toolsRow = markupToolsRow,
+            verticalScroll = markupVerticalScroll,
+            subtoolsScroll = markupSubtoolsScroll,
+            optionsScroll = markupOptionsScroll,
+            historyBar = markupHistoryBar as LinearLayout,
+        )
+    }
+
+    private fun applyMarkupPanelOrder() {
+        if (markupOptionsFixedHeightPx <= 0) {
+            markupOptionsFixedHeightPx = (96 * resources.displayMetrics.density).toInt()
+        }
+        MarkupPanelLayout.applyOrder(
+            markupPanelViews,
+            twoColumn = appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            subEditing = isMarkupSubEditing(),
+            fixedOptionsHeightPx = markupOptionsFixedHeightPx,
+            subtoolsHeightPx = (48 * resources.displayMetrics.density).toInt(),
+        )
+    }
+
+    /** Tools-column width in dp for the current two-column split. */
+    private fun toolsColumnWidthDp(): Int =
+        (resources.configuration.screenWidthDp * (1f - appliedCanvasFraction)).roundToInt()
+
+    private fun applySubEditBarStyle() {
+        SubEditBarStyle.apply(
+            container = findViewById(R.id.actionBarContainer),
+            closeText = subEditCancelButton,
+            closeIcon = subEditCloseIcon,
+            history = markupHistoryControls as? LinearLayout,
+            doneText = subEditDoneButton,
+            doneIcon = subEditDoneIcon,
+            compact = isMarkupSubEditing() && LargeScreenLayout.compactSubEditBar(
+                appliedEditorMode ?: LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN,
+                toolsColumnWidthDp(),
+            ),
+            density = resources.displayMetrics.density,
+        )
     }
 
     /**
@@ -1186,6 +1246,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         markupHistoryBar.isVisible = false
         markupHistoryControls?.isVisible = false
         subEditSpacer.isVisible = true
+        applySubEditBarStyle()
     }
 
     private fun updateFlipButtonUI() {
@@ -1987,6 +2048,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         }
 
     private fun updateMarkupToolButtons() {
+        // Host the row first (grid vs. one scrolling row, round 12).
+        applyMarkupPanelOrder()
         markupToolsRow.removeAllViews()
         val density = resources.displayMetrics.density
 
@@ -2013,6 +2076,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         // sub-tools flow as a grid, three per row (Pen/Highlighter/Text…);
         // the option rows below (mosaic strength, palettes) are untouched.
         val twoColumn = appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+        // Round 12: grid only for the main panel; an open tool switches in one row.
+        val grid = MarkupPanelLayout.usesGrid(twoColumn, compact)
         val builtItems = mutableListOf<LinearLayout>()
 
         tools.forEach { (tool, pair) ->
@@ -2024,18 +2089,17 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 layoutParams = LinearLayout.LayoutParams(
                     itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                // Two-column cells are exact thirds of the strip (192dp/3 =
-                // 64dp at the reference pane): keep the floor and the side
+                // Grid cells are equal shares of the strip (round 12: halves
+                // of a >= 200dp tools column): keep the floor and the side
                 // padding below that share so minimumWidth can never re-inflate
-                // the row past the viewport and clip the first/last cell
-                // (the 涂鸦/图形/文本 row defect, ruling ⑥ round 8).
-                minimumWidth = if (twoColumn) {
+                // the row past the viewport and clip a cell.
+                minimumWidth = if (grid) {
                     (56 * density).toInt()
                 } else {
                     resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
                 }
                 minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
-                val cellPadH = if (twoColumn) 4 else 8
+                val cellPadH = if (grid) 4 else 8
                 setPadding((cellPadH * density).toInt(), 0, (cellPadH * density).toInt(), 0)
                 isClickable = true
                 isFocusable = true
@@ -2085,25 +2149,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             builtItems += itemLayout
         }
 
-        if (twoColumn) {
-            builtItems.chunked(3).forEach { chunk ->
-                val rowLayout = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    )
-                }
-                chunk.forEach { item ->
-                    // Equal thirds per row: every cell spans the panel width.
-                    item.layoutParams = LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
-                    )
-                    rowLayout.addView(item)
-                }
-                markupToolsRow.addView(rowLayout)
-            }
+        if (grid) {
+            MarkupPanelLayout.fillGrid(markupToolsRow, builtItems)
         } else {
             builtItems.forEach { markupToolsRow.addView(it) }
             val selectedItem = builtItems.firstOrNull { it.isSelected }
@@ -2160,7 +2207,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             setCategoryTabsVisible(false)
             regularActionBar.isVisible = false
             subEditActionBar.isVisible = true
-            markupHistoryBar.isVisible = true
+            // markupHistoryBar visibility: MarkupPanelLayout.applyOrder.
             markupHistoryControls?.isVisible = true
             subEditSpacer.isVisible = false
 
@@ -2172,6 +2219,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             subEditUndoButton.isVisible = true
             subEditRedoButton.isVisible = true
             subEditClearButton.isVisible = true
+            applySubEditBarStyle()
             updateMarkupHistoryButtons()
             subEditUndoButton.setOnClickListener {
                 if (annotationOverlayView.undo()) showMarkupToolOptions(annotationOverlayView.activeTool)
@@ -2198,6 +2246,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         markupHistoryBar.isVisible = false
         markupHistoryControls?.isVisible = false
         subEditSpacer.isVisible = true
+        applySubEditBarStyle()
     }
 
     /** Each section owns its own scroll direction; sliders never live in a horizontal scroller. */
@@ -2268,12 +2317,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         // Otherwise the deck resizes the image and its annotation coordinate mapping.
         // A compact fixed viewport avoids a large empty gap for single-row pages.
         // Longer pages remain internally scrollable, including at larger font scales.
-        val height = minOf((96 * resources.displayMetrics.density).toInt(), (screenHeight * 0.16f).toInt())
-        val params = markupOptionsScroll.layoutParams
-        if (params.height != height) {
-            params.height = height
-            markupOptionsScroll.layoutParams = params
-        }
+        // Round 12: two-column lets the options flow in the scrolling tools
+        // column instead (MarkupPanelLayout.applyOrder).
+        markupOptionsFixedHeightPx =
+            minOf((96 * resources.displayMetrics.density).toInt(), (screenHeight * 0.16f).toInt())
+        applyMarkupPanelOrder()
     }
 
     private data class MarkupSubtoolItem(val key: MarkupSubtool, val label: Int, val icon: Int)
@@ -2326,12 +2374,20 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         markupSubtoolsRow.background = markupBackground(false)
         val density = resources.displayMetrics.density
+        // Round 12: in the tools column the pill shrinks its cells (down to
+        // 40dp) to fit inside the strip padding instead of running edge to edge.
+        val sizeDp = if (appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) {
+            ((toolsColumnWidthDp() - 32) / items.size).coerceIn(40, 48)
+        } else {
+            48
+        }
+        val pad = (sizeDp - 24) / 2
         items.forEach { item ->
             val selected = item.key == current
             markupSubtoolsRow.addView(ImageView(this).apply {
-                val size = (48 * density).toInt()
+                val size = (sizeDp * density).toInt()
                 layoutParams = LinearLayout.LayoutParams(size, size)
-                setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+                setPadding((pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt())
                 setImageResource(item.icon)
                 imageTintList = ColorStateList.valueOf(
                     if (selected) Color.WHITE else Color.parseColor("#B0B0B0"))

@@ -133,6 +133,11 @@ class ImageToolboxBottomSheet(
             titleTextView.setText(if (section == Section.COMPRESS) R.string.toolbox_compress else R.string.toolbox_convert)
             findViewById<View>(R.id.convertDivider)?.isVisible = false
         }
+        // Round 12: one section opened from its capsule already names the
+        // sheet, so its own header would repeat the title.
+        val headers = toolboxShowsSectionHeaders(section)
+        findViewById<View>(R.id.compressHeader)?.isVisible = headers
+        findViewById<View>(R.id.convertHeader)?.isVisible = headers
 
         if (hasImages) {
             setupCompressControls()
@@ -174,8 +179,9 @@ class ImageToolboxBottomSheet(
         super.onStart()
         // Landscape: a bottom-sheet dialog is capped at ~half screen height by
         // default, which cuts off the toolbox content. Expand it fully so every
-        // section and its Run button stays reachable.
-        expandSheetInLandscape()
+        // section and its Run button stays reachable. Round 12: a short
+        // split-screen pane does the same, so the sheet covers the whole pane.
+        expandSheetWhenShort()
     }
 
     private fun setupCompressControls() {
@@ -366,13 +372,17 @@ class ImageToolboxBottomSheet(
     }
 
     /**
-     * Expand the bottom sheet to full height in landscape. BottomSheetDialog caps
-     * the sheet at ~half screen height in landscape, which hides the bottom of the
-     * scrollable toolbox content. Calling after the window exists (onStart) makes
+     * Expand the bottom sheet to full height in landscape or a short window
+     * ([toolboxExpandsFully]). BottomSheetDialog caps the sheet at ~half the
+     * window height there, which hides the bottom of the scrollable toolbox
+     * content (and, in a split pane, half covers the viewer's bottom bar).
+     * Calling after the window exists (onStart) makes
      * `design_bottom_sheet` discoverable.
      */
-    private fun expandSheetInLandscape() {
-        if (context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
+    private fun expandSheetWhenShort() {
+        val configuration = context.resources.configuration
+        val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (!toolboxExpandsFully(landscape, configuration.screenHeightDp)) return
         val sheet = findViewById<View>(MaterialR.id.design_bottom_sheet) ?: return
         val behavior = BottomSheetBehavior.from(sheet)
         behavior.isFitToContents = false
@@ -601,3 +611,21 @@ class ImageToolboxBottomSheet(
         }
     }
 }
+
+/**
+ * Round 12: only the full toolbox shows section headers; a sheet opened for
+ * one section (压缩 / 转换 capsule) is already titled with that section.
+ */
+internal fun toolboxShowsSectionHeaders(section: ImageToolboxBottomSheet.Section): Boolean =
+    section == ImageToolboxBottomSheet.Section.ALL
+
+/** Windows shorter than this (in dp) open the toolbox fully expanded. */
+internal const val TOOLBOX_FULL_HEIGHT_BELOW_DP = 480
+
+/**
+ * Whether the toolbox opens fully expanded: landscape, or a short window such
+ * as a split-screen pane (round 12), where the default half-height sheet left
+ * the viewer's bottom bar half covered.
+ */
+internal fun toolboxExpandsFully(landscape: Boolean, screenHeightDp: Int): Boolean =
+    landscape || screenHeightDp in 1 until TOOLBOX_FULL_HEIGHT_BELOW_DP
