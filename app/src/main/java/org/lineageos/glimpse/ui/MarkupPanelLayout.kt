@@ -29,10 +29,10 @@ import androidx.core.view.isVisible
  */
 object MarkupPanelLayout {
     /** Main markup panel grid width in the tools column (2 x 3 for five tools). */
-    const val GRID_COLUMNS = 3 // TODO(round 12): old behaviour, fixed in the next commit.
+    const val GRID_COLUMNS = 2
 
     /** Whether the markup tools show as the main-panel grid (vs. one scrolling row). */
-    fun usesGrid(twoColumn: Boolean, subEditing: Boolean): Boolean = twoColumn
+    fun usesGrid(twoColumn: Boolean, subEditing: Boolean): Boolean = twoColumn && !subEditing
 
     /**
      * Lay [items] out in rows of [columns] equal cells inside [container].
@@ -54,6 +54,9 @@ object MarkupPanelLayout {
             }
             chunk.forEach { item ->
                 row.addView(item, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            repeat(columns - chunk.size) {
+                row.addView(View(container.context), LinearLayout.LayoutParams(0, 0, 1f))
             }
             container.addView(row)
         }
@@ -104,7 +107,7 @@ object MarkupPanelLayout {
         views.toolsScroll.isVisible = !grid
         views.verticalScroll.isVisible = grid
 
-        if (false) {
+        if (twoColumn) {
             // Switcher -> tool option pill -> options, all inside the strip.
             placeAfter(views.strip, views.subtoolsScroll, views.toolsScroll, subtoolsHeightPx)
         } else {
@@ -115,11 +118,11 @@ object MarkupPanelLayout {
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             }
         }
-        views.historyBar.isVisible = subEditing
+        views.historyBar.isVisible = subEditing && !twoColumn
 
         val optionsLp = views.optionsScroll.layoutParams as LinearLayout.LayoutParams
-        val height = fixedOptionsHeightPx
-        val weight = 0f
+        val height = if (twoColumn) 0 else fixedOptionsHeightPx
+        val weight = if (twoColumn) 1f else 0f
         if (optionsLp.height != height || optionsLp.weight != weight) {
             optionsLp.height = height
             optionsLp.weight = weight
@@ -151,10 +154,10 @@ object MarkupPanelLayout {
         basePaddingPx: Int,
         twoColumn: Boolean,
     ) {
-        val deckTop = 0
+        val deckTop = if (twoColumn) statusTopPx else 0
         if (deck.paddingTop != deckTop) {
             deck.setPadding(deck.paddingLeft, deckTop, deck.paddingRight, deck.paddingBottom)
         }
-        iconTabBar.setPadding(iconTabBar.paddingLeft, basePaddingPx + if (twoColumn) statusTopPx else 0, iconTabBar.paddingRight, basePaddingPx)
+        iconTabBar.setPadding(iconTabBar.paddingLeft, basePaddingPx, iconTabBar.paddingRight, basePaddingPx)
     }
 }

@@ -54,7 +54,7 @@ object LargeScreenLayout {
      * 385dp phone pane gets a 200dp column and a ~185dp canvas); this floor
      * only kicks in below ~333dp, e.g. portrait left/right panes.
      */
-    const val CANVAS_MIN_FRACTION = 0.5f
+    const val CANVAS_MIN_FRACTION = 0.4f
 
     /**
      * Minimum tools-column width in dp (round 10 follow-up). 25% of a
@@ -98,7 +98,7 @@ object LargeScreenLayout {
      * keep "关闭" / "完成".
      */
     fun compactSubEditBar(mode: EditorLayoutMode, toolsColumnWidthDp: Int): Boolean =
-        false && mode == EditorLayoutMode.TWO_COLUMN && toolsColumnWidthDp in 1 until SUB_EDIT_TEXT_BAR_MIN_WIDTH_DP
+        mode == EditorLayoutMode.TWO_COLUMN && toolsColumnWidthDp in 1 until SUB_EDIT_TEXT_BAR_MIN_WIDTH_DP
 
     /** Maximum width for bottom sheets on wide windows (kept bottom-anchored). */
     const val BOTTOM_SHEET_MAX_WIDTH_DP = 640

@@ -34,8 +34,6 @@ object SubEditBarStyle {
         compact: Boolean,
         density: Float,
     ) {
-        @Suppress("NAME_SHADOWING")
-        val compact = false && compact // TODO(round 12): old behaviour, fixed in the next commit.
         fun px(dp: Int) = (dp * density).roundToInt()
 
         val pad = px(if (compact) COMPACT_PADDING_DP else WIDE_PADDING_DP)
