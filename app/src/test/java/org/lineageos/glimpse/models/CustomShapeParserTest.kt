@@ -102,7 +102,7 @@ class CustomShapeParserTest {
 
         assertTrue(result is CustomShapeParseResult.Error)
         val error = result as CustomShapeParseResult.Error
-        assertTrue(error.message.contains("A") || error.message.contains("不支持"))
+        assertEquals(CustomShapeParseResult.Reason.ARC_UNSUPPORTED, error.reason)
     }
 
     @Test
@@ -113,7 +113,8 @@ class CustomShapeParserTest {
 
         assertTrue(result is CustomShapeParseResult.Error)
         val error = result as CustomShapeParseResult.Error
-        assertTrue(error.message.contains("256"))
+        assertEquals(CustomShapeParseResult.Reason.TOO_LARGE, error.reason)
+        assertEquals("256", error.detail)
     }
 
     @Test
@@ -123,7 +124,7 @@ class CustomShapeParserTest {
 
         assertTrue(result is CustomShapeParseResult.Error)
         val error = result as CustomShapeParseResult.Error
-        assertTrue(error.message.contains("0") || error.message.contains("退化"))
+        assertEquals(CustomShapeParseResult.Reason.DEGENERATE, error.reason)
     }
 
     @Test

@@ -58,7 +58,31 @@ sealed class CustomShapeParseResult {
         val bounds: PathBounds,
     ) : CustomShapeParseResult()
 
-    data class Error(val message: String) : CustomShapeParseResult()
+    /**
+     * Why parsing failed. The parser stays free of Android resources: the UI
+     * maps [reason] (plus [detail], e.g. the offending command) to a
+     * localized message.
+     */
+    data class Error(val reason: Reason, val detail: String = "") : CustomShapeParseResult() {
+        /** Untranslated summary for logs. */
+        val message: String get() = if (detail.isEmpty()) reason.name else "${reason.name}: $detail"
+    }
+
+    enum class Reason {
+        EMPTY,
+        TOO_LARGE,
+        NO_PATH_DATA,
+        INVALID_POLYGON,
+        INVALID_PATH,
+        INVALID_START,
+        ARC_UNSUPPORTED,
+        UNSUPPORTED_COMMAND,
+        TOO_MANY_COMMANDS,
+        MISSING_COORDINATES,
+        MISSING_ARGUMENTS,
+        NO_COMMANDS,
+        DEGENERATE,
+    }
 }
 
 /**
@@ -75,13 +99,13 @@ object CustomShapeParser {
         'M', 'm', 'L', 'l', 'H', 'h', 'V', 'v', 'C', 'c', 'Q', 'q', 'Z', 'z'
     )
 
-    fun parse(content: String, defaultName: String = "自定义形状"): CustomShapeParseResult {
+    fun parse(content: String, defaultName: String = "Custom shape"): CustomShapeParseResult {
         if (content.isBlank()) {
-            return CustomShapeParseResult.Error("输入内容为空")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.EMPTY)
         }
 
         if (content.toByteArray(Charsets.UTF_8).size > MAX_FILE_SIZE_BYTES) {
-            return CustomShapeParseResult.Error("文件超过大小限制 (256 KB)")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.TOO_LARGE, "${MAX_FILE_SIZE_BYTES / 1024}")
         }
 
         val trimmed = content.trim()
@@ -96,7 +120,7 @@ object CustomShapeParser {
             val dRegex = Regex("""\bd\s*=\s*["']([^"']+)["']""")
             val pathMatches = dRegex.findAll(trimmed).map { it.groupValues[1] }.toList()
             if (pathMatches.isEmpty()) {
-                return CustomShapeParseResult.Error("未在 SVG 中找到有效的路径数据 (d 属性)")
+                return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.NO_PATH_DATA)
             }
             val combinedPath = pathMatches.joinToString(" ")
             return parseSvgPathData(combinedPath, resolvedName)
@@ -142,7 +166,7 @@ object CustomShapeParser {
         val numbers = numberRegex.findAll(content).mapNotNull { it.value.toFloatOrNull() }.toList()
 
         if (numbers.size < 6 || numbers.size % 2 != 0) {
-            return CustomShapeParseResult.Error("多边形顶点数据无效 (顶点数不足 3 个或坐标不成对)")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.INVALID_POLYGON)
         }
 
         val sb = StringBuilder()
@@ -168,7 +192,7 @@ object CustomShapeParser {
         val tokens = tokenRegex.findAll(pathData).map { it.value }.toList()
 
         if (tokens.isEmpty()) {
-            return CustomShapeParseResult.Error("无效的路径数据")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.INVALID_PATH)
         }
 
         var tokenIndex = 0
@@ -207,27 +231,27 @@ object CustomShapeParser {
                 currentCmd = token[0]
                 tokenIndex++
             } else if (currentCmd == ' ') {
-                return CustomShapeParseResult.Error("路径数据未以有效指令开头: '$token'")
+                return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.INVALID_START, token.toString())
             }
 
             if (currentCmd == 'A' || currentCmd == 'a') {
-                return CustomShapeParseResult.Error("暂不支持椭圆弧 (A/a) 指令")
+                return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.ARC_UNSUPPORTED, "A")
             }
 
             if (currentCmd !in SUPPORTED_COMMANDS) {
-                return CustomShapeParseResult.Error("不支持的路径指令: '$currentCmd' (仅支持 M, L, H, V, C, Q, Z)")
+                return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.UNSUPPORTED_COMMAND, currentCmd.toString())
             }
 
             commandCount++
             if (commandCount > MAX_COMMANDS) {
-                return CustomShapeParseResult.Error("路径指令过多 (超过 2000 条)")
+                return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.TOO_MANY_COMMANDS, "$MAX_COMMANDS")
             }
 
             when (currentCmd) {
                 'M', 'm' -> {
                     val isRel = currentCmd == 'm'
-                    val x = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少坐标参数")
-                    val y = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少坐标参数")
+                    val x = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_COORDINATES, currentCmd.toString())
+                    val y = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_COORDINATES, currentCmd.toString())
                     curX = if (isRel) curX + x else x
                     curY = if (isRel) curY + y else y
                     startX = curX
@@ -239,8 +263,8 @@ object CustomShapeParser {
                 }
                 'L', 'l' -> {
                     val isRel = currentCmd == 'l'
-                    val x = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少坐标参数")
-                    val y = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少坐标参数")
+                    val x = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_COORDINATES, currentCmd.toString())
+                    val y = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_COORDINATES, currentCmd.toString())
                     curX = if (isRel) curX + x else x
                     curY = if (isRel) curY + y else y
                     updateBounds(curX, curY)
@@ -248,26 +272,26 @@ object CustomShapeParser {
                 }
                 'H', 'h' -> {
                     val isRel = currentCmd == 'h'
-                    val x = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
+                    val x = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
                     curX = if (isRel) curX + x else x
                     updateBounds(curX, curY)
                     commands.add(RawCmd.LineTo(curX, curY))
                 }
                 'V', 'v' -> {
                     val isRel = currentCmd == 'v'
-                    val y = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
+                    val y = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
                     curY = if (isRel) curY + y else y
                     updateBounds(curX, curY)
                     commands.add(RawCmd.LineTo(curX, curY))
                 }
                 'C', 'c' -> {
                     val isRel = currentCmd == 'c'
-                    val x1 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val y1 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val x2 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val y2 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val x = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val y = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
+                    val x1 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val y1 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val x2 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val y2 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val x = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val y = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
 
                     val cx1 = if (isRel) curX + x1 else x1
                     val cy1 = if (isRel) curY + y1 else y1
@@ -283,10 +307,10 @@ object CustomShapeParser {
                 }
                 'Q', 'q' -> {
                     val isRel = currentCmd == 'q'
-                    val x1 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val y1 = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val x = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
-                    val y = nextFloat() ?: return CustomShapeParseResult.Error("指令 $currentCmd 缺少参数")
+                    val x1 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val y1 = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val x = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
+                    val y = nextFloat() ?: return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.MISSING_ARGUMENTS, currentCmd.toString())
 
                     val cx1 = if (isRel) curX + x1 else x1
                     val cy1 = if (isRel) curY + y1 else y1
@@ -307,13 +331,13 @@ object CustomShapeParser {
         }
 
         if (commands.isEmpty() || minX.isInfinite() || maxX.isInfinite()) {
-            return CustomShapeParseResult.Error("未解析到有效的路径指令")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.NO_COMMANDS)
         }
 
         val width = maxX - minX
         val height = maxY - minY
         if (width <= 1e-5f || height <= 1e-5f) {
-            return CustomShapeParseResult.Error("退化图形：宽度或高度为 0")
+            return CustomShapeParseResult.Error(CustomShapeParseResult.Reason.DEGENERATE)
         }
 
         // Normalize into unit square [0, 1] preserving aspect ratio, centered

@@ -192,6 +192,18 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Private area (locked album, ID folder) for the in-app viewer only:
+             never exported and never granted to other apps (ADR 0002). -->
+        <provider
+            android:name=".utils.privacy.PrivateMediaProvider"
+            android:authorities="${applicationId}.private_media"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/private_media_paths" />
+        </provider>
+
     </application>
 
 </manifest>

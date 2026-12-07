@@ -13,6 +13,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import org.lineageos.glimpse.R
 import org.lineageos.glimpse.models.idphoto.IdPhotoPreset
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -124,7 +125,7 @@ object IdPhotoGenerator {
             if (sheet != null) {
                 outputBitmap = sheet
                 outputDpi = IdPhotoPrintSheetComposer.SHEET_DPI
-                displayName = "${sourceName}_排版_6寸.jpg"
+                displayName = "${sourceName}${context.getString(R.string.id_photo_print_sheet_suffix)}.jpg"
                 resampled.recycle()
             } else {
                 outputBitmap = resampled

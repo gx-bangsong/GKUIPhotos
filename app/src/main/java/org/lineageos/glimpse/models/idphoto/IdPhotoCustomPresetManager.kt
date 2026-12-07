@@ -45,7 +45,7 @@ object IdPhotoCustomPresetManager {
                 heightMm = hPx,
                 dpi = 300,
                 group = PresetGroup.COMMON,
-                specSource = "自定义",
+                specSource = "Custom",
                 description = "${wPx}×${hPx} px",
                 customTargetWidthPx = wPx,
                 customTargetHeightPx = hPx,
@@ -60,7 +60,7 @@ object IdPhotoCustomPresetManager {
                 heightMm = hMm,
                 dpi = dpi,
                 group = PresetGroup.COMMON,
-                specSource = "自定义",
+                specSource = "Custom",
                 description = "${wMm}×${hMm} mm",
             )
         }

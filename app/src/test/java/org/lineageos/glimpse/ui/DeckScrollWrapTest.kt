@@ -189,4 +189,80 @@ class DeckScrollWrapTest {
         assertEquals(3, deck.childCount)
         children.forEachIndexed { i, child -> assertSame(child, deck.getChildAt(i)) }
     }
+
+    @Test
+    fun shortTwoColumnPaneDocksThePinnedBarUnderTheScroll() {
+        // Round 11: on a 25% phone pane Cancel/Save must stay visible
+        // instead of scrolling below the fold with the tools.
+        val bar = children.last()
+        DeckScrollWrap.apply(
+            deck, LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 96, scrollColumn = true, pinned = bar,
+        )
+
+        assertTrue(DeckScrollWrap.isWrapped(deck))
+        assertEquals(2, deck.childCount)
+        val scroll = deck.getChildAt(0) as ScrollView
+        assertSame(bar, deck.getChildAt(1))
+        assertSame(bar, DeckScrollWrap.pinnedChild(deck))
+        val scrollLp = scroll.layoutParams as LinearLayout.LayoutParams
+        assertEquals(0, scrollLp.height)
+        assertEquals(1f, scrollLp.weight)
+        val inner = scroll.getChildAt(0) as LinearLayout
+        assertEquals(2, inner.childCount)
+        assertSame(children[0], inner.getChildAt(0))
+        assertSame(children[1], inner.getChildAt(1))
+
+        // The bar keeps its full height at the bottom of a 200px column; the
+        // scroll gets the rest and still scrolls the 240px of tools.
+        deck.measure(
+            View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+        )
+        deck.layout(0, 0, 400, 200)
+        assertEquals(80, scroll.height)
+        assertEquals(80, bar.top)
+        assertEquals(200, bar.bottom)
+        assertTrue(scroll.canScrollVertically(1))
+
+        // Re-applying is a no-op.
+        repeat(2) {
+            DeckScrollWrap.apply(
+                deck, LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+                compact = false, windowHeightPx = 96, scrollColumn = true, pinned = bar,
+            )
+        }
+        assertEquals(2, deck.childCount)
+        assertSame(scroll, deck.getChildAt(0))
+    }
+
+    @Test
+    fun leavingTheShortPaneRestoresThePinnedBarInPlace() {
+        val bar = children[1]
+        DeckScrollWrap.apply(
+            deck, LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 96, scrollColumn = true, pinned = bar,
+        )
+        // Switching to single-column compaction re-wraps without docking.
+        DeckScrollWrap.apply(
+            deck, LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN,
+            compact = true, windowHeightPx = 288, pinned = bar,
+        )
+        assertEquals(1, deck.childCount)
+        assertEquals(null, DeckScrollWrap.pinnedChild(deck))
+        val inner = (deck.getChildAt(0) as ScrollView).getChildAt(0) as LinearLayout
+        children.forEachIndexed { i, child -> assertSame(child, inner.getChildAt(i)) }
+
+        DeckScrollWrap.apply(
+            deck, LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 96, scrollColumn = true, pinned = bar,
+        )
+        DeckScrollWrap.apply(
+            deck, LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            compact = false, windowHeightPx = 384, scrollColumn = false, pinned = bar,
+        )
+        assertFalse(DeckScrollWrap.isWrapped(deck))
+        assertEquals(3, deck.childCount)
+        children.forEachIndexed { i, child -> assertSame(child, deck.getChildAt(i)) }
+    }
 }

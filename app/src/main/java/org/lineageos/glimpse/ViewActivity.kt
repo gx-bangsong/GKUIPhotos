@@ -47,6 +47,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -75,6 +76,9 @@ import org.lineageos.glimpse.ui.recyclerview.MediaViewerAdapter
 import org.lineageos.glimpse.utils.MediaDialogsUtils
 import org.lineageos.glimpse.utils.PermissionsChecker
 import org.lineageos.glimpse.utils.PermissionsUtils
+import org.lineageos.glimpse.utils.media.MediaEdits
+import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
+import org.lineageos.glimpse.utils.privacy.PrivateViewer
 import org.lineageos.glimpse.viewmodels.IntentsViewModel
 import org.lineageos.glimpse.viewmodels.IntentsViewModel.ParsedIntent
 import org.lineageos.glimpse.viewmodels.LocalPlayerViewModel
@@ -98,6 +102,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private val infoButton by lazy { toolbar.menu.findItem(R.id.info) }
     private val motionPhotoToggleButton by lazy { findViewById<MaterialButton>(R.id.motionPhotoToggleButton) }
     private val shareButton by lazy { findViewById<MaterialButton>(R.id.shareButton) }
+    private val privateActionButton by lazy { findViewById<MaterialButton>(R.id.privateActionButton) }
+
+    /** Set when a private screen opened this viewer (ADR 0002); null for gallery use. */
+    private val privateSource by lazy { PrivateViewer.sourceOf(intent) }
     private val toolbar by lazy { findViewById<MaterialToolbar>(R.id.toolbar) }
     private val toolboxButton by lazy { findViewById<MaterialButton>(R.id.toolboxButton) }
     private val toolboxActions by lazy { findViewById<View>(R.id.toolboxActions) }
@@ -125,6 +133,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private var toolboxCapsulesCompact = false
     private var toolboxCapsulesFit = true
     private var toolboxPlacementListenerInstalled = false
+    /** [MediaEdits.version] at the last bind; a change means a file was overwritten. */
+    private var boundEditsVersion = MediaEdits.version
     private val useAsButton by lazy { toolbar.menu.findItem(R.id.useAs) }
     private val viewPager by lazy { findViewById<ViewPager2>(R.id.viewPager) }
 
@@ -408,6 +418,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         }
 
         deleteButton.setOnClickListener {
+            if (privateSource != null) {
+                confirmPrivateDelete()
+                return@setOnClickListener
+            }
             viewModel.displayedMedia.value?.let { media ->
                 if (media.isTrashed) {
                     dismissKeyguardAndRun { trashMedia(media, false) }
@@ -419,7 +433,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
         deleteButton.setOnLongClickListener {
             val media = viewModel.displayedMedia.value
-            if (media == null) false else {
+            if (privateSource != null) false else if (media == null) false else {
                 MediaDialogsUtils.openDeleteForeverDialog(this, media.uri) { uris ->
                     deleteUriContract.launch(contentResolver.createDeleteRequest(*uris))
                 }
@@ -430,6 +444,15 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         motionPhotoToggleButton.setOnClickListener {
             viewModel.toggleMotionPhotoEnabled()
         }
+
+        privateActionButton.setOnClickListener {
+            when (privateSource) {
+                PrivateViewer.Source.LOCKED_ALBUM -> finishWithPrivateAction(PrivateViewer.Action.MOVE_OUT)
+                PrivateViewer.Source.ID_FOLDER -> finishWithPrivateAction(PrivateViewer.Action.REPLACE)
+                null -> Unit
+            }
+        }
+        applyPrivateMode()
 
         viewPager.offscreenPageLimit = 2
         viewPager.registerOnPageChangeCallback(onPageChangeCallback)
@@ -451,6 +474,12 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         viewModel.play()
         // Round 10: the Settings opacity slider may have changed meanwhile.
         applyToolboxCapsuleStyle()
+        // Back from an in-place overwrite: the Uri is unchanged, so re-bind the pages
+        // to load them with the new Glide signature instead of the cached bitmap.
+        if (boundEditsVersion != MediaEdits.version) {
+            boundEditsVersion = MediaEdits.version
+            mediaViewerAdapter.notifyItemRangeChanged(0, mediaViewerAdapter.itemCount)
+        }
     }
 
     override fun onPause() {
@@ -503,6 +532,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
      * actively playing on a supported Android version).
      */
     private fun shouldEnterPip(): Boolean {
+        // Private files must not keep playing in a floating window outside the app.
+        if (privateSource != null) return false
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!packageManager.hasSystemFeature(
                 android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
@@ -630,6 +661,16 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
         runCatching {
             enterPictureInPictureMode(builder.build())
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app from a private viewer ends the private session: relock
+        // and drop the viewer so returning lands on the PIN prompt of the list.
+        if (privateSource != null && !isChangingConfigurations && !isFinishing) {
+            PrivacyLockManager.lockSession()
+            finish()
         }
     }
 
@@ -796,6 +837,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                         0,
                         0
                     )
+                    applyPrivateMode()
 
                     viewModel.toggleMotionPhotoEnabled(false)
                 }
@@ -828,7 +870,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
             launch {
                 viewModel.secure.collectLatest { secure ->
-                    useAsButton.isVisible = !secure
+                    useAsButton.isVisible = !secure && privateSource == null
                 }
             }
 
@@ -837,6 +879,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                     favoriteButton.isVisible = !readOnly
                     adjustButton.isVisible = !readOnly
                     deleteButton.isVisible = !readOnly
+                    applyPrivateMode()
                     updateToolboxVisibility()
                 }
             }
@@ -1088,6 +1131,56 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                 }
             }
         )
+    }
+
+    /**
+     * Private viewer (ADR 0002): only the source's own actions are offered; share,
+     * edit, favourite, use as, info (location) and the toolbox stay hidden.
+     */
+    private fun applyPrivateMode() {
+        val source = privateSource ?: return
+        shareButton.isVisible = false
+        favoriteButton.isVisible = false
+        adjustButton.isVisible = false
+        useAsButton.isVisible = false
+        infoButton.isVisible = false
+        toolbar.menu.findItem(R.id.toolbox)?.isVisible = false
+        toolboxActions.isVisible = false
+
+        privateActionButton.isVisible = true
+        when (source) {
+            PrivateViewer.Source.LOCKED_ALBUM -> {
+                privateActionButton.setText(R.string.privacy_locked_unlock_public)
+                privateActionButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_lock_open, 0, 0)
+                deleteButton.setText(R.string.privacy_locked_delete)
+            }
+
+            PrivateViewer.Source.ID_FOLDER -> {
+                privateActionButton.setText(R.string.id_license_replace)
+                privateActionButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_add_photo_alternate, 0, 0)
+                deleteButton.setText(R.string.id_license_delete)
+            }
+        }
+        privateActionButton.contentDescription = privateActionButton.text
+        deleteButton.contentDescription = deleteButton.text
+        deleteButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_delete, 0, 0)
+        deleteButton.isVisible = true
+    }
+
+    private fun confirmPrivateDelete() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(deleteButton.text)
+            .setMessage(R.string.privacy_viewer_delete_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -> finishWithPrivateAction(PrivateViewer.Action.DELETE) }
+            .show()
+    }
+
+    /** Hands the action back to the private screen, which owns the files. */
+    private fun finishWithPrivateAction(action: PrivateViewer.Action) {
+        val media = viewModel.displayedMedia.value ?: return
+        setResult(RESULT_OK, PrivateViewer.resultIntent(PrivateViewer.Result(action, media.uri)))
+        finish()
     }
 
     private fun handleBackNavigation() {

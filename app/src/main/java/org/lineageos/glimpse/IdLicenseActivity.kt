@@ -8,12 +8,9 @@ package org.lineageos.glimpse
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +21,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +28,8 @@ import org.lineageos.glimpse.ui.dialogs.PrivacyPinDialog
 import org.lineageos.glimpse.utils.privacy.IdLicenseRepository
 import org.lineageos.glimpse.utils.privacy.LicenseType
 import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
-import java.io.File
+import org.lineageos.glimpse.utils.privacy.PrivateMediaProvider
+import org.lineageos.glimpse.utils.privacy.PrivateViewer
 
 /**
  * ID & License Safe (证件夹).
@@ -78,6 +75,9 @@ class IdLicenseActivity : AppCompatActivity(R.layout.activity_id_license) {
             savePickedLicense(uri)
         }
     }
+
+    private val privateViewerLauncher =
+        registerForActivityResult(PrivateViewer.Contract()) { onPrivateViewerResult(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -133,7 +133,7 @@ class IdLicenseActivity : AppCompatActivity(R.layout.activity_id_license) {
         slot.setOnClickListener {
             val file = IdLicenseRepository.getLicenseFile(this, type, side)
             if (file != null) {
-                showViewerDialog(file, type, side, title)
+                openViewer(type, side)
             } else {
                 launchPick(type, side)
             }
@@ -161,37 +161,46 @@ class IdLicenseActivity : AppCompatActivity(R.layout.activity_id_license) {
         }
     }
 
-    private fun showViewerDialog(file: File, type: LicenseType, side: String, title: String) {
-        val dialog = BottomSheetDialog(this)
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_license_viewer, null)
-        val titleText = view.findViewById<TextView>(R.id.viewerTitle)
-        val imageView = view.findViewById<ImageView>(R.id.viewerImage)
-        val deleteButton = view.findViewById<Button>(R.id.viewerDeleteButton)
-        val replaceButton = view.findViewById<Button>(R.id.viewerReplaceButton)
-        val closeButton = view.findViewById<Button>(R.id.viewerCloseButton)
+    /** Filled slots in screen order; the viewer swipes across them (ADR 0002). */
+    private val slotOrder = listOf(
+        LicenseType.ID_CARD to "front",
+        LicenseType.ID_CARD to "back",
+        LicenseType.DRIVERS_LICENSE to "front",
+        LicenseType.DRIVERS_LICENSE to "back",
+        LicenseType.PASSPORT to "front",
+        LicenseType.OTHER to "front",
+    )
 
-        titleText.text = title
-        val bmp = BitmapFactory.decodeFile(file.absolutePath)
-        imageView.setImageBitmap(bmp)
-
-        deleteButton.setOnClickListener {
-            IdLicenseRepository.deleteLicense(this, type, side)
-            loadLicenses()
-            dialog.dismiss()
-            Toast.makeText(this, R.string.id_license_deleted, Toast.LENGTH_SHORT).show()
+    private fun openViewer(type: LicenseType, side: String) {
+        val filled = slotOrder.mapNotNull { (t, sd) ->
+            IdLicenseRepository.getLicenseFile(this, t, sd)?.let { (t to sd) to it }
         }
+        val index = filled.indexOfFirst { it.first == (type to side) }
+        if (index < 0) return
+        isLaunchingPicker = true
+        privateViewerLauncher.launch(
+            PrivateViewer.Request(
+                PrivateViewer.Source.ID_FOLDER,
+                filled.map { PrivateMediaProvider.uriFor(this, it.second) },
+                index,
+            )
+        )
+    }
 
-        replaceButton.setOnClickListener {
-            dialog.dismiss()
-            launchPick(type, side)
+    private fun onPrivateViewerResult(result: PrivateViewer.Result?) {
+        isLaunchingPicker = false
+        result ?: return
+        val name = result.uri.lastPathSegment ?: return
+        val (type, side) = slotOrder.firstOrNull { (t, sd) -> name == "${t.key}_$sd.jpg" } ?: return
+        when (result.action) {
+            PrivateViewer.Action.REPLACE -> launchPick(type, side)
+            PrivateViewer.Action.DELETE -> {
+                IdLicenseRepository.deleteLicense(this, type, side)
+                loadLicenses()
+                Toast.makeText(this, R.string.id_license_deleted, Toast.LENGTH_SHORT).show()
+            }
+            PrivateViewer.Action.MOVE_OUT -> Unit
         }
-
-        closeButton.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.setContentView(view)
-        dialog.show()
     }
 
     private fun loadLicenses() {

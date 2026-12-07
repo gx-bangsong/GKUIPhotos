@@ -15,6 +15,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.max
+import org.lineageos.glimpse.R
 
 object CustomEditorAssetManager {
 
@@ -111,7 +112,11 @@ object CustomEditorAssetManager {
             .apply()
     }
 
-    fun importCustomBrush(context: Context, uri: Uri, name: String = "自定义画笔"): CustomBrush? {
+    fun importCustomBrush(
+        context: Context,
+        uri: Uri,
+        name: String = context.getString(R.string.editor_brush_custom_texture),
+    ): CustomBrush? {
         val type = runCatching { context.contentResolver.getType(uri) }.getOrNull()
         val displayName = runCatching {
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
@@ -178,7 +183,11 @@ object CustomEditorAssetManager {
             .apply()
     }
 
-    fun importCustomShape(context: Context, content: String, defaultName: String = "自定义形状"): CustomShapeParseResult {
+    fun importCustomShape(
+        context: Context,
+        content: String,
+        defaultName: String = context.getString(R.string.editor_shape_custom),
+    ): CustomShapeParseResult {
         val parseResult = CustomShapeParser.parse(content, defaultName)
         if (parseResult is CustomShapeParseResult.Success) {
             val id = "shape_" + UUID.randomUUID().toString().take(8)
@@ -206,7 +215,11 @@ object CustomEditorAssetManager {
     // --- Custom Mosaics ---
     fun getCustomMosaics(context: Context): List<CustomAsset> = loadAssetList(context, KEY_MOSAICS)
 
-    fun importCustomMosaic(context: Context, uri: Uri, name: String = "自定义遮挡"): CustomAsset? {
+    fun importCustomMosaic(
+        context: Context,
+        uri: Uri,
+        name: String = context.getString(R.string.editor_mosaic_custom_pattern),
+    ): CustomAsset? {
         val bmp = importBitmap(context, uri, 128) ?: return null
         val id = "mosaic_" + UUID.randomUUID().toString().take(8)
         val file = File(getAssetDir(context, "custom_mosaics"), "$id.png")
@@ -235,7 +248,11 @@ object CustomEditorAssetManager {
     // --- Custom Stickers ---
     fun getCustomStickers(context: Context): List<CustomAsset> = loadAssetList(context, KEY_STICKERS)
 
-    fun importCustomSticker(context: Context, uri: Uri, name: String = "贴纸"): CustomAsset? {
+    fun importCustomSticker(
+        context: Context,
+        uri: Uri,
+        name: String = context.getString(R.string.editor_sticker_default_name),
+    ): CustomAsset? {
         val bmp = importBitmap(context, uri, 512) ?: return null
         val id = "sticker_" + UUID.randomUUID().toString().take(8)
         val file = File(getAssetDir(context, "custom_stickers"), "$id.png")

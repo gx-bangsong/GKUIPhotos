@@ -98,7 +98,7 @@ class SmartAlbumRulesActivity : AppCompatActivity(R.layout.activity_smart_album_
                 val swStr = inputSw.text?.toString()?.trim().orEmpty()
 
                 if (name.isBlank()) {
-                    Toast.makeText(this, "名称不能为空", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.smart_album_name_required, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -106,7 +106,7 @@ class SmartAlbumRulesActivity : AppCompatActivity(R.layout.activity_smart_album_
                 val swKeywords = swStr.split(",", "，", "\n").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
                 if (pathKeywords.isEmpty() && swKeywords.isEmpty()) {
-                    Toast.makeText(this, "至少需要一个关键字", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.smart_album_keyword_required, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -121,7 +121,7 @@ class SmartAlbumRulesActivity : AppCompatActivity(R.layout.activity_smart_album_
                         isBuiltIn = false
                     )
                     val ok = repository.addRule(rule)
-                    if (!ok) Toast.makeText(this, "Key 已存在: ${rule.key}", Toast.LENGTH_SHORT).show()
+                    if (!ok) Toast.makeText(this, getString(R.string.smart_album_key_exists, rule.key), Toast.LENGTH_SHORT).show()
                 } else {
                     val updated = existing.copy(
                         key = if (existing.isBuiltIn) existing.key else AppRule.slugify(key),
@@ -179,10 +179,11 @@ class SmartAlbumRulesActivity : AppCompatActivity(R.layout.activity_smart_album_
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val rule = getItem(position)
-            holder.name.text = rule.displayName + if (rule.isBuiltIn) " • 内置" else ""
+            val ctx = holder.itemView.context
+            holder.name.text = if (rule.isBuiltIn) ctx.getString(R.string.smart_album_builtin_label, rule.displayName) else rule.displayName
             holder.key.text = rule.key
-            holder.path.text = "Path: ${rule.pathKeywords.joinToString(", ").ifEmpty { "-" }}"
-            holder.sw.text = "EXIF: ${rule.softwareKeywords.joinToString(", ").ifEmpty { "-" }}"
+            holder.path.text = ctx.getString(R.string.smart_album_rule_path_line, rule.pathKeywords.joinToString(", ").ifEmpty { "-" })
+            holder.sw.text = ctx.getString(R.string.smart_album_rule_sw_line, rule.softwareKeywords.joinToString(", ").ifEmpty { "-" })
             holder.enabled.setOnCheckedChangeListener(null)
             holder.enabled.isChecked = rule.enabled
             holder.enabled.setOnCheckedChangeListener { _, isChecked ->

@@ -5,6 +5,7 @@
 
 package org.lineageos.glimpse.ui
 
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
@@ -24,8 +25,9 @@ import android.widget.ScrollView
  *   landscape two-column interface. The stacked right column is taller than
  *   the pane, so [apply] wraps it into a full-height [ScrollView] — the
  *   switcher's 0dp constraint sizes the deck, the wrapper just fills it —
- *   and tabs, strip, history and Cancel/Save all stay reachable by
- *   scrolling.
+ *   and tabs, strip and history stay reachable by scrolling. Round 11: the
+ *   optional `pinned` child (the Cancel/Save bar) stays outside the scroll,
+ *   docked under it, so saving never needs a scroll on a 25% phone pane.
  *
  * `ScrollView` measures its child with `MeasureSpec.UNSPECIFIED` (AOSP
  * `measureChildWithMargins`), so the natural content height overflows any
@@ -36,12 +38,19 @@ import android.widget.ScrollView
  * them (wrap-content single, full-height two).
  */
 object DeckScrollWrap {
-    /** Marker tag identifying a scroll wrapper created by this object. */
-    private val WRAP_TAG = Any()
+    /**
+     * Tag of a scroll wrapper created by this object: remembers the child
+     * docked under the scroll and its original index (null when none).
+     */
+    private class WrapState(val pinned: View?, val pinnedIndex: Int)
 
-    fun isWrapped(deck: LinearLayout): Boolean =
-        deck.childCount == 1 &&
-            (deck.getChildAt(0) as? ScrollView)?.tag === WRAP_TAG
+    private fun stateOf(deck: LinearLayout): WrapState? =
+        (deck.getChildAt(0) as? ScrollView)?.tag as? WrapState
+
+    fun isWrapped(deck: LinearLayout): Boolean = stateOf(deck) != null
+
+    /** The child currently docked below the scroll, or null. */
+    fun pinnedChild(deck: LinearLayout): View? = stateOf(deck)?.pinned
 
     /**
      * Wrap [deck] for a short window or restore the original flat deck.
@@ -55,6 +64,9 @@ object DeckScrollWrap {
      *   first layout; compaction is skipped until a real height exists).
      * @param scrollColumn whether [LargeScreenLayout.needsScrollableColumn]
      *   selected a full-height scroll column for a short two-column pane.
+     * @param pinned deck child kept outside the two-column scroll column,
+     *   docked under it (the Cancel/Save bar). Ignored by single-column
+     *   compaction, whose half-window cap already covers every child.
      */
     fun apply(
         deck: LinearLayout,
@@ -62,31 +74,44 @@ object DeckScrollWrap {
         compact: Boolean,
         windowHeightPx: Int,
         scrollColumn: Boolean = false,
+        pinned: View? = null,
     ) {
         when {
             mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN && scrollColumn -> {
-                if (!isWrapped(deck)) wrap(deck)
+                // Only a real deck child can be docked; anything else would
+                // re-wrap on every layout pass.
+                val inner = (deck.getChildAt(0) as? ScrollView)?.takeIf { isWrapped(deck) }?.getChildAt(0)
+                val wanted = pinned?.takeIf { it.parent === deck || (inner != null && it.parent === inner) }
+                if (isWrapped(deck) && pinnedChild(deck) !== wanted) unwrap(deck)
+                if (!isWrapped(deck)) wrap(deck, wanted)
+                val docked = pinnedChild(deck) != null
                 // The switcher sizes the two-column deck exactly (0dp
-                // constraint), so the wrapper simply fills it.
+                // constraint): the wrapper takes what the docked bar leaves
+                // (weight 1), or the whole column without one.
                 val scroll = deck.getChildAt(0) as ScrollView
                 val scrollLp = scroll.layoutParams as LinearLayout.LayoutParams
-                if (scrollLp.height != LinearLayout.LayoutParams.MATCH_PARENT) {
-                    scrollLp.height = LinearLayout.LayoutParams.MATCH_PARENT
+                val height = if (docked) 0 else LinearLayout.LayoutParams.MATCH_PARENT
+                val weight = if (docked) 1f else 0f
+                if (scrollLp.height != height || scrollLp.weight != weight) {
+                    scrollLp.height = height
+                    scrollLp.weight = weight
                     scroll.layoutParams = scrollLp
                 }
                 scroll.isVerticalScrollBarEnabled = false
             }
             mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN -> unwrap(deck)
             compact && windowHeightPx > 0 -> {
-                if (!isWrapped(deck)) wrap(deck)
+                if (isWrapped(deck) && pinnedChild(deck) != null) unwrap(deck)
+                if (!isWrapped(deck)) wrap(deck, null)
                 val cap = LargeScreenLayout.compactDeckMaxHeightPx(
                     windowHeightPx,
                     deck.paddingBottom,
                 )
                 val scroll = deck.getChildAt(0) as ScrollView
                 val scrollLp = scroll.layoutParams as LinearLayout.LayoutParams
-                if (scrollLp.height != cap) {
+                if (scrollLp.height != cap || scrollLp.weight != 0f) {
                     scrollLp.height = cap
+                    scrollLp.weight = 0f
                     scroll.layoutParams = scrollLp
                 }
                 scroll.isVerticalScrollBarEnabled = false
@@ -95,10 +120,13 @@ object DeckScrollWrap {
         }
     }
 
-    private fun wrap(deck: LinearLayout) {
+    private fun wrap(deck: LinearLayout, pinned: View?) {
         val context = deck.context
+        val children = (0 until deck.childCount).map { deck.getChildAt(it) }
+        val pinnedIndex = pinned?.let { children.indexOf(it) } ?: -1
+        val dock = pinned?.takeIf { pinnedIndex >= 0 }
         val scroll = ScrollView(context).apply {
-            tag = WRAP_TAG
+            tag = WrapState(dock, pinnedIndex)
             isVerticalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -115,22 +143,25 @@ object DeckScrollWrap {
         scroll.addView(inner)
 
         // Move every deck child into the inner column, preserving order and
-        // layout params (both parents are vertical LinearLayouts).
-        val children = (0 until deck.childCount).map { deck.getChildAt(it) }
+        // layout params (both parents are vertical LinearLayouts); a pinned
+        // child stays in the deck, docked after the scroll.
         children.forEach { deck.removeView(it) }
-        children.forEach { inner.addView(it) }
+        children.filter { it !== dock }.forEach { inner.addView(it) }
         deck.addView(scroll)
+        dock?.let { deck.addView(it) }
     }
 
     private fun unwrap(deck: LinearLayout) {
-        if (!isWrapped(deck)) return
+        val state = stateOf(deck) ?: return
         val scroll = deck.getChildAt(0) as ScrollView
         val inner = scroll.getChildAt(0) as LinearLayout
         deck.removeView(scroll)
+        state.pinned?.let { deck.removeView(it) }
         while (inner.childCount > 0) {
             val child = inner.getChildAt(0)
             inner.removeViewAt(0)
             deck.addView(child)
         }
+        state.pinned?.let { deck.addView(it, state.pinnedIndex.coerceIn(0, deck.childCount)) }
     }
 }

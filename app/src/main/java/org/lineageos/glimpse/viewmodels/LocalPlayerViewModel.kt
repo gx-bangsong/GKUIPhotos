@@ -99,6 +99,7 @@ class LocalPlayerViewModel(
         .mapLatest {
             when (it) {
                 is IntentsViewModel.ParsedIntent.ReviewIntent -> it.initialMedia
+                is IntentsViewModel.ParsedIntent.ViewIntent -> it.initialMedia
                 else -> null
             }
         }

@@ -54,6 +54,10 @@ import org.lineageos.glimpse.ViewActivity
  * - `half`: full width x 50% height,
  * - `side`: 50% width x full height (left/right split analogue).
  *
+ * The emulator runs at density 1.0, so those panes are 720dp wide. Round 11
+ * repeats the editor checks at 280dpi (`wm density`), which makes the same
+ * panes 411x217dp / 411x434dp: a real phone in portrait split top/bottom.
+ *
  * Asserts the canvas-left / tools-right split (75/25, tools column >= 200dp)
  * for both editors and
  * the compact, outline-free, opacity-aware toolbox capsules in the viewer.
@@ -77,6 +81,7 @@ class SplitScreenLayoutInstrumentedTest {
     private var oldFreeform: String = "null"
     private var oldResizable: String = "null"
     private var oldOpacity: Int? = null
+    private var densityOverridden = false
 
     private data class Pane(val label: String, val bounds: Rect)
 
@@ -123,6 +128,7 @@ class SplitScreenLayoutInstrumentedTest {
                 PreferenceManager.getDefaultSharedPreferences(context).edit()
                     .putInt(OPACITY_KEY, it).commit()
             }
+            if (densityOverridden) shell("wm density reset")
             restoreSetting("enable_freeform_support", oldFreeform)
             restoreSetting("force_resizable_activities", oldResizable)
         }
@@ -240,21 +246,52 @@ class SplitScreenLayoutInstrumentedTest {
         Class.forName("org.lineageos.glimpse.ui.LargeScreenLayout").getField("INSTANCE").get(null)!!
     }
 
+    /**
+     * Runs [block] for every pane at the emulator's own density, then for the
+     * top/bottom panes at [PHONE_DPI] (capture suffix `-phone`).
+     */
+    private fun forEachPane(block: (Pane, String) -> Unit) {
+        panes().forEach { block(it, "") }
+        if (context.resources.displayMetrics.densityDpi == PHONE_DPI) return
+        shell("wm density $PHONE_DPI")
+        densityOverridden = true
+        try {
+            device.waitForIdle(2000)
+            SystemClock.sleep(1000)
+            status.append("density override: ${PHONE_DPI}dpi\n")
+            // A portrait phone splits top/bottom only.
+            panes().filter { it.label != "side" }.forEach { block(it, "-phone") }
+        } finally {
+            finishAll()
+            shell("wm density reset")
+            densityOverridden = false
+            device.waitForIdle(2000)
+        }
+    }
+
     /** LargeScreenLayout.canvasFraction(widthDp), called reflectively. */
-    private fun fractionFor(widthPx: Int): Float {
-        val widthDp = (widthPx / context.resources.displayMetrics.density).roundToInt()
+    private fun fractionFor(widthPx: Int, density: Float): Float {
+        val widthDp = (widthPx / density).roundToInt()
         return largeScreenLayout.javaClass
             .getMethod("canvasFraction", Int::class.javaPrimitiveType)
             .invoke(largeScreenLayout, widthDp) as Float
     }
 
-    private fun toolsMinPx(): Int {
+    private fun toolsMinPx(density: Float): Int {
         val minDp = largeScreenLayout.javaClass.getField("TOOLS_COLUMN_MIN_WIDTH_DP").getInt(null)
-        return (minDp * context.resources.displayMetrics.density).roundToInt()
+        return (minDp * density).roundToInt()
     }
 
     /** Split tolerance: config-dp vs measured-root rounding, at most ~2%. */
     private fun tolerance(widthPx: Int): Int = maxOf(3, widthPx / 50)
+
+    private fun View.topIn(root: View): Int {
+        val a = IntArray(2)
+        val b = IntArray(2)
+        getLocationInWindow(a)
+        root.getLocationInWindow(b)
+        return a[1] - b[1]
+    }
 
     private fun View.leftIn(root: View): Int {
         val a = IntArray(2)
@@ -312,7 +349,7 @@ class SplitScreenLayoutInstrumentedTest {
     @Test fun gifEditorIsTwoColumnInEveryMultiWindowPane() {
         val source = writeGif()
         val media = insertMediaStorePng()
-        for (pane in panes()) {
+        forEachPane { pane, suffix ->
             val host = launchViewerInPane(media, pane)
             val intent = Intent(context, GifEditorActivity::class.java)
                 .putExtra(GifEditorActivity.EXTRA_MEDIA_URI, source)
@@ -326,7 +363,8 @@ class SplitScreenLayoutInstrumentedTest {
                 val root = editor.findViewById<ViewGroup>(candidateId("gifRootLayout"))
                 val preview = editor.findViewById<View>(candidateId("gifPreviewFrame"))
                 val panel = editor.findViewById<View>(candidateId("gifControlPanel"))
-                val expected = (root.width * fractionFor(root.width)).roundToInt()
+                val density = editor.resources.displayMetrics.density
+                val expected = (root.width * fractionFor(root.width, density)).roundToInt()
                 val innerHeight = root.height - root.paddingTop - root.paddingBottom
                 // Narrow tools column: buttons stack instead of wrapping
                 // their labels one letter per line.
@@ -340,15 +378,15 @@ class SplitScreenLayoutInstrumentedTest {
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     // The tools column keeps a usable width (>= 200dp unless
                     // the pane is too narrow to give it more than half).
-                    panel.width >= minOf(toolsMinPx(), root.width / 2) - tolerance(root.width) &&
+                    panel.width >= minOf(toolsMinPx(density), root.width / 2) - tolerance(root.width) &&
                     panel.leftIn(root) >= preview.width - 3 &&
                     buttons.all { it.width > 0 && it.lineCount == 1 } &&
                     // Two-column: the preview keeps the full column height.
                     preview.height >= innerHeight - 3
             }
-            status.append("gif ${pane.label}: $observed split=$split\n")
-            capture("split-gif-${pane.label}")
-            assertTrue("GIF editor not two-column in ${pane.label}: $observed", split)
+            status.append("gif ${pane.label}$suffix: $observed split=$split\n")
+            capture("split-gif-${pane.label}$suffix")
+            assertTrue("GIF editor not two-column in ${pane.label}$suffix: $observed", split)
             assertTrue(
                 "GIF control panel must scroll (${pane.label})",
                 editor.findViewById<View>(candidateId("gifControlPanel")) is ScrollView,
@@ -360,7 +398,7 @@ class SplitScreenLayoutInstrumentedTest {
     @Test fun imageEditorIsTwoColumnInEveryMultiWindowPane() {
         val source = writePng()
         val media = insertMediaStorePng()
-        for (pane in panes()) {
+        forEachPane { pane, suffix ->
             val host = launchViewerInPane(media, pane)
             // Extras only: a file:// Uri in the intent data would trip the
             // StrictMode file-URI exposure check on startActivity.
@@ -374,19 +412,33 @@ class SplitScreenLayoutInstrumentedTest {
                 val root = editor.findViewById<View>(R.id.editorRootLayout)
                 val crop = editor.findViewById<View>(R.id.cropImageView)
                 val deck = editor.findViewById<View>(R.id.editorBottomDeck)
-                val guide = (root.width * fractionFor(root.width)).roundToInt()
+                val density = editor.resources.displayMetrics.density
+                val guide = (root.width * fractionFor(root.width, density)).roundToInt()
                 val cropRight = crop.leftIn(root) + crop.width
                 val deckLeft = deck.leftIn(root)
+                // Round 11: Save stays fully on screen (docked, not scrolled
+                // away) and the 0° ruler sits under the canvas, not on it.
+                val save = editor.findViewById<View>(candidateId("saveButton"))
+                val saveRect = Rect()
+                val saveVisible = save.isShown && save.getGlobalVisibleRect(saveRect) &&
+                    saveRect.height() >= save.height - 1
+                val ruler = editor.findViewById<View>(candidateId("cropRulerAnchor"))
+                val rulerTop = ruler.topIn(root)
+                val cropBottom = crop.topIn(root) + crop.height
+                val rulerClear = !ruler.isShown || cropBottom <= rulerTop + 1
                 observed = "root=${root.width}x${root.height} cropRight=$cropRight deckLeft=$deckLeft " +
-                    "deck=${deck.width}x${deck.height} guide=$guide"
+                    "deck=${deck.width}x${deck.height} guide=$guide save=${saveRect.toShortString()} " +
+                    "saveVisible=$saveVisible cropBottom=$cropBottom rulerTop=$rulerTop " +
+                    "rulerShown=${ruler.isShown}"
                 root.width > 0 && deck.width > 0 &&
                     cropRight <= guide + tolerance(root.width) &&
                     deckLeft >= guide - tolerance(root.width) &&
-                    deck.width >= minOf(toolsMinPx(), root.width / 2) - tolerance(root.width)
+                    deck.width >= minOf(toolsMinPx(density), root.width / 2) - tolerance(root.width) &&
+                    saveVisible && rulerClear
             }
-            status.append("image ${pane.label}: $observed split=$split\n")
-            capture("split-image-${pane.label}")
-            assertTrue("Image editor not two-column in ${pane.label}: $observed", split)
+            status.append("image ${pane.label}$suffix: $observed split=$split\n")
+            capture("split-image-${pane.label}$suffix")
+            assertTrue("Image editor split wrong in ${pane.label}$suffix: $observed", split)
             finishAll()
         }
     }
@@ -478,5 +530,8 @@ class SplitScreenLayoutInstrumentedTest {
     private companion object {
         /** Mirrors the candidate's TOOLBOX_CHIP_OPACITY_KEY (private there). */
         const val OPACITY_KEY = "toolbox_chip_opacity"
+
+        /** 280dpi turns the 720px-wide emulator into a 411dp-wide phone. */
+        const val PHONE_DPI = 280
     }
 }

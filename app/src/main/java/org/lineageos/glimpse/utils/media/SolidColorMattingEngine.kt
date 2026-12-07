@@ -78,11 +78,13 @@ object SolidColorMattingEngine {
      */
     var DEBUG_OVERLAY_MATTE_MASK: Boolean = false
 
-    const val REFUSAL_MESSAGE =
-        "检测到背景色彩不均匀，当前仅支持纯色背景证件照换底。已为您保留原背景继续生成。"
+    /**
+     * Refusal reason keys (round 11: the UI shows
+     * R.string.id_photo_matting_refused_uneven / _separability for them).
+     */
+    const val REFUSAL_MESSAGE = "uneven_background"
 
-    const val REFUSAL_MESSAGE_SEPARABILITY =
-        "人物与背景颜色过于接近，无法安全换底。已为您保留原背景继续生成。"
+    const val REFUSAL_MESSAGE_SEPARABILITY = "low_separability"
 
     /**
      * Convert RGB (0..255) to ITU-R BT.601 YCbCr.

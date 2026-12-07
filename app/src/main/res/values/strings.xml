@@ -510,6 +510,7 @@
     <string name="privacy_pin_confirm_title">Confirm Privacy PIN</string>
     <string name="privacy_pin_confirm_subtitle">Re-enter your PIN to confirm</string>
     <string name="privacy_pin_enter_title">Enter Privacy PIN</string>
+    <string name="privacy_pin_field_label">PIN (4–6 digits)</string>
     <string name="privacy_pin_enter_subtitle">Enter your PIN to access private safe</string>
     <string name="privacy_pin_next">Next</string>
     <string name="privacy_pin_done">Done</string>
@@ -529,6 +530,11 @@
     <string name="privacy_locked_unlocked_success">Restored %d items to Pictures/Glimpse</string>
     <string name="privacy_locked_unlocked_toast">Restored to Pictures/Glimpse</string>
     <string name="privacy_locked_deleted_success">Permanently deleted %d items</string>
+    <string name="privacy_viewer_delete_confirm">Permanently delete this item? This cannot be undone.</string>
+    <plurals name="privacy_locked_delete_confirm">
+        <item quantity="one">Permanently delete %d item? This cannot be undone.</item>
+        <item quantity="other">Permanently delete %d items? This cannot be undone.</item>
+    </plurals>
     <string name="id_license_type_id_card">Resident ID Card</string>
     <string name="id_license_id_card_desc">Supports portrait side and emblem side</string>
     <string name="id_license_side_portrait">Portrait side (Front)</string>
@@ -625,10 +631,10 @@
     <string name="markup_color_green_channel">Green</string>
     <string name="markup_color_blue_channel">Blue</string>
     <string name="markup_color_opacity">Opacity</string>
-    <!-- Smart albums (OPPO style) -->
+    <!-- Smart albums -->
     <string name="smart_album_header">Smart albums</string>
     <string name="smart_album_enabled_title">Enable smart albums</string>
-    <string name="smart_album_enabled_desc">Auto-recognize photos from delivery/social apps and generate dedicated albums, like OPPO\'s delivery album</string>
+    <string name="smart_album_enabled_desc">Automatically recognize photos from delivery and social apps and group them into dedicated albums</string>
     <string name="smart_album_manage_title">Manage app rules</string>
     <string name="smart_album_manage_desc">Add, edit, enable/disable rules for any app</string>
     <string name="smart_album_import_title">Import rules</string>
@@ -660,4 +666,34 @@
     <string name="smart_album_import_mode_title">Import mode</string>
     <string name="smart_album_import_mode_merge">Merge (key conflict overwrites)</string>
     <string name="smart_album_import_mode_overwrite">Overwrite all</string>
+    <string name="smart_album_rule_keywords_helper">Separate keywords with commas, e.g. Meituan, com.tencent.mm</string>
+    <string name="smart_album_name_required">Enter an album name</string>
+    <string name="smart_album_keyword_required">Add at least one keyword</string>
+    <string name="smart_album_key_exists">Key already exists: %s</string>
+    <string name="smart_album_builtin_label">%s • Built-in</string>
+    <string name="smart_album_rule_path_line">Path: %s</string>
+    <string name="smart_album_rule_sw_line">EXIF: %s</string>
+    <string name="smart_album_reset_confirm">Restore the built-in delivery and social app rules? Custom rules will be removed.</string>
+    <string name="smart_album_reset_done">Rules restored</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">Delete preset \"%1$s\"?</string>
+    <string name="editor_ratio_name_hint">Preset name (optional, e.g. 21:9, A4)</string>
+    <string name="editor_ratio_apply">Apply</string>
+    <string name="editor_sticker_default_name">Sticker</string>
+    <string name="editor_shape_error_empty">The file is empty</string>
+    <string name="editor_shape_error_too_large">The file is larger than %1$s KB</string>
+    <string name="editor_shape_error_no_path">No path data (d attribute) found in the SVG</string>
+    <string name="editor_shape_error_polygon">Invalid polygon points (fewer than 3 points or unpaired coordinates)</string>
+    <string name="editor_shape_error_invalid_path">Invalid path data</string>
+    <string name="editor_shape_error_start">Path data does not start with a valid command: \'%1$s\'</string>
+    <string name="editor_shape_error_arc">Elliptical arc (A/a) commands are not supported yet</string>
+    <string name="editor_shape_error_command">Unsupported path command \'%1$s\' (only M, L, H, V, C, Q and Z)</string>
+    <string name="editor_shape_error_too_many">Too many path commands (more than %1$s)</string>
+    <string name="editor_shape_error_coordinates">Command %1$s is missing coordinates</string>
+    <string name="editor_shape_error_arguments">Command %1$s is missing arguments</string>
+    <string name="editor_shape_error_no_commands">No valid path commands found</string>
+    <string name="editor_shape_error_degenerate">The shape has zero width or height</string>
+    <string name="id_photo_matting_refused_uneven">The background is not a single even color. Only plain backgrounds can be swapped, so the original background was kept.</string>
+    <string name="id_photo_matting_refused_separability">The person and the background are too close in color to swap safely, so the original background was kept.</string>
+    <string name="id_photo_print_sheet_suffix">_print_sheet_6in</string>
 </resources>

@@ -32,6 +32,7 @@ import org.lineageos.glimpse.ext.quickSelectDateEnabled
 import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.Thumbnail
+import org.lineageos.glimpse.utils.media.glideSignature
 import org.lineageos.glimpse.viewmodels.AlbumViewModel
 import java.util.Date
 import kotlin.reflect.safeCast
@@ -267,6 +268,7 @@ class ThumbnailAdapter : ListAdapter<AlbumViewModel.AlbumContent, RecyclerView.V
                         Thumbnail.MAX_THUMBNAIL_SIZE
                     )
                     .centerCrop()
+                    .signature(media.glideSignature())
             )
 
             videoOverlayImageView.isVisible = media.mediaType == MediaType.VIDEO

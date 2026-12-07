@@ -53,13 +53,18 @@ import org.junit.rules.TestRule
 import org.junit.runners.model.Statement
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.lineageos.glimpse.IdLicenseActivity
 import org.lineageos.glimpse.ImageEditorActivity
+import org.lineageos.glimpse.LockedAlbumActivity
 import org.lineageos.glimpse.R
 import org.lineageos.glimpse.collage.CollageActivity
 import org.lineageos.glimpse.collage.CollageView
 import org.lineageos.glimpse.ui.views.CropImageView
 import org.lineageos.glimpse.ui.views.AnnotationOverlayView
 import org.lineageos.glimpse.ui.views.MosaicEffect
+import org.lineageos.glimpse.utils.privacy.LockedVaultRepository
+import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
+import org.lineageos.glimpse.utils.privacy.VaultItem
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -2680,5 +2685,103 @@ class UiScreenshotTest {
             device.unfreezeRotation()
             device.waitForIdle()
         }
+    }
+
+    // --- Private screens (ticket 07). Baseline and candidate share these class names, so the
+    // pairs compare the old custom UI with the M3 one. Vault items are always removed afterwards.
+
+    private fun startPrivate(activityClass: Class<out Activity>, unlocked: Boolean) {
+        if (unlocked) PrivacyLockManager.unlockSession() else PrivacyLockManager.lockSession()
+        start(Intent(context, activityClass))
+    }
+
+    private fun finishPrivate() {
+        activity?.let { a -> instrumentation.runOnMainSync { a.finish() } }
+        activity = null
+        device.waitForIdle()
+        PrivacyLockManager.lockSession()
+    }
+
+    private fun withVault(count: Int, block: (List<VaultItem>) -> Unit) {
+        val imported = images.take(count).map {
+            requireNotNull(LockedVaultRepository.importToVault(context, it)) { "vault import failed for $it" }
+        }
+        try {
+            block(imported)
+        } finally {
+            finishPrivate()
+            LockedVaultRepository.deleteItems(context, imported)
+        }
+    }
+
+    private fun waitForGrid(count: Int): androidx.recyclerview.widget.RecyclerView {
+        val grid = requireNotNull(activity).findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerView)
+        val deadline = System.currentTimeMillis() + 10000
+        while (System.currentTimeMillis() < deadline) {
+            var ready = false
+            instrumentation.runOnMainSync { ready = (grid.adapter?.itemCount ?: 0) >= count && grid.childCount >= count }
+            if (ready) return grid
+            Thread.sleep(200)
+        }
+        throw AssertionError("locked album grid did not show $count items")
+    }
+
+    @Test fun lockedAlbumGrid() {
+        withVault(3) {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            waitForGrid(3)
+            capture("privacy-locked-album")
+        }
+    }
+
+    @Test fun lockedAlbumSelection() {
+        withVault(3) {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            val grid = waitForGrid(3)
+            instrumentation.runOnMainSync { grid.getChildAt(0).performLongClick() }
+            capture("privacy-locked-album-selection")
+        }
+    }
+
+    @Test fun lockedAlbumEmpty() {
+        assumeTrue("vault already holds items on this device",
+            LockedVaultRepository.getVaultItems(context).isEmpty())
+        try {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            capture("privacy-locked-album-empty")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @Test fun privacyPinDialog() {
+        try {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = false)
+            capture("privacy-pin-dialog")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @Test fun idFolder() {
+        try {
+            startPrivate(IdLicenseActivity::class.java, unlocked = true)
+            capture("privacy-id-folder")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @CandidateOnly("Smart album rules do not exist on the baseline")
+    @Test fun smartAlbumRuleDialog() {
+        // Resolved by name: the baseline sources compile this harness too.
+        @Suppress("UNCHECKED_CAST")
+        val rules = Class.forName("org.lineageos.glimpse.SmartAlbumRulesActivity") as Class<out Activity>
+        start(Intent(context, rules))
+        val fab = context.resources.getIdentifier("fabAdd", "id", context.packageName)
+        assertTrue("rules screen has no add button", fab != 0)
+        instrumentation.runOnMainSync { requireNotNull(activity).findViewById<View>(fab).performClick() }
+        device.waitForIdle()
+        capture("smart-album-rule-dialog")
     }
 }

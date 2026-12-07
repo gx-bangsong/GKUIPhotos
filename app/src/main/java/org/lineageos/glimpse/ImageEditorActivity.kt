@@ -92,6 +92,7 @@ import org.lineageos.glimpse.utils.media.AdjustParameters
 import org.lineageos.glimpse.utils.media.ImageAdjuster
 import org.lineageos.glimpse.utils.media.ImageFilter
 import org.lineageos.glimpse.utils.media.ImageToolbox
+import org.lineageos.glimpse.utils.media.MediaEdits
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.max
@@ -197,7 +198,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val cropRulerAnchor by lazy { findViewById<LinearLayout>(R.id.cropRulerAnchor) }
     private val adjustVerticalScroll by lazy { findViewById<View>(R.id.adjustVerticalScroll) }
     private val adjustVerticalList by lazy { findViewById<LinearLayout>(R.id.adjustVerticalList) }
-    private val filtersScroll by lazy { findViewById<View>(R.id.filtersScroll) }
+    private val filtersSingleColumn by lazy { findViewById<View>(R.id.filtersSingleColumn) }
+    private val filtersIntensityHost by lazy { findViewById<FrameLayout>(R.id.filtersIntensityHost) }
     private val filtersVerticalScroll by lazy { findViewById<View>(R.id.filtersVerticalScroll) }
     private val filtersVerticalList by lazy { findViewById<LinearLayout>(R.id.filtersVerticalList) }
     private val markupVerticalScroll by lazy { findViewById<ScrollView>(R.id.markupVerticalScroll) }
@@ -370,7 +372,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         }
                     }
                     is CustomShapeParseResult.Error -> {
-                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, shapeErrorMessage(result), Toast.LENGTH_LONG).show()
                     }
                 }
             } else {
@@ -525,14 +527,16 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         // Short-window guards (ruling ⑥ short-window fix): a wide 25%/50%
         // split pane borrows the two-column interface with a scrollable
-        // tools column (Cancel/Save stay reachable); a narrow short pane
-        // compacts the bottom deck so the canvas keeps half the window.
+        // tools column; a narrow short pane compacts the bottom deck so the
+        // canvas keeps half the window. Round 11: Cancel/Save stay docked
+        // under the scrolling column instead of scrolling out of view.
         DeckScrollWrap.apply(
             editorBottomDeck as LinearLayout,
             mode,
             compactDeck,
             windowPx,
             scrollColumn,
+            pinned = findViewById(R.id.actionBarContainer),
         )
 
         // Crop (ruling ⑥ round 3): the right column keeps only the
@@ -543,7 +547,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         DeckPanelOps.applyCropOrder(
             stripCrop, cropToolsScroll, cropAngleText, cropAngleRuler, twoColumn, cropRulerAnchor,
         )
-        cropRulerAnchor.isVisible = twoColumn
+        updateCropRulerVisibility()
         // Round 9: fit the crop row into the right column on both layout
         // trees (a portrait-opened activity keeps the default tree after
         // rotating to landscape) and clear any stale scroll offset.
@@ -574,7 +578,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         }
 
         // Filters: vertical preview + name chip list in the right column.
-        filtersScroll.isVisible = !twoColumn
+        filtersSingleColumn.isVisible = !twoColumn
         filtersVerticalScroll.isVisible = twoColumn
         setupFilterCards()
 
@@ -1101,6 +1105,38 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         refreshAdjustRowSelection()
     }
 
+    /** Localized text for a custom-shape import failure (round 11). */
+    private fun shapeErrorMessage(error: CustomShapeParseResult.Error): String {
+        val res = when (error.reason) {
+            CustomShapeParseResult.Reason.EMPTY -> R.string.editor_shape_error_empty
+            CustomShapeParseResult.Reason.TOO_LARGE -> R.string.editor_shape_error_too_large
+            CustomShapeParseResult.Reason.NO_PATH_DATA -> R.string.editor_shape_error_no_path
+            CustomShapeParseResult.Reason.INVALID_POLYGON -> R.string.editor_shape_error_polygon
+            CustomShapeParseResult.Reason.INVALID_PATH -> R.string.editor_shape_error_invalid_path
+            CustomShapeParseResult.Reason.INVALID_START -> R.string.editor_shape_error_start
+            CustomShapeParseResult.Reason.ARC_UNSUPPORTED -> R.string.editor_shape_error_arc
+            CustomShapeParseResult.Reason.UNSUPPORTED_COMMAND -> R.string.editor_shape_error_command
+            CustomShapeParseResult.Reason.TOO_MANY_COMMANDS -> R.string.editor_shape_error_too_many
+            CustomShapeParseResult.Reason.MISSING_COORDINATES -> R.string.editor_shape_error_coordinates
+            CustomShapeParseResult.Reason.MISSING_ARGUMENTS -> R.string.editor_shape_error_arguments
+            CustomShapeParseResult.Reason.NO_COMMANDS -> R.string.editor_shape_error_no_commands
+            CustomShapeParseResult.Reason.DEGENERATE -> R.string.editor_shape_error_degenerate
+        }
+        // Extra format arguments are ignored by strings without placeholders.
+        return getString(res, error.detail)
+    }
+
+    /**
+     * Two-column keeps the 0° angle ruler under the photo, but only while
+     * cropping (round 11): it used to stay there in every category, and the
+     * canvas now stops above it, so other tools get the full height back.
+     */
+    private fun updateCropRulerVisibility() {
+        cropRulerAnchor.isVisible =
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN &&
+                activeCategory == EditorCategory.CROP
+    }
+
     private fun switchCategory(category: EditorCategory) {
         activeCategory = category
         // All editor categories share the same dark canvas and action-bar colors.
@@ -1117,6 +1153,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         setupCategoryTabs()
 
         stripCrop.isVisible = category == EditorCategory.CROP
+        updateCropRulerVisibility()
         stripAdjust.isVisible = category == EditorCategory.ADJUST
         stripFilters.isVisible = category == EditorCategory.FILTERS
         stripMarkup.isVisible = category == EditorCategory.MARKUP
@@ -1363,8 +1400,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     }
                     setOnLongClickListener {
                         MaterialAlertDialogBuilder(this@ImageEditorActivity)
-                            .setMessage("删除预设 \"${custom.label}\"？")
-                            .setPositiveButton("删除") { _, _ ->
+                            .setMessage(getString(R.string.editor_ratio_delete_confirm, custom.label))
+                            .setPositiveButton(R.string.delete) { _, _ ->
                                 CustomCropRatioManager.deleteRatio(this@ImageEditorActivity, custom.ratio)
                                 dialog.dismiss()
                                 showRatioBottomSheet()
@@ -1465,7 +1502,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         container.addView(row)
 
         val labelInput = TextInputEditText(this).apply {
-            hint = "预设名称（可选，如 21:9、A4）"
+            hint = getString(R.string.editor_ratio_name_hint)
             setPadding(0, (16 * density).toInt(), 0, (8 * density).toInt())
         }
         container.addView(labelInput)
@@ -1491,7 +1528,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.ratio_custom_title)
             .setView(container)
-            .setPositiveButton("应用") { _, _ ->
+            .setPositiveButton(R.string.editor_ratio_apply) { _, _ ->
                 val w = widthInput.text?.toString()?.toFloatOrNull()
                 val h = heightInput.text?.toString()?.toFloatOrNull()
                 if (w == null || h == null || !CustomCropRatioManager.validate(w, h)) {
@@ -1722,6 +1759,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private fun setupFilterCards() {
         filtersContainer.removeAllViews()
         filtersVerticalList.removeAllViews()
+        filtersIntensityHost.removeAllViews()
+        filtersIntensityHost.isVisible = false
         val density = resources.displayMetrics.density
 
         // Right column (ruling ⑥ round 3): one row of three square preview
@@ -1738,6 +1777,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT,
             )
             filtersContainer.addView(cell)
+        }
+        // Single column (portrait phones): the same strength slider the grid shows
+        // under the selected row, placed above the chips; "None" has no strength.
+        if (currentFilter != ImageFilter.NONE) {
+            filtersIntensityHost.addView(buildFilterIntensityRow(density))
+            filtersIntensityHost.isVisible = true
         }
     }
 
@@ -3471,6 +3516,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 }.getOrDefault(false)
             }
             if (written) {
+                // Same Uri, new pixels: invalidate cached bitmaps of this file.
+                MediaEdits.markOverwritten(uri)
                 finishWithSaved(uri)
             } else if (requestPermission) {
                 pendingOverwrite = bytes

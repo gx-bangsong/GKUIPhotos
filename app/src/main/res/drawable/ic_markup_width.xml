@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Markup subtool icon. SPDX-License-Identifier: Apache-2.0 -->
+<!--
+     SPDX-FileCopyrightText: Material Design Authors / Google LLC
+     SPDX-License-Identifier: Apache-2.0
+     Material Symbols Outlined "line_weight" (weight 400, grade 0, optical size 24)
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@android:color/transparent" android:strokeColor="?attr/colorOnSurface"
-        android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M4,6 H20 M4,12 H20 M4,18 H20 M8,3 V9 M16,9 V15 M11,15 V21" />
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M120,800L120,760L840,760L840,800L120,800ZM120,680L120,600L840,600L840,680L120,680ZM120,520L120,400L840,400L840,520L120,520ZM120,320L120,160L840,160L840,320L120,320Z" />
 </vector>
