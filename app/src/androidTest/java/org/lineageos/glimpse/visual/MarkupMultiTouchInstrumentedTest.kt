@@ -174,22 +174,44 @@ class MarkupMultiTouchInstrumentedTest {
         send(MotionEvent.ACTION_UP, a)
         device.waitForIdle()
     }
+    /**
+     * On-screen photo transform (scale, x, y) from the overlay's image-base
+     * to view matrix. Round 14: outside CROP a pinch only magnifies the
+     * preview, so this — not the crop framing — is what must change.
+     */
     private fun transform(): Triple<Float, Float, Float> {
+        var value = Triple(0f,0f,0f)
+        ins.runOnMainSync {
+            val v = FloatArray(9); requireNotNull(overlay.imageMatrixProvider).invoke().getValues(v)
+            value = Triple(v[Matrix.MSCALE_X], v[Matrix.MTRANS_X], v[Matrix.MTRANS_Y])
+        }
+        return value
+    }
+
+    /** The crop chosen in CROP (and so the export); preview gestures must keep it. */
+    private fun cropFraming(): Triple<Float, Float, Float> {
         var value = Triple(0f,0f,0f)
         ins.runOnMainSync { value = crop.getTransformState() }
         return value
     }
 
     @Test fun activeMarkupPinchZoomsPhoto() {
+        val framing = cropFraming()
         screenshot("before"); val before = transform(); pinch(); state("after pinch"); screenshot("after")
         assertTrue("Pinch did not zoom photo", transform().first > before.first)
+        assertEquals("Pinch outside CROP re-cropped the photo", framing, cropFraming())
+        ins.runOnMainSync { assertTrue("Pinch outside CROP marked a crop", !crop.hasUserModifiedCrop) }
     }
 
     @Test fun activeMarkupTwoFingerPanMovesPhoto() {
+        // An unmagnified preview stays fitted; pan the magnified one.
+        pinch()
+        val framing = cropFraming()
         screenshot("before"); val before = transform(); pinch(pan = true); state("after pan"); screenshot("after")
         val after = transform()
         assertEquals("Parallel movement changed zoom", before.first, after.first, 0.001f)
         assertTrue("Parallel movement did not translate photo", after.second != before.second || after.third != before.third)
+        assertEquals("Panning outside CROP re-cropped the photo", framing, cropFraming())
     }
 
     @Test fun interruptedStrokeDoesNotResumeAndFreshStrokeDraws() {

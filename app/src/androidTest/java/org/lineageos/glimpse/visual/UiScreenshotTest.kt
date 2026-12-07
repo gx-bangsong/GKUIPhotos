@@ -31,8 +31,6 @@ import android.os.SystemClock
 import android.widget.ScrollView
 import com.google.android.material.slider.Slider
 import androidx.exifinterface.media.ExifInterface
-import androidx.core.graphics.ColorUtils
-import com.google.android.material.color.MaterialColors
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -483,15 +481,13 @@ class UiScreenshotTest {
         val save = device.wait(Until.findObject(By.res(context.packageName, "collageSave")), 15000)
         assertNotNull("Collage rejected $count photos or did not open", save)
         assertTrue("Collage loading did not complete", device.wait(Until.hasObject(By.res(context.packageName, "collageSave").enabled(true)), 30000))
-        // The old baseline uses a deliberately dark-only viewer theme. Assert the
-        // actual resolved surface, not merely the emulator's night-mode setting.
-        if (isCandidate() || context.resources.getIdentifier("collageModePhoto", "id", context.packageName) != 0) {
-            val expected = InstrumentationRegistry.getArguments().getString("expectedTheme")
-            if (expected != null) instrumentation.runOnMainSync {
+        // Round 14: the collage workspace is pure black in light and dark
+        // system themes alike, like the image editor.
+        if (isCandidate()) {
+            instrumentation.runOnMainSync {
                 val root = activity!!.findViewById<View>(R.id.collageRoot)
-                val color = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurface)
-                val light = ColorUtils.calculateLuminance(color) > 0.5
-                assertEquals("Resolved collage surface does not match $expected mode", expected == "light", light)
+                val color = (root.background as? android.graphics.drawable.ColorDrawable)?.color
+                assertEquals("Collage workspace is not pure black", Color.BLACK, color)
             }
         }
     }
