@@ -141,8 +141,9 @@
             android:theme="@style/Theme.Glimpse" />
 
         <!-- Module 4 & 5: offline image editor (rotate / filter / crop / ID photo) -->
+        <!-- Round 14: pure black workspace like the image editor. -->
         <activity android:name=".collage.CollageActivity" android:exported="false"
-            android:theme="@style/Theme.Glimpse" />
+            android:theme="@style/Theme.Glimpse.MediaViewer" />
 
         <activity
             android:name=".ImageEditorActivity"
