@@ -2136,7 +2136,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             val selected = annotationOverlayView.activeTool == tool
             val itemLayout = LinearLayout(this).apply {
                 orientation = if (compactCells) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                // Compact cells start-align so the circles line up in columns.
+                gravity = if (compactCells) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
@@ -2154,8 +2155,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 } else {
                     resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
                 }
-                val cellPadH = if (compactCells) 2 else if (grid) 4 else 8
-                setPadding((cellPadH * density).toInt(), 0, (cellPadH * density).toInt(), 0)
+                val cellPadH = if (grid) 4 else 8
+                // Compact cells keep only the start padding: the label needs
+                // the width (84dp half of a 200dp tools column).
+                val cellPadEnd = if (compactCells) 0 else cellPadH
+                setPadding((cellPadH * density).toInt(), 0, (cellPadEnd * density).toInt(), 0)
                 isClickable = true
                 isFocusable = true
                 isSelected = selected
