@@ -584,6 +584,9 @@
     <string name="smart_album_builtin_cannot_delete">內建規則無法刪除，只能停用</string>
     <string name="smart_album_import_success">已匯入 %d 條規則</string>
     <string name="smart_album_import_failed">匯入失敗：%s</string>
+    <string name="smart_album_export_failed">匯出失敗：%s</string>
+    <string name="smart_album_error_unknown">未知錯誤</string>
+    <string name="smart_album_import_empty_file">檔案是空的</string>
     <string name="smart_album_export_success">已匯出至 %s</string>
     <string name="smart_album_empty">尚無規則。可以新增滴滴、京東、拼多多等應用程式</string>
     <string name="smart_album_import_mode_title">匯入方式</string>

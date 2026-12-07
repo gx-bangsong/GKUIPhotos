@@ -636,6 +636,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         // like the text buttons they replace.
         subEditCloseIcon.setOnClickListener { subEditCancelButton.performClick() }
         subEditDoneIcon.setOnClickListener { subEditDoneButton.performClick() }
+        // Round 12 follow-up: re-pick the markup grid cell style whenever the
+        // tools column is laid out (pane resize, tab switch, rotation).
+        // Posted: the docked bottom bar may be laid out after the grid host.
+        markupVerticalScroll.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            view.post { refreshMarkupGridCell() }
+        }
 
         val configuration = resources.configuration
         updateEditorLayoutMode(configuration.screenWidthDp, configuration.screenHeightDp)
@@ -1029,6 +1035,49 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             subEditing = isMarkupSubEditing(),
             fixedOptionsHeightPx = markupOptionsFixedHeightPx,
             subtoolsHeightPx = (48 * resources.displayMetrics.density).toInt(),
+        )
+    }
+
+    /** Main markup panel cell style, see [refreshMarkupGridCell]. */
+    private var markupGridCell = MarkupPanelLayout.GridCell.REGULAR
+
+    /**
+     * Pick regular or compact markup grid cells from the height the tools
+     * column leaves for the grid (between its top and the docked bottom bar),
+     * so all five tools fit a short split pane without scrolling. Neither
+     * input depends on the cells, so the choice cannot oscillate.
+     */
+    private fun refreshMarkupGridCell() {
+        if (appliedEditorMode != LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) return
+        if (!markupVerticalScroll.isShown || isMarkupSubEditing()) return
+        val cell = MarkupPanelLayout.gridCell(
+            markupGridAvailableHeightPx(),
+            MARKUP_TOOL_COUNT,
+            regularMarkupCellHeightPx(),
+        )
+        if (cell == markupGridCell) return
+        markupGridCell = cell
+        if (activeCategory == EditorCategory.MARKUP) updateMarkupToolButtons()
+    }
+
+    /** Grid height left above the bottom bar, as if the tools column were not scrolled. */
+    private fun markupGridAvailableHeightPx(): Int {
+        val bar = findViewById<View>(R.id.actionBarContainer)
+        if (bar == null || !bar.isShown) return 0
+        val hostTop = IntArray(2).also { markupVerticalScroll.getLocationInWindow(it) }[1]
+        val barTop = IntArray(2).also { bar.getLocationInWindow(it) }[1]
+        val deck = editorBottomDeck as LinearLayout
+        val scrolled = if (DeckScrollWrap.isWrapped(deck)) (deck.getChildAt(0) as ScrollView).scrollY else 0
+        return barTop - (hostTop + scrolled) - markupVerticalScroll.paddingTop - markupVerticalScroll.paddingBottom
+    }
+
+    /** Height of a regular grid cell: 48dp circle, 4dp gap and one 11sp label line. */
+    private fun regularMarkupCellHeightPx(): Int {
+        val density = resources.displayMetrics.density
+        val label = TextView(this).apply { textSize = 11f }
+        return maxOf(
+            resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size),
+            ((48 + 4) * density).roundToInt() + label.lineHeight,
         )
     }
 
@@ -2078,14 +2127,17 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         val twoColumn = appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
         // Round 12: grid only for the main panel; an open tool switches in one row.
         val grid = MarkupPanelLayout.usesGrid(twoColumn, compact)
+        // Short split pane: circle with the label beside it, so all rows fit.
+        val compactCells = grid && markupGridCell == MarkupPanelLayout.GridCell.COMPACT
         val builtItems = mutableListOf<LinearLayout>()
 
         tools.forEach { (tool, pair) ->
             val (labelRes, iconRes) = pair
             val selected = annotationOverlayView.activeTool == tool
             val itemLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                orientation = if (compactCells) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                // Compact cells start-align so the circles line up in columns.
+                gravity = if (compactCells) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
@@ -2098,9 +2150,16 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 } else {
                     resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
                 }
-                minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
+                minimumHeight = if (compactCells) {
+                    (MarkupPanelLayout.COMPACT_CELL_HEIGHT_DP * density).toInt()
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
+                }
                 val cellPadH = if (grid) 4 else 8
-                setPadding((cellPadH * density).toInt(), 0, (cellPadH * density).toInt(), 0)
+                // Compact cells keep only the start padding: the label needs
+                // the width (84dp half of a 200dp tools column).
+                val cellPadEnd = if (compactCells) 0 else cellPadH
+                setPadding((cellPadH * density).toInt(), 0, (cellPadEnd * density).toInt(), 0)
                 isClickable = true
                 isFocusable = true
                 isSelected = selected
@@ -2115,12 +2174,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             }
 
             val circle = FrameLayout(this).apply {
-                val size = ((if (compact) 24 else 48) * density).toInt()
+                val size = ((if (compact) 24 else if (compactCells) 28 else 48) * density).toInt()
                 layoutParams = LinearLayout.LayoutParams(size, size)
                 background = markupBackground(selected, circle = true)
 
                 val iv = ImageView(this@ImageEditorActivity).apply {
-                    val iconSize = ((if (compact) 20 else 24) * density).toInt()
+                    val iconSize = ((if (compact) 20 else if (compactCells) 18 else 24) * density).toInt()
                     layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
                         gravity = Gravity.CENTER
                     }
@@ -2134,14 +2193,22 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
             val label = TextView(this).apply {
                 text = getString(labelRes)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                layoutParams = if (compactCells) {
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginStart = (4 * density).toInt() }
+                } else {
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                }
                 gravity = Gravity.CENTER
                 setSingleLine(true)
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 textSize = if (compact) 14f else 11f
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 setTextColor(if (selected) Color.WHITE else Color.parseColor(if (compact) "#A0A0A0" else "#B0B0B0"))
-                setPadding(0, if (compact) 0 else (4 * density).toInt(), 0, 0)
+                setPadding(0, if (compact || compactCells) 0 else (4 * density).toInt(), 0, 0)
             }
 
             if (!compact) itemLayout.addView(circle)
@@ -3738,6 +3805,9 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     companion object {
         const val EXTRA_MEDIA_URI = "media_uri"
         const val EXTRA_MIME_TYPE = "mime_type"
+
+        /** 涂鸦, 图形, 文本, 马赛克, 贴纸. */
+        private const val MARKUP_TOOL_COUNT = 5
 
         fun createIntent(context: android.content.Context, uri: Uri, mimeType: String?) =
             Intent(context, ImageEditorActivity::class.java).apply {

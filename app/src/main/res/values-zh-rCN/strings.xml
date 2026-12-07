@@ -605,6 +605,9 @@
     <string name="smart_album_builtin_cannot_delete">内置规则不能删除，只能停用</string>
     <string name="smart_album_import_success">已导入 %d 条规则</string>
     <string name="smart_album_import_failed">导入失败：%s</string>
+    <string name="smart_album_export_failed">导出失败：%s</string>
+    <string name="smart_album_error_unknown">未知错误</string>
+    <string name="smart_album_import_empty_file">文件是空的</string>
     <string name="smart_album_export_success">已导出到 %s</string>
     <string name="smart_album_empty">暂无规则。可以添加滴滴、京东、拼多多等应用</string>
     <string name="smart_album_import_mode_title">导入方式</string>

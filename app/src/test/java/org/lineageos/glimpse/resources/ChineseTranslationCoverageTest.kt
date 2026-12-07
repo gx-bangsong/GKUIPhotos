@@ -84,6 +84,32 @@ class ChineseTranslationCoverageTest {
         assertTrue("hardcoded Chinese UI text in Kotlin: $offenders", offenders.isEmpty())
     }
 
+    /**
+     * Round 12 follow-up: toasts must come from string resources. The smart
+     * album rule import / export failures showed English "Import failed" /
+     * "Export failed" (and an "unknown" placeholder) in every language.
+     * Literals made only of templates and symbols (e.g. "${speed}x") are fine.
+     */
+    @Test fun kotlinToastsAndFailureTextUseStringResources() {
+        val java = File(res.parentFile, "java")
+        val literal = Regex(""""((?:[^"\\]|\\.)*)"""")
+        val template = Regex("""\$\{[^}]*}|\$\w+""")
+        val words = Regex("[A-Za-z]{2,}")
+        val offenders = java.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { file ->
+                file.readLines().asSequence().mapIndexedNotNull { i, line ->
+                    val code = line.substringBefore("//")
+                    val toastText = "Toast.makeText(" in code && literal.findAll(code)
+                        .any { words.containsMatchIn(it.groupValues[1].replace(template, "")) }
+                    val placeholder = Regex("""\?:\s*"(unknown|Unknown|error|Error)"""").containsMatchIn(code)
+                    if (toastText || placeholder) "${file.name}:${i + 1}" else null
+                }
+            }
+            .toList()
+        assertTrue("toast / failure text not from string resources: $offenders", offenders.isEmpty())
+    }
+
     /** zh-TW must not use simplified-only characters (e.g. the old "塗抹粗细"). */
     @Test fun traditionalChineseHasNoSimplifiedCharacters() {
         val simplifiedOnly = "细设图编辑选择删页览读败认证级线这个们时间对话项应该头发颜贴纸画笔复儿车门马鸟鱼东为过还后请输开关闭简体"

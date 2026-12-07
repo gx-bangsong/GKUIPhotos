@@ -661,6 +661,9 @@
     <string name="smart_album_builtin_cannot_delete">Built-in rules cannot be deleted, only disabled</string>
     <string name="smart_album_import_success">Imported %d rules</string>
     <string name="smart_album_import_failed">Import failed: %s</string>
+    <string name="smart_album_export_failed">Export failed: %s</string>
+    <string name="smart_album_error_unknown">Unknown error</string>
+    <string name="smart_album_import_empty_file">The file is empty</string>
     <string name="smart_album_export_success">Exported to %s</string>
     <string name="smart_album_empty">No rules. Add apps like Didi, JD, PDD, etc.</string>
     <string name="smart_album_import_mode_title">Import mode</string>

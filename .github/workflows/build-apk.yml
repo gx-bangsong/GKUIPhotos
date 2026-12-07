@@ -4,6 +4,11 @@ on:
     branches: [ arena/**, lineage-*, main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release (tag) that receives app-debug.apk'
+        required: false
+        default: 'v0.3-round3'
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -31,6 +36,9 @@ jobs:
         with: { name: glimpse-debug-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error, retention-days: 1 }
       - name: Upload to release
         if: success()
-        run: gh release upload v0.3-round3 app/build/outputs/apk/debug/app-debug.apk --clobber --repo ${{ github.repository }}
+        run: gh release upload "$RELEASE_TAG" app/build/outputs/apk/debug/app-debug.apk --clobber --repo ${{ github.repository }}
         env:
           GH_TOKEN: ${{ github.token }}
+          # Pushes keep refreshing the rolling v0.3-round3 build; a manual run
+          # can publish into a dedicated release instead.
+          RELEASE_TAG: ${{ inputs.release_tag || 'v0.3-round3' }}
