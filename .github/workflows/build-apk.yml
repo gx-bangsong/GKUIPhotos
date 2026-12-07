@@ -30,6 +30,8 @@ jobs:
           ./gradlew testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee build.log || {
             ERR=$(grep -E '(:[a-zA-Z0-9:]* FAILED|FAILURE:|Caused by:|e: |error:)' build.log -B 2 -A 8 | head -n 35 | tr '\n' ' ' | sed 's/[^a-zA-Z0-9 ._/:=-]/ /g')
             echo "::error::$ERR"
+            # One annotation per failing unit test (name + first lines).
+            grep -E '^[A-Za-z0-9_.]+ > .+ FAILED$' build.log -A 3 | head -n 60 | tr '\n' ' ' | sed 's/[^a-zA-Z0-9 ._/:=<>()-]/ /g' | sed 's/^/::error title=Failing unit tests::/' || true; echo
             exit 1
           }
       - uses: actions/upload-artifact@v7
