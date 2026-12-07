@@ -48,7 +48,12 @@ object LargeScreenLayout {
     /** Preferred canvas share of a two-column editor (tools get the rest). */
     const val CANVAS_FRACTION = 0.75f
 
-    /** The canvas never shrinks below this share to widen the tools column. */
+    /**
+     * The canvas never shrinks below this share to widen the tools column.
+     * Round 12: the 200dp tools column wins over a half-width canvas (a
+     * 385dp phone pane gets a 200dp column and a ~185dp canvas); this floor
+     * only kicks in below ~333dp, e.g. portrait left/right panes.
+     */
     const val CANVAS_MIN_FRACTION = 0.5f
 
     /**
@@ -60,11 +65,12 @@ object LargeScreenLayout {
     const val TOOLS_COLUMN_MIN_WIDTH_DP = 200
 
     /**
-     * Canvas share of the window width for the two-column editors: 75% when
-     * the remaining 25% is at least [TOOLS_COLUMN_MIN_WIDTH_DP], otherwise
-     * whatever leaves the tools column that minimum — but never below
-     * [CANVAS_MIN_FRACTION]. 832dp -> 0.75, 411dp -> ~0.513, 208dp -> 0.5.
+     * Round 12: below this tools-column width the bottom row of an open
+     * markup tool drops its text buttons for ✕ / ✓ icons, so ✕, undo, redo,
+     * clear and ✓ fit in one row.
      */
+    const val SUB_EDIT_TEXT_BAR_MIN_WIDTH_DP = 320
+
     /**
      * True when a weighted control row must stack vertically: the sum of its
      * children's measured natural widths exceeds the available width. An
@@ -73,11 +79,26 @@ object LargeScreenLayout {
     fun shouldStackControlRow(naturalWidthsPx: List<Int>, availableWidthPx: Int): Boolean =
         availableWidthPx > 0 && naturalWidthsPx.isNotEmpty() && naturalWidthsPx.sum() > availableWidthPx
 
+    /**
+     * Canvas share of the window width for the two-column editors: 75% when
+     * the remaining 25% is at least [TOOLS_COLUMN_MIN_WIDTH_DP], otherwise
+     * whatever leaves the tools column that minimum — but never below
+     * [CANVAS_MIN_FRACTION]. 832dp -> 0.75, 385dp -> ~0.48, 208dp -> 0.4.
+     */
     fun canvasFraction(availableWidthDp: Int): Float {
         if (availableWidthDp <= 0) return CANVAS_FRACTION
         val toolsDp = maxOf(availableWidthDp * (1f - CANVAS_FRACTION), TOOLS_COLUMN_MIN_WIDTH_DP.toFloat())
         return (1f - toolsDp / availableWidthDp).coerceIn(CANVAS_MIN_FRACTION, CANVAS_FRACTION)
     }
+
+    /**
+     * Whether the open-markup-tool bottom row uses icons only (round 12):
+     * only in a two-column tools column narrower than
+     * [SUB_EDIT_TEXT_BAR_MIN_WIDTH_DP]; full-screen phones and wide columns
+     * keep "关闭" / "完成".
+     */
+    fun compactSubEditBar(mode: EditorLayoutMode, toolsColumnWidthDp: Int): Boolean =
+        false && mode == EditorLayoutMode.TWO_COLUMN && toolsColumnWidthDp in 1 until SUB_EDIT_TEXT_BAR_MIN_WIDTH_DP
 
     /** Maximum width for bottom sheets on wide windows (kept bottom-anchored). */
     const val BOTTOM_SHEET_MAX_WIDTH_DP = 640

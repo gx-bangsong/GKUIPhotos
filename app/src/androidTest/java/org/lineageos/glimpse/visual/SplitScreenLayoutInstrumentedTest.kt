@@ -20,14 +20,19 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.google.android.material.button.MaterialButton
 import java.io.File
+import java.util.regex.Pattern
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.After
@@ -54,9 +59,11 @@ import org.lineageos.glimpse.ViewActivity
  * - `half`: full width x 50% height,
  * - `side`: 50% width x full height (left/right split analogue).
  *
- * The emulator runs at density 1.0, so those panes are 720dp wide. Round 11
- * repeats the editor checks at 280dpi (`wm density`), which makes the same
- * panes 411x217dp / 411x434dp: a real phone in portrait split top/bottom.
+ * The emulator runs at density 1.0, so those panes are 720dp wide. The
+ * editor checks repeat at [PHONE_DPI] (`wm density`), which makes the panes
+ * 385dp wide like the OnePlus 7T Pro the round 12 report came from
+ * (smallest width 385dp): `quarter` 385x203dp, `oneplus` 385x252dp (the
+ * reported top pane) and `half` 385x407dp.
  *
  * Asserts the canvas-left / tools-right split (75/25, tools column >= 200dp)
  * for both editors and
@@ -242,6 +249,30 @@ class SplitScreenLayoutInstrumentedTest {
     private fun candidateId(name: String): Int =
         Class.forName("org.lineageos.glimpse.R\$id").getField(name).getInt(null)
 
+    /** Like [candidateId], but 0 when the id does not exist in this build. */
+    private fun optionalId(name: String): Int = runCatching { candidateId(name) }.getOrDefault(0)
+
+    /** First shown view among the ids [names] (missing ids are skipped). */
+    private fun Activity.shownView(vararg names: String): View? = names
+        .map { optionalId(it) }
+        .filter { it != 0 }
+        .mapNotNull { findViewById<View>(it) }
+        .firstOrNull { it.isShown }
+
+    /** Shown view under [root] whose content description is exactly [label]. */
+    private fun ViewGroup.exactDescription(label: String): View? {
+        val found = ArrayList<View>()
+        findViewsWithText(found, label, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+        return found.firstOrNull { it.isShown && it.contentDescription?.toString() == label }
+    }
+
+    /**
+     * Round 12 tools-column floor: at least 200dp, or 60% of a pane too
+     * narrow for that (canvas floor 40%).
+     */
+    private fun toolsFloorPx(rootWidth: Int, density: Float): Int =
+        minOf(toolsMinPx(density), (rootWidth * 0.6f).roundToInt()) - 3
+
     private val largeScreenLayout: Any by lazy {
         Class.forName("org.lineageos.glimpse.ui.LargeScreenLayout").getField("INSTANCE").get(null)!!
     }
@@ -259,8 +290,12 @@ class SplitScreenLayoutInstrumentedTest {
             device.waitForIdle(2000)
             SystemClock.sleep(1000)
             status.append("density override: ${PHONE_DPI}dpi\n")
-            // A portrait phone splits top/bottom only.
-            panes().filter { it.label != "side" }.forEach { block(it, "-phone") }
+            // A portrait phone splits top/bottom only; `oneplus` is the
+            // ~31% top pane of the round 12 screenshots.
+            val w = device.displayWidth
+            val h = device.displayHeight
+            (panes().filter { it.label != "side" } + Pane("oneplus", Rect(0, 0, w, h * 31 / 100)))
+                .forEach { block(it, "-phone") }
         } finally {
             finishAll()
             shell("wm density reset")
@@ -378,7 +413,7 @@ class SplitScreenLayoutInstrumentedTest {
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     // The tools column keeps a usable width (>= 200dp unless
                     // the pane is too narrow to give it more than half).
-                    panel.width >= minOf(toolsMinPx(density), root.width / 2) - tolerance(root.width) &&
+                    panel.width >= toolsFloorPx(root.width, density) &&
                     panel.leftIn(root) >= preview.width - 3 &&
                     buttons.all { it.width > 0 && it.lineCount == 1 } &&
                     // Two-column: the preview keeps the full column height.
@@ -398,6 +433,8 @@ class SplitScreenLayoutInstrumentedTest {
     @Test fun imageEditorIsTwoColumnInEveryMultiWindowPane() {
         val source = writePng()
         val media = insertMediaStorePng()
+        // Collected so every pane (and its captures) runs before failing.
+        val failures = mutableListOf<String>()
         forEachPane { pane, suffix ->
             val host = launchViewerInPane(media, pane)
             // Extras only: a file:// Uri in the intent data would trip the
@@ -433,14 +470,89 @@ class SplitScreenLayoutInstrumentedTest {
                 root.width > 0 && deck.width > 0 &&
                     cropRight <= guide + tolerance(root.width) &&
                     deckLeft >= guide - tolerance(root.width) &&
-                    deck.width >= minOf(toolsMinPx(density), root.width / 2) - tolerance(root.width) &&
+                    deck.width >= toolsFloorPx(root.width, density) &&
                     saveVisible && rulerClear
             }
             status.append("image ${pane.label}$suffix: $observed split=$split\n")
             capture("split-image-${pane.label}$suffix")
-            assertTrue("Image editor split wrong in ${pane.label}$suffix: $observed", split)
+            if (!split) failures += "split ${pane.label}$suffix: $observed"
+            checkMarkupPanels(editor, "${pane.label}$suffix", failures)
             finishAll()
         }
+        assertTrue("Image editor wrong:\n${failures.joinToString("\n")}", failures.isEmpty())
+    }
+
+    /**
+     * Round 12, in the tools column of a split pane:
+     * - the main markup panel cells are wide enough for their 48dp circles
+     *   (the 涂鸦 / 图形 / 文本 circles were clipped left and right);
+     * - with 图形 open, the tool switcher starts below the status bar, and
+     *   ✕ / undo / redo / clear / ✓ (or their text forms) are all fully on
+     *   screen, left to right.
+     */
+    private fun checkMarkupPanels(editor: Activity, label: String, failures: MutableList<String>) {
+        val toolLabels = listOf(
+            R.string.editor_markup_doodle,
+            R.string.editor_markup_shapes,
+            R.string.editor_markup_text,
+            R.string.editor_markup_mosaic,
+            R.string.editor_markup_sticker,
+        ).map { editor.getString(it) }
+        runOnMainWithTimeout(instrumentation, "open markup ($label)") {
+            editor.findViewById<ViewGroup>(R.id.editorBottomDeck)
+                .exactDescription(editor.getString(R.string.editor_tab_markup))
+                ?.performClick()
+        }
+        var gridObserved = ""
+        val gridOk = waitOnMain(5_000) {
+            val deck = editor.findViewById<ViewGroup>(R.id.editorBottomDeck)
+            val circle = (48 * editor.resources.displayMetrics.density).roundToInt()
+            val cells = toolLabels.map { deck.exactDescription(it) }
+            gridObserved = cells.joinToString { cell ->
+                cell?.let { "${it.width}-${it.paddingLeft}-${it.paddingRight}" } ?: "missing"
+            }
+            cells.all { it != null && it.width - it.paddingLeft - it.paddingRight >= circle - 1 }
+        }
+        status.append("markup grid $label: cells=$gridObserved ok=$gridOk\n")
+        capture("split-image-$label-markup")
+        if (!gridOk) failures += "markup grid $label: cells=$gridObserved"
+
+        runOnMainWithTimeout(instrumentation, "open shapes ($label)") {
+            editor.findViewById<ViewGroup>(R.id.editorBottomDeck).exactDescription(toolLabels[1])?.performClick()
+        }
+        var subObserved = ""
+        val subOk = waitOnMain(5_000) {
+            val root = editor.findViewById<View>(R.id.editorRootLayout)
+            val density = editor.resources.displayMetrics.density
+            val statusTop = ViewCompat.getRootWindowInsets(root)
+                ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+            val switcher = editor.shownView("markupToolsScroll", "markupVerticalScroll")
+            val switcherTop = switcher?.topIn(root) ?: -1
+            val buttons = listOf(
+                editor.shownView("subEditCloseIcon", "subEditCancelButton"),
+                editor.shownView("subEditUndoButton"),
+                editor.shownView("subEditRedoButton"),
+                editor.shownView("subEditClearButton"),
+                editor.shownView("subEditDoneIcon", "subEditDoneButton"),
+            )
+            val minTouch = (32 * density).roundToInt()
+            val rects = buttons.map { button ->
+                Rect().takeIf { r -> button != null && button.getGlobalVisibleRect(r) }
+            }
+            val buttonsOk = buttons.indices.all { i ->
+                val b = buttons[i]
+                val r = rects[i]
+                b != null && r != null && r.width() >= b.width - 1 && b.width >= minTouch
+            } && rects.zipWithNext().all { (a, b) -> a != null && b != null && a.left < b.left }
+            subObserved = "statusTop=$statusTop switcherTop=$switcherTop buttons=" +
+                buttons.indices.joinToString { i ->
+                    "${buttons[i]?.width ?: "missing"}@${rects[i]?.toShortString() ?: "-"}"
+                }
+            switcher != null && switcherTop >= statusTop - 1 && buttonsOk
+        }
+        status.append("markup shapes $label: $subObserved ok=$subOk\n")
+        capture("split-image-$label-markup-shapes")
+        if (!subOk) failures += "markup shapes $label: $subObserved"
     }
 
     @Test fun viewerCapsulesAreFlatTranslucentAndCompactInMultiWindow() {
@@ -488,6 +600,65 @@ class SplitScreenLayoutInstrumentedTest {
             finishAll()
         }
         assertEquals(50, preferences.getInt(OPACITY_KEY, 100))
+        checkToolboxInShortPane(media)
+    }
+
+    /**
+     * Round 12: in the OnePlus-sized top pane (~385x252dp) the 压缩 capsule
+     * opened a half-height sheet that repeated its title as a section header
+     * and half covered the viewer's bottom bar. It must open fully expanded,
+     * titled once.
+     */
+    private fun checkToolboxInShortPane(media: Uri) {
+        if (context.resources.displayMetrics.densityDpi != PHONE_DPI) {
+            shell("wm density $PHONE_DPI")
+            densityOverridden = true
+        }
+        try {
+            device.waitForIdle(2000)
+            SystemClock.sleep(1000)
+            val pane = Pane("oneplus", Rect(0, 0, device.displayWidth, device.displayHeight * 31 / 100))
+            val viewer = launchViewerInPane(media, pane)
+            requireMultiWindow(viewer, "viewer", pane)
+            var shown = false
+            var windowHeight = 0
+            waitOnMain(5_000) {
+                shown = viewer.findViewById<View>(candidateId("toolboxCompressButton")).isShown
+                shown
+            }
+            runOnMainWithTimeout(instrumentation, "open compress toolbox") {
+                windowHeight = viewer.window.decorView.height
+                val button = viewer.findViewById<View>(candidateId("toolboxCompressButton"))
+                if (button.isShown) button.performClick()
+            }
+            if (!shown) {
+                // No room for the capsule row in this pane: nothing to open.
+                status.append("toolbox oneplus-phone: capsule hidden, skipped\n")
+                capture("split-viewer-toolbox-oneplus-phone")
+                return
+            }
+            val title = device.wait(Until.findObject(By.res(Pattern.compile(".*:id/toolboxTitleTextView"))), 5_000)
+            SystemClock.sleep(800) // sheet settle animation
+            val header = device.findObject(By.res(Pattern.compile(".*:id/compressHeader")))
+            val sheet = device.findObject(By.res(Pattern.compile(".*:id/design_bottom_sheet")))
+            val sheetBounds = sheet?.visibleBounds
+            val observed = "title='${title?.text}' header=${header?.visibleBounds?.toShortString()} " +
+                "sheet=${sheetBounds?.toShortString()} window=$windowHeight"
+            status.append("toolbox oneplus-phone: $observed\n")
+            capture("split-viewer-toolbox-oneplus-phone")
+            assertTrue("Toolbox title missing: $observed", title != null)
+            assertTrue("Toolbox repeats its title as a header: $observed", header == null)
+            assertTrue(
+                "Toolbox not fully expanded in a short pane: $observed",
+                sheetBounds != null && sheetBounds.height() >= windowHeight * 0.8f,
+            )
+            device.pressBack()
+        } finally {
+            finishAll()
+            shell("wm density reset")
+            densityOverridden = false
+            device.waitForIdle(2000)
+        }
     }
 
     private fun capture(name: String) {
@@ -531,7 +702,7 @@ class SplitScreenLayoutInstrumentedTest {
         /** Mirrors the candidate's TOOLBOX_CHIP_OPACITY_KEY (private there). */
         const val OPACITY_KEY = "toolbox_chip_opacity"
 
-        /** 280dpi turns the 720px-wide emulator into a 411dp-wide phone. */
-        const val PHONE_DPI = 280
+        /** 299dpi turns the 720px-wide emulator into a 385dp-wide phone (OnePlus 7T Pro). */
+        const val PHONE_DPI = 299
     }
 }

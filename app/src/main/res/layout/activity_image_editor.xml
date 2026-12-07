@@ -716,6 +716,20 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
+                <!-- Round 12: icon-only Close for the narrow tools column (SubEditBarStyle). -->
+                <ImageView
+                    android:id="@+id/subEditCloseIcon"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/editor_markup_close"
+                    android:focusable="true"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_close"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
                 <TextView
                     android:id="@+id/subEditCancelButton"
                     android:layout_width="wrap_content"
@@ -776,6 +790,28 @@
                     android:textColor="#001D35"
                     android:textSize="14sp"
                     android:textStyle="bold" />
+
+                <!-- Round 12: icon-only Done for the narrow tools column (SubEditBarStyle). -->
+                <FrameLayout
+                    android:id="@+id/subEditDoneIcon"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:contentDescription="@string/editor_done"
+                    android:focusable="true"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_google_photos_save_button"
+                        android:importantForAccessibility="no"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_check"
+                        app:tint="#001D35" />
+                </FrameLayout>
+
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
