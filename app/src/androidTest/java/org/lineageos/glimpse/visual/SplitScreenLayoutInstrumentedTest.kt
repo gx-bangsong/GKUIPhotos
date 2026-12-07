@@ -43,9 +43,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.lineageos.glimpse.GifEditorActivity
+import org.lineageos.glimpse.IdPhotoActivity
 import org.lineageos.glimpse.ImageEditorActivity
 import org.lineageos.glimpse.R
 import org.lineageos.glimpse.ViewActivity
+import org.lineageos.glimpse.ui.views.CropImageView
 
 /**
  * Opens the GIF editor, the image editor and the media viewer inside real
@@ -428,6 +430,64 @@ class SplitScreenLayoutInstrumentedTest {
             )
             finishAll()
         }
+    }
+
+    /**
+     * Round 14 ②: the ID photo editor in a 25%/50% split pane. It used to
+     * fall back to the single-column stack there, whose ~230dp control deck
+     * is taller than a 203dp quarter pane, so the photo canvas collapsed to
+     * nothing. Like the other editors it must show the photo on the left
+     * (with a usable crop frame) and the controls in a scrolling column on
+     * the right, with Save fully on screen.
+     */
+    @Test fun idPhotoEditorShowsThePhotoInEveryMultiWindowPane() {
+        val media = insertMediaStorePng()
+        val failures = mutableListOf<String>()
+        forEachPane { pane, suffix ->
+            val host = launchViewerInPane(media, pane)
+            val intent = Intent(context, IdPhotoActivity::class.java)
+                .putExtra(IdPhotoActivity.EXTRA_MEDIA_URI, media)
+            val editor = startInTask(host, intent, IdPhotoActivity::class.java)
+            requireMultiWindow(editor, "idphoto", pane)
+            var observed = ""
+            val ok = waitOnMain(15_000) {
+                val root = editor.findViewById<View>(R.id.idPhotoRootLayout)
+                val preview = editor.findViewById<View>(R.id.previewContainer)
+                val crop = editor.findViewById<CropImageView>(R.id.cropImageView)
+                val panel = editor.findViewById<View>(R.id.bottomControls)
+                val save = editor.findViewById<View>(R.id.bottomSaveButton)
+                val density = editor.resources.displayMetrics.density
+                val expected = (root.width * fractionFor(root.width, density)).roundToInt()
+                val saveRect = Rect()
+                val saveVisible = save.isShown && save.getGlobalVisibleRect(saveRect) &&
+                    saveRect.height() >= save.height - 1
+                val frame = crop.getCropRect()
+                val photo = crop.getImageBounds()
+                val photoShown = crop.getDisplayBitmap() != null && photo.width() > 0f &&
+                    photo.intersects(0f, 0f, crop.width.toFloat(), crop.height.toFloat())
+                val innerHeight = root.height - root.paddingTop - root.paddingBottom
+                observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
+                    "crop=${crop.width}x${crop.height} frame=${frame.toShortString()} " +
+                    "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} " +
+                    "expected=$expected save=${saveRect.toShortString()} saveVisible=$saveVisible " +
+                    "photoShown=$photoShown"
+                root.width > 0 &&
+                    abs(preview.width - expected) <= tolerance(root.width) &&
+                    panel.leftIn(root) >= preview.width - 3 &&
+                    panel.width >= toolsFloorPx(root.width, density) &&
+                    // The photo keeps the full column height ...
+                    preview.height >= innerHeight - 3 &&
+                    // ... and a crop frame at least 48dp tall inside the canvas.
+                    frame.height() >= 48 * density && frame.top >= 0f &&
+                    frame.bottom <= crop.height + 1f &&
+                    photoShown && saveVisible
+            }
+            status.append("idphoto ${pane.label}$suffix: $observed ok=$ok\n")
+            capture("split-idphoto-${pane.label}$suffix")
+            if (!ok) failures += "idphoto ${pane.label}$suffix: $observed"
+            finishAll()
+        }
+        assertTrue("ID photo editor wrong:\n${failures.joinToString("\n")}", failures.isEmpty())
     }
 
     @Test fun imageEditorIsTwoColumnInEveryMultiWindowPane() {
