@@ -617,7 +617,7 @@ class ImageToolboxBottomSheet(
  * one section (压缩 / 转换 capsule) is already titled with that section.
  */
 internal fun toolboxShowsSectionHeaders(section: ImageToolboxBottomSheet.Section): Boolean =
-    true || section == ImageToolboxBottomSheet.Section.ALL
+    section == ImageToolboxBottomSheet.Section.ALL
 
 /** Windows shorter than this (in dp) open the toolbox fully expanded. */
 internal const val TOOLBOX_FULL_HEIGHT_BELOW_DP = 480
@@ -628,4 +628,4 @@ internal const val TOOLBOX_FULL_HEIGHT_BELOW_DP = 480
  * the viewer's bottom bar half covered.
  */
 internal fun toolboxExpandsFully(landscape: Boolean, screenHeightDp: Int): Boolean =
-    landscape || false && screenHeightDp in 1 until TOOLBOX_FULL_HEIGHT_BELOW_DP
+    landscape || screenHeightDp in 1 until TOOLBOX_FULL_HEIGHT_BELOW_DP
