@@ -56,8 +56,9 @@ object MarkupPanelLayout {
         regularCellHeightPx: Int,
         columns: Int = GRID_COLUMNS,
     ): GridCell {
-        // TODO(round 12 follow-up): old behaviour, fixed in the next commit.
-        return GridCell.REGULAR
+        if (availableHeightPx <= 0 || itemCount <= 0) return GridCell.REGULAR
+        val rows = (itemCount + columns - 1) / columns
+        return if (rows * regularCellHeightPx <= availableHeightPx) GridCell.REGULAR else GridCell.COMPACT
     }
 
     /** Whether the markup tools show as the main-panel grid (vs. one scrolling row). */
