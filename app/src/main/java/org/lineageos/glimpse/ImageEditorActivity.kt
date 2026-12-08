@@ -79,6 +79,7 @@ import org.lineageos.glimpse.ui.EditorLayoutSwitcher
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.MarkupPanelLayout
 import org.lineageos.glimpse.ui.SubEditBarStyle
+import org.lineageos.glimpse.ui.ToolsStripSpacing
 import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.views.AngleRulerView
 import org.lineageos.glimpse.ui.views.AnnotationItem
@@ -608,6 +609,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         // Tools strip stacks vertically in the right column.
         stripTools.orientation =
             if (twoColumn) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        // Round 16 ②: 证件照 / 水印 sit in the same cells as the 调整 row.
+        ToolsStripSpacing.apply(stripTools, toolsItemWidth(), twoColumn)
 
         // The strip container flexes between the tab row and the fixed action
         // bar; single-column keeps its original wrap_content behavior.
@@ -1743,6 +1746,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         return maxOf(resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width),
             kotlin.math.ceil(textWidth).toInt() + 2 * horizontalPadding)
     }
+
+    /** 调整 row cell width, wide enough for the 【工具】 labels too (round 16 ②). */
+    private fun toolsItemWidth(): Int = editorToolItemWidth(
+        AdjustParam.values().map { it.labelRes } + listOf(R.string.id_photo_title, R.string.editor_watermark),
+        (12 * resources.displayMetrics.density).toInt(),
+    )
 
     private fun updateAdjustToolItems() {
         adjustToolItemsLayout.removeAllViews()

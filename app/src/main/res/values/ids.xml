@@ -6,6 +6,7 @@
 <resources>
     <item name="annotation_background_opacity" type="id" />
     <item name="markup_add_color" type="id" />
+    <item name="toolsStripOriginalParams" type="id" />
     <item name="markup_add_background_color" type="id" />
     <item name="markup_no_background_control" type="id" />
     <item name="markup_add_shape" type="id" />
