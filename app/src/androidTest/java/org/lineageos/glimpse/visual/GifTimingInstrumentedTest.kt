@@ -1001,7 +1001,11 @@ class GifTimingInstrumentedTest {
                 // Candidate: the toolbar was replaced by a docked Save button
                 // (gifSaveButton, resolved by name so the baseline job still
                 // compiles); baseline keeps the toolbar export menu item.
-                val saveId = context.resources.getIdentifier("gifSaveButton", "id", context.packageName)
+                // Round 15: the GIF editor moved onto the shared media editor
+                // shell (mediaEditorSave); older candidates used gifSaveButton.
+                val saveId = listOf("mediaEditorSave", "gifSaveButton")
+                    .map { context.resources.getIdentifier(it, "id", context.packageName) }
+                    .firstOrNull { it != 0 } ?: 0
                 val save = if (saveId != 0) editor.findViewById<View>(saveId) else null
                 if (save != null) {
                     check(save.isEnabled && save.performClick()) { "GIF Save button was not handled" }

@@ -699,4 +699,20 @@
     <string name="id_photo_matting_refused_uneven">The background is not a single even color. Only plain backgrounds can be swapped, so the original background was kept.</string>
     <string name="id_photo_matting_refused_separability">The person and the background are too close in color to swap safely, so the original background was kept.</string>
     <string name="id_photo_print_sheet_suffix">_print_sheet_6in</string>
+    <!-- Round 15: video editor and shared media editor shell -->
+    <string name="file_action_edit_with_other_app">Edit with another app</string>
+    <string name="video_editor_title">Edit video</string>
+    <string name="video_editor_tab_video">Video</string>
+    <string name="gif_editor_tab_animation">Animation</string>
+    <string name="media_editor_tab_crop">Crop</string>
+    <string name="media_editor_tab_filters">Filters</string>
+    <string name="media_editor_play">Play</string>
+    <string name="media_editor_pause">Pause</string>
+    <string name="video_editor_mute">Mute</string>
+    <string name="video_editor_unmute">Turn sound on</string>
+    <string name="video_editor_exporting">Saving video…</string>
+    <string name="video_editor_exported">Saved as a new video</string>
+    <string name="video_editor_export_failed">Could not save the video</string>
+    <string name="video_editor_load_failed">Could not open this video</string>
+    <string name="media_editor_trim_hint">Drag the handles to trim the start and end</string>
 </resources>
