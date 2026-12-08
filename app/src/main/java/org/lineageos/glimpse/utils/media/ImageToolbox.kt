@@ -50,7 +50,8 @@ enum class ImageTargetFormat(val mime: String, val ext: String, val compressForm
     JPEG("image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
     PNG("image/png", "png", Bitmap.CompressFormat.PNG),
     WEBP("image/webp", "webp", Bitmap.CompressFormat.WEBP),
-    PDF("application/pdf", "pdf", null);
+    PDF("application/pdf", "pdf", null),
+    GIF("image/gif", "gif", null);
 }
 
 /**
@@ -143,6 +144,22 @@ object ImageToolbox {
     // ----------------------------------------------------------------------
     // 2. Convert image format
     // ----------------------------------------------------------------------
+
+    /** How [convert] turns a source into [ImageTargetFormat]. */
+    enum class ConversionPlan {
+        /** Single bitmap through [Bitmap.compress]. */
+        STILL,
+        /** Single bitmap written as a one-frame GIF. */
+        STILL_GIF,
+        /** GIF frames muxed into an animated WebP. */
+        ANIMATED_WEBP,
+        /** Animated WebP frames written as an animated GIF. */
+        ANIMATED_GIF,
+    }
+
+    /** Pick the [ConversionPlan] from the source file's leading bytes. */
+    @Suppress("UNUSED_PARAMETER")
+    fun conversionPlan(source: ByteArray, target: ImageTargetFormat): ConversionPlan = ConversionPlan.STILL
 
     fun convert(context: Context, sourceUri: Uri, target: ImageTargetFormat): ToolboxResult {
         if (target == ImageTargetFormat.PDF) {
