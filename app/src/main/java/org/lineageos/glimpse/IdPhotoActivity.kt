@@ -56,6 +56,7 @@ import org.lineageos.glimpse.models.idphoto.IdPhotoCustomPresetManager
 import org.lineageos.glimpse.models.idphoto.IdPhotoPreset
 import org.lineageos.glimpse.models.idphoto.PresetGroup
 import org.lineageos.glimpse.ui.DeckScrollWrap
+import org.lineageos.glimpse.ui.IdPhotoSpecBadge
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.ToolSidePanelSplit
 import org.lineageos.glimpse.ui.views.CropImageView
@@ -83,6 +84,8 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
 
     private val cropImageView by lazy { findViewById<CropImageView>(R.id.cropImageView) }
     private val specBadgeText by lazy { findViewById<TextView>(R.id.specBadgeText) }
+    private val specBadgeCard by lazy { findViewById<View>(R.id.specBadgeCard) }
+    private val specCaptionText by lazy { findViewById<TextView>(R.id.specCaptionText) }
     private val loadingIndicator by lazy { findViewById<CircularProgressIndicator>(R.id.loadingIndicator) }
     private val bottomControls by lazy { findViewById<View>(R.id.bottomControls) }
     private val previewContainer by lazy { findViewById<View>(R.id.previewContainer) }
@@ -334,6 +337,7 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
             appliedSplitMode = mode
             appliedCanvasFraction = fraction
         }
+        placeSpecBadge()
         // A short or split pane scrolls the tools column, with 取消/保存
         // docked underneath so Save never scrolls out of view.
         (bottomControls as? LinearLayout)?.let { deck ->
@@ -358,6 +362,20 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
             updateSplitMode((root.width / density).roundToInt(), (root.height / density).roundToInt())
             applyControlInsets()
         }
+    }
+
+    /**
+     * Round 15 ①: the floating spec badge covered the top of the crop frame.
+     * Two-column moves the spec to a one-line caption in the tools column;
+     * single column keeps the badge and starts the crop view below it.
+     */
+    private fun placeSpecBadge() {
+        IdPhotoSpecBadge.place(
+            twoColumn = appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            badge = specBadgeCard,
+            crop = cropImageView,
+            caption = specCaptionText,
+        )
     }
 
     /** Panel insets: XML padding + status/nav insets; status only when columned. */
@@ -637,6 +655,10 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
             getString(preset.nameRes)
         }
         specBadgeText.text = "$nameStr · ${preset.targetWidthPx}×${preset.targetHeightPx} px · ${preset.dpi} DPI (${preset.widthMm}×${preset.heightMm}mm)"
+        specCaptionText.text = IdPhotoSpecBadge.compactText(nameStr, preset.widthMm, preset.heightMm)
+        // The badge text changes height on narrow screens: keep the crop
+        // view below it.
+        placeSpecBadge()
 
         val printCount = IdPhotoPrintSheetComposer.calculatePrintCount(preset)
         if (printCount >= 2) {
