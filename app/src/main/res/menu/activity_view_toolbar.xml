@@ -19,6 +19,14 @@
         android:icon="@drawable/ic_toolbox"
         android:title="@string/toolbox_title" />
 
+    <!-- Round 15 ④: the 编辑 button opens Glimpse's own editors (videos
+         included); other editing apps stay one step away here. -->
+    <item
+        android:id="@+id/editWithOtherApp"
+        style="@style/Theme.Glimpse.TopAppBarOption"
+        android:contentDescription="@string/file_action_edit_with_other_app"
+        android:icon="@drawable/ic_edit"
+        android:title="@string/file_action_edit_with_other_app" />
     <item
         android:id="@+id/info"
         style="@style/Theme.Glimpse.TopAppBarOption"

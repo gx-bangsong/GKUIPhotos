@@ -70,6 +70,7 @@ import org.lineageos.glimpse.models.RequestStatus
 import org.lineageos.glimpse.ui.LargeScreenLayout
 import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.dialogs.ImageToolboxBottomSheet
+import org.lineageos.glimpse.utils.media.EditRoute
 import org.lineageos.glimpse.ui.dialogs.MediaInfoBottomSheetDialog
 import org.lineageos.glimpse.ui.dialogs.SharePrivacyBottomSheet
 import org.lineageos.glimpse.ui.recyclerview.MediaViewerAdapter
@@ -325,6 +326,15 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                     true
                 }
 
+                R.id.editWithOtherApp -> {
+                    viewModel.displayedMedia.value?.let {
+                        dismissKeyguardAndRun {
+                            startActivity(Intent.createChooser(buildEditIntent(it), null))
+                        }
+                    }
+                    true
+                }
+
                 R.id.toolbox -> {
                     // Overflow-menu entry point for the toolbox; for videos this is
                     // the only entry, since the floating capsule is hidden for
@@ -379,20 +389,22 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         adjustButton.setOnClickListener {
             viewModel.displayedMedia.value?.let {
                 dismissKeyguardAndRun {
-                    // Modules 4/5/7: route editing through Glimpse's own offline
-                    // editors — the full GIF editor for animated GIFs, the image
-                    // editor (rotate/filter/crop/ID-photo) for still images, and
-                    // the legacy external chooser for videos.
-                    when {
-                        it.mediaType == MediaType.IMAGE && it.mimeType.equals(
-                            "image/gif", ignoreCase = true
-                        ) -> startActivity(GifEditorActivity.createIntent(this@ViewActivity, it.uri))
+                    // Modules 4/5/7 + round 15 ④: route editing through Glimpse's
+                    // own offline editors — GIF editor, image editor, and the
+                    // video editor; other apps are in the overflow menu.
+                    when (EditRoute.forMedia(it.mediaType, it.mimeType)) {
+                        EditRoute.GIF_EDITOR ->
+                            startActivity(GifEditorActivity.createIntent(this@ViewActivity, it.uri))
 
-                        it.mediaType == MediaType.IMAGE -> startActivity(
+                        EditRoute.IMAGE_EDITOR -> startActivity(
                             ImageEditorActivity.createIntent(this@ViewActivity, it.uri, it.mimeType)
                         )
 
-                        else -> startActivity(Intent.createChooser(buildEditIntent(it), null))
+                        EditRoute.VIDEO_EDITOR ->
+                            startActivity(VideoEditorActivity.createIntent(this@ViewActivity, it.uri))
+
+                        EditRoute.EXTERNAL ->
+                            startActivity(Intent.createChooser(buildEditIntent(it), null))
                     }
                 }
             }
@@ -878,6 +890,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                 viewModel.readOnly.collectLatest { readOnly ->
                     favoriteButton.isVisible = !readOnly
                     adjustButton.isVisible = !readOnly
+                    toolbar.menu.findItem(R.id.editWithOtherApp)?.isVisible = !readOnly
                     deleteButton.isVisible = !readOnly
                     applyPrivateMode()
                     updateToolboxVisibility()
@@ -1142,6 +1155,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         shareButton.isVisible = false
         favoriteButton.isVisible = false
         adjustButton.isVisible = false
+        toolbar.menu.findItem(R.id.editWithOtherApp)?.isVisible = false
         useAsButton.isVisible = false
         infoButton.isVisible = false
         toolbar.menu.findItem(R.id.toolbox)?.isVisible = false

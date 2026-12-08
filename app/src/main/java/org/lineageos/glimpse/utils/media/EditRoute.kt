@@ -17,9 +17,9 @@ enum class EditRoute {
     EXTERNAL;
 
     companion object {
-        @Suppress("UNUSED_PARAMETER")
         fun forMedia(mediaType: MediaType, mimeType: String?): EditRoute = when (mediaType) {
             MediaType.IMAGE -> if (mimeType.equals("image/gif", ignoreCase = true)) GIF_EDITOR else IMAGE_EDITOR
+            MediaType.VIDEO -> VIDEO_EDITOR
             else -> EXTERNAL
         }
     }
