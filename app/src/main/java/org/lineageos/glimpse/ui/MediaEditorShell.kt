@@ -24,8 +24,9 @@ import kotlin.math.roundToInt
 
 /**
  * Shared shell of the video and GIF editors (round 15 ④⑤, ADR 0003), on
- * `activity_media_editor.xml`: the canvas, a tab row with one page of tools
- * per tab, and the docked 取消 / 保存 bar.
+ * `activity_media_editor.xml`: the canvas, the playback bar, one page of
+ * tools per tab above the tab pills, and the docked 取消 / 保存副本 bar
+ * (round 16: the Google Photos video editor's order).
  *
  * Owns what the GIF editor used to do by itself: edge-to-edge insets, the
  * two-column split in every split-screen pane (canvas left, tools column
@@ -44,6 +45,9 @@ class MediaEditorShell(private val activity: AppCompatActivity) {
     val save: View = activity.findViewById(R.id.mediaEditorSave)
     val crop: CropImageView = activity.findViewById(R.id.mediaEditorCrop)
     val loading: CircularProgressIndicator = activity.findViewById(R.id.mediaEditorLoading)
+
+    /** Round 16: ▷ 0:00 ──●── 1:21 under the canvas, on every tab. */
+    val playbar = MediaEditorPlaybar(activity.findViewById(R.id.mediaEditorPlaybar))
 
     /** Button rows stacked vertically when they do not fit the tools column. */
     val fittedRows = mutableListOf<LinearLayout>()

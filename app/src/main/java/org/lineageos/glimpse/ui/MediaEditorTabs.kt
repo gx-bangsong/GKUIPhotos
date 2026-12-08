@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -17,8 +18,9 @@ import org.lineageos.glimpse.R
 import kotlin.math.roundToInt
 
 /**
- * Tab row of the video / GIF editor shell (round 15 ④⑤): 【视频】【裁剪】
- * or 【动图】【裁剪】【滤镜】, styled like the image editor's category pills.
+ * Tab row of the video / GIF editor shell (round 15 ④⑤), styled like the
+ * image editor's category pills. Round 16: at the bottom of the panel,
+ * 【视频】【裁剪】【调整】【滤镜】 or 【动图】【裁剪】【调整】【滤镜】.
  * One page of tools is shown per tab.
  */
 class MediaEditorTabs(
@@ -67,9 +69,15 @@ class MediaEditorTabs(
     fun select(index: Int) {
         if (index == selected || index !in pages.indices) return
         apply(index)
-        // Keep the chosen tab on screen when the row scrolls.
+        // Round 16: like Google Photos, a scrolling pill row brings the
+        // chosen tab to the middle (as far as the row allows).
         val tab = tabs[index]
-        tab.requestRectangleOnScreen(Rect(0, 0, tab.width, tab.height))
+        val scroll = row.parent as? HorizontalScrollView
+        if (scroll != null) {
+            scroll.smoothScrollTo(tab.left + tab.width / 2 - scroll.width / 2, 0)
+        } else {
+            tab.requestRectangleOnScreen(Rect(0, 0, tab.width, tab.height))
+        }
         onSelected(index)
     }
 

@@ -44,6 +44,10 @@ import kotlin.math.roundToInt
  * - 裁剪: the decoder renders into a GL texture; the crop is drawn into the
  *   encoder's input surface at the cropped size (same resolution, no scaling).
  *   Source rotation plus the 90° steps are written as MP4 orientation.
+ * - 拉直 (round 16): the crop is a turned quad of the coded frame
+ *   ([MediaEditGeometry.sampleQuad]); samples outside the frame are black.
+ * - 调整 / 滤镜 (round 16): one 4x5 colour matrix ([MediaColorGrade]) in
+ *   the fragment shader.
  *
  * Output is H.264 MP4. Runs on the calling (background) thread.
  */
@@ -61,6 +65,10 @@ object VideoExporter {
         val displayCrop: RectF?,
         /** Extra clockwise rotation chosen in the editor (0 / 90 / 180 / 270). */
         val userRotation: Int,
+        /** 拉直: clockwise degrees on top of the quarter turns. */
+        val straighten: Float = 0f,
+        /** 调整 + 滤镜 as a 4x5 colour matrix; null = colours untouched. */
+        val colorMatrix: FloatArray? = null,
     )
 
     fun export(
@@ -87,12 +95,12 @@ object VideoExporter {
             val codedH = inFormat.getInteger(MediaFormat.KEY_HEIGHT)
             val sourceRotation = intOrNull(inFormat, MediaFormat.KEY_ROTATION) ?: 0
             val totalRotation = (((sourceRotation + request.userRotation) % 360) + 360) % 360
-            val crop = request.displayCrop
-                ?.takeUnless { MediaEditGeometry.isFullFrame(it.left, it.top, it.right, it.bottom) }
-                ?.let { MediaEditGeometry.displayCropToCoded(it.left, it.top, it.right, it.bottom, totalRotation) }
-                ?: floatArrayOf(0f, 0f, 1f, 1f)
-            val outW = even(((crop[2] - crop[0]) * codedW).roundToInt())
-            val outH = even(((crop[3] - crop[1]) * codedH).roundToInt())
+            val quad = MediaEditGeometry.sampleQuad(
+                codedW, codedH, totalRotation, request.straighten,
+                request.displayCrop?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) },
+            )
+            val outW = quad.width
+            val outH = quad.height
             val fps = (intOrNull(inFormat, MediaFormat.KEY_FRAME_RATE) ?: 30).coerceIn(1, 120)
 
             val outFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, outW, outH).apply {
@@ -104,7 +112,7 @@ object VideoExporter {
             val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
             encoder = enc
             enc.configure(outFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            val gl = CropRenderer(enc.createInputSurface(), outW, outH, crop)
+            val gl = CropRenderer(enc.createInputSurface(), outW, outH, quad.corners, request.colorMatrix)
             renderer = gl
             enc.start()
 
@@ -276,17 +284,17 @@ object VideoExporter {
             ?: runCatching { format.getFloat(key).roundToInt() }.getOrNull()
     }
 
-    private fun even(value: Int): Int = (value - value % 2).coerceAtLeast(2)
-
     /**
      * EGL context on the encoder's input surface plus an external-OES
-     * texture the decoder renders into; draws the crop region full-frame.
+     * texture the decoder renders into; draws the crop quad full-frame,
+     * through the colour matrix.
      */
     private class CropRenderer(
         private val encoderSurface: Surface,
         private val width: Int,
         private val height: Int,
-        crop: FloatArray,
+        corners: FloatArray,
+        colorMatrix: FloatArray?,
     ) {
         private val display: EGLDisplay
         private val context: EGLContext
@@ -301,6 +309,8 @@ object VideoExporter {
         private val texMatrix = FloatArray(16)
         private val positions: FloatBuffer
         private val texCoords: FloatBuffer
+        private val colorMat: FloatArray
+        private val colorOffset: FloatArray
 
         init {
             display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
@@ -349,11 +359,20 @@ object VideoExporter {
             }, Handler(frameThread.looper))
             decoderSurface = Surface(surfaceTexture)
 
-            // Full-frame quad; texture coordinates pick the crop (GL origin
-            // bottom-left, crop given top-down).
-            val (x0, y0, x1, y1) = listOf(crop[0], crop[1], crop[2], crop[3])
+            // Full-frame quad; texture coordinates pick the (possibly turned)
+            // crop quad. GL origin is bottom-left, the corners are top-down
+            // in the order top-left, top-right, bottom-left, bottom-right.
             positions = floatBuffer(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
-            texCoords = floatBuffer(floatArrayOf(x0, 1f - y1, x1, 1f - y1, x0, 1f - y0, x1, 1f - y0))
+            texCoords = floatBuffer(floatArrayOf(
+                corners[4], 1f - corners[5], // bottom-left
+                corners[6], 1f - corners[7], // bottom-right
+                corners[0], 1f - corners[1], // top-left
+                corners[2], 1f - corners[3], // top-right
+            ))
+            val (mat, offset) = colorMatrix?.let { MediaColorGrade.toGl(it) }
+                ?: (floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f) to FloatArray(4))
+            colorMat = mat
+            colorOffset = offset
         }
 
         fun awaitNewImage() {
@@ -385,6 +404,8 @@ object VideoExporter {
             GLES20.glVertexAttribPointer(aTexCoord, 2, GLES20.GL_FLOAT, false, 8, texCoords)
             GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, texMatrix, 0)
             GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "sTexture"), 0)
+            GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uColor"), 1, false, colorMat, 0)
+            GLES20.glUniform4fv(GLES20.glGetUniformLocation(program, "uColorOffset"), 1, colorOffset, 0)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GLES20.glDisableVertexAttribArray(aPosition)
             GLES20.glDisableVertexAttribArray(aTexCoord)
@@ -444,8 +465,10 @@ object VideoExporter {
                 attribute vec4 aPosition;
                 attribute vec4 aTexCoord;
                 varying vec2 vTexCoord;
+                varying vec2 vFrameCoord;
                 void main() {
                     gl_Position = aPosition;
+                    vFrameCoord = aTexCoord.xy;
                     vTexCoord = (uTexMatrix * aTexCoord).xy;
                 }
             """
@@ -454,9 +477,19 @@ object VideoExporter {
                 #extension GL_OES_EGL_image_external : require
                 precision mediump float;
                 varying vec2 vTexCoord;
+                varying vec2 vFrameCoord;
                 uniform samplerExternalOES sTexture;
+                uniform mat4 uColor;
+                uniform vec4 uColorOffset;
                 void main() {
-                    gl_FragColor = texture2D(sTexture, vTexCoord);
+                    // 拉直 corners outside the coded frame stay black.
+                    if (vFrameCoord.x < 0.0 || vFrameCoord.x > 1.0 ||
+                        vFrameCoord.y < 0.0 || vFrameCoord.y > 1.0) {
+                        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+                    } else {
+                        vec4 c = texture2D(sTexture, vTexCoord);
+                        gl_FragColor = clamp(uColor * c + uColorOffset, 0.0, 1.0);
+                    }
                 }
             """
         }

@@ -9,6 +9,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RectF
 import android.net.Uri
@@ -26,32 +27,35 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.lineageos.glimpse.ui.MediaEditorAdjustTab
 import org.lineageos.glimpse.ui.MediaEditorCropTab
+import org.lineageos.glimpse.ui.MediaEditorFilterTab
 import org.lineageos.glimpse.ui.MediaEditorShell
 import org.lineageos.glimpse.ui.MediaEditorTabs
 import org.lineageos.glimpse.ui.views.TrimTimelineView
 import org.lineageos.glimpse.utils.media.GifCodec
-import org.lineageos.glimpse.utils.media.ImageFilter
+import org.lineageos.glimpse.utils.media.MediaColorGrade
 import org.lineageos.glimpse.utils.media.MediaEditGeometry
+import org.lineageos.glimpse.utils.media.MediaEditState
 import org.lineageos.glimpse.utils.media.MediaFrameTransform
 import org.lineageos.glimpse.utils.media.PendingMediaStoreWrite
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Module 7: a fully-offline GIF editor, on the shared video / GIF editor
- * shell since round 15 ⑤ ([MediaEditorShell], ADR 0003):
- *  - 【动图】 frame timeline with 剪辑 handles, play / pause, frame scrubber
- *    and speed;
- *  - 【裁剪】 ratio presets and rotate 90°;
- *  - 【滤镜】 colour filters.
+ * shell since round 15 ⑤ ([MediaEditorShell], ADR 0003). Round 16 gives it
+ * the video editor's Google Photos layout:
+ *  - the ▷ 0:00 ──●── playback bar under the canvas on every tab;
+ *  - 【动图】 frame timeline with 剪辑 handles, frame scrubber and speed;
+ *  - 【裁剪】 the image editor's crop row (拉直 ruler, 比例 / 旋转 / 自由, 重置);
+ *  - 【调整】 对比度 / 饱和度 / 色温 and 【滤镜】;
+ *  - tab pills at the bottom, above 取消 / 保存副本 (grey until there is an edit).
  * Saving always writes a new GIF; the original is never overwritten.
  */
 class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
@@ -59,26 +63,27 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private lateinit var shell: MediaEditorShell
     private lateinit var tabs: MediaEditorTabs
     private lateinit var cropTab: MediaEditorCropTab
+    private lateinit var adjustTab: MediaEditorAdjustTab
+    private lateinit var filterTab: MediaEditorFilterTab
 
     private val preview by lazy { ImageView(this).apply {
         contentDescription = getString(R.string.gif_editor_title)
         scaleType = ImageView.ScaleType.FIT_CENTER
     } }
     private val timeline by lazy { findViewById<TrimTimelineView>(R.id.gifTrimTimeline) }
-    private val playButton by lazy { findViewById<MaterialButton>(R.id.gifPlayButton) }
     private val frameSeekBar by lazy { findViewById<SeekBar>(R.id.frameSeekBar) }
     private val speedLabel by lazy { findViewById<TextView>(R.id.speedLabel) }
     private val speedSlowerButton by lazy { findViewById<View>(R.id.speedSlowerButton) }
     private val speedFasterButton by lazy { findViewById<View>(R.id.speedFasterButton) }
-    private val rotateButton by lazy { findViewById<View>(R.id.rotateButton) }
-    private val filterChips by lazy { findViewById<ChipGroup>(R.id.gifFilterChips) }
 
     private var sourceUri: Uri? = null
 
     private var frames: List<GifCodec.GifFrame> = emptyList()
+
+    /** Start time of every frame (ms), plus the total at the end, at 1x. */
+    private var frameStartsMs: LongArray = LongArray(1)
     private var speedMultiplier = 1.0f
-    private var rotation = 0
-    private var filter: ImageFilter = ImageFilter.NONE
+    private var exporting = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var previewIndex = 0
@@ -118,22 +123,44 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             listOf(
                 getString(R.string.gif_editor_tab_animation),
                 getString(R.string.media_editor_tab_crop),
+                getString(R.string.media_editor_tab_adjust),
                 getString(R.string.media_editor_tab_filters),
             ),
             pages,
         ) { onTabSelected(it) }
-        cropTab = MediaEditorCropTab(shell.crop, findViewById(R.id.mediaEditorRatioChips))
+        cropTab = MediaEditorCropTab(shell.crop, findViewById(R.id.gifPageCrop))
+        cropTab.onChanged = {
+            if (tabs.selected != TAB_CROP) showFrame(previewIndex)
+            updateSave()
+        }
+        adjustTab = MediaEditorAdjustTab(findViewById(R.id.gifPageAdjust)) { applyColour() }
+        filterTab = MediaEditorFilterTab(findViewById(R.id.gifPageFilter)) { applyColour() }
         shell.fittedRows += findViewById<LinearLayout>(R.id.gifSpeedRow)
 
         shell.cancel.setOnClickListener { finish() }
         shell.save.setOnClickListener { onExport() }
+        shell.save.isEnabled = false
 
         speedSlowerButton.setOnClickListener { changeSpeed(faster = false) }
         speedFasterButton.setOnClickListener { changeSpeed(faster = true) }
         speedLabel.text = speedLabel(speedMultiplier)
-        playButton.setOnClickListener { if (isPlaying) pausePreview() else startPreview() }
-        rotateButton.setOnClickListener { rotate() }
-        setupFilterChips()
+        shell.playbar.onTogglePlay = {
+            if (isPlaying) {
+                pausePreview()
+            } else {
+                if (tabs.selected == TAB_CROP) tabs.select(TAB_ANIMATION)
+                startPreview()
+            }
+        }
+        shell.playbar.onSeek = { offsetMs ->
+            pausePreview()
+            if (frames.isNotEmpty()) {
+                val range = keptRange
+                val target = frameStartsMs[range.first] + offsetMs
+                previewIndex = range.lastOrNull { frameStartsMs[it] <= target } ?: range.first
+                showFrame(previewIndex)
+            }
+        }
 
         var lastStart = 0f
         timeline.onRangeChanged = { start, _, fromUser ->
@@ -145,6 +172,8 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
                 lastStart = start
                 showFrame(previewIndex)
             }
+            updatePlaybarLength()
+            updateSave()
         }
         timeline.onSeek = { fraction ->
             pausePreview()
@@ -180,9 +209,15 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
                 return@launch
             }
             frames = decoded
+            frameStartsMs = LongArray(decoded.size + 1).also { starts ->
+                decoded.forEachIndexed { i, f -> starts[i + 1] = starts[i] + f.delayMs }
+            }
             frameSeekBar.max = frames.lastIndex
-            timeline.setThumbnails(thumbnails(decoded))
-            shell.save.isEnabled = true
+            val thumbs = thumbnails(decoded)
+            timeline.setThumbnails(thumbs)
+            thumbs.getOrNull(thumbs.size / 2)?.let { filterTab.setSample(it) }
+            updatePlaybarLength()
+            updateSave()
             startPreview()
         }
     }
@@ -207,8 +242,9 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         if (index == TAB_CROP) {
             pausePreview()
             frames.getOrNull(previewIndex.coerceIn(0, frames.lastIndex.coerceAtLeast(0)))?.let {
-                cropTab.show(MediaFrameTransform.rotateAndCrop(it.bitmap, rotation, null), rotation)
+                cropTab.setSourceFrame(it.bitmap)
             }
+            cropTab.show()
             preview.isVisible = false
         } else {
             cropTab.hide()
@@ -216,60 +252,66 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             showFrame(previewIndex)
             if (index == TAB_ANIMATION) startPreview()
         }
+        updateSave()
     }
 
-    private fun rotate() {
-        rotation = (rotation + 90) % 360
-        cropTab.onRotated()
-        if (tabs.selected == TAB_CROP) {
-            frames.getOrNull(previewIndex)?.let {
-                cropTab.show(MediaFrameTransform.rotateAndCrop(it.bitmap, rotation, null), rotation)
-            }
-        } else {
-            showFrame(previewIndex)
-        }
+    private fun colourMatrix(): FloatArray? = MediaColorGrade.matrix(filterTab.filter, adjustTab.params)
+
+    /** Live 调整 / 滤镜 preview: a colour filter on the image view, no per-frame copies. */
+    private fun applyColour() {
+        val matrix = colourMatrix()
+        preview.colorFilter = matrix?.let { ColorMatrixColorFilter(ColorMatrix(it)) }
+        cropTab.colorMatrix = matrix
+        updateSave()
     }
 
-    private fun setupFilterChips() {
-        val labels = mapOf(
-            ImageFilter.NONE to R.string.editor_filter_none,
-            ImageFilter.GRAYSCALE to R.string.editor_filter_grayscale,
-            ImageFilter.SEPIA to R.string.editor_filter_sepia,
-            ImageFilter.INVERT to R.string.editor_filter_invert,
-            ImageFilter.WARM to R.string.editor_filter_warm,
-            ImageFilter.COOL to R.string.editor_filter_cool,
+    private fun editState(): MediaEditState {
+        val crop = cropTab.currentCrop()
+        return MediaEditState(
+            trimStart = timeline.startFraction,
+            trimEnd = timeline.endFraction,
+            rotation = cropTab.rotation,
+            straighten = cropTab.straighten,
+            crop = crop?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) },
+            speed = speedMultiplier,
+            filter = filterTab.filter,
+            adjust = adjustTab.params,
         )
-        labels.forEach { (f, label) ->
-            filterChips.addView(Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(label)
-                isCheckable = true
-                isChecked = f == ImageFilter.NONE
-                setOnClickListener {
-                    filter = f
-                    applyPreviewFilter()
-                }
-            })
-        }
     }
 
-    /** Live 滤镜 preview: a colour filter on the image view, no per-frame copies. */
-    private fun applyPreviewFilter() {
-        preview.colorFilter = if (filter == ImageFilter.NONE) null else ColorMatrixColorFilter(filter.colorMatrix())
+    /** 保存副本 only once there is something to save (Google Photos). */
+    private fun updateSave() {
+        if (!::shell.isInitialized) return
+        shell.save.isEnabled = frames.isNotEmpty() && !exporting && editState().isEdited
     }
 
-    /** Show frame [index] with the current 裁剪 (rotation + crop) applied. */
+    /** The playback bar counts the kept frames at the chosen speed. */
+    private fun updatePlaybarLength() {
+        if (frames.isEmpty()) return
+        val range = keptRange
+        shell.playbar.setLength(scaled(frameStartsMs[range.last + 1] - frameStartsMs[range.first]))
+    }
+
+    private fun scaled(ms: Long): Long = (ms / speedMultiplier.coerceAtLeast(0.01f)).roundToLong()
+
+    /** Show frame [index] with the current 裁剪 (旋转 + 拉直 + crop) applied. */
     private fun showFrame(index: Int) {
         val frame = frames.getOrNull(index) ?: return
         val crop: RectF? = cropTab.currentCrop()
-        preview.setImageBitmap(MediaFrameTransform.rotateAndCrop(frame.bitmap, rotation, crop))
+        preview.setImageBitmap(
+            MediaFrameTransform.rotateAndCrop(frame.bitmap, cropTab.rotation, cropTab.straighten, crop),
+        )
         frameSeekBar.progress = index
         if (frames.size > 1) timeline.playheadFraction = index / frames.lastIndex.toFloat()
+        val first = keptRange.first
+        shell.playbar.setPosition(scaled((frameStartsMs[index] - frameStartsMs[first]).coerceAtLeast(0L)))
     }
 
     private fun changeSpeed(faster: Boolean) {
         speedMultiplier = MediaEditGeometry.stepSpeed(speedMultiplier, faster)
         speedLabel.text = speedLabel(speedMultiplier)
+        updatePlaybarLength()
+        updateSave()
     }
 
     private fun speedLabel(s: Float): String {
@@ -280,18 +322,14 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private fun startPreview() {
         if (isPlaying || frames.isEmpty() || tabs.selected == TAB_CROP) return
         isPlaying = true
-        playButton.setIconResource(R.drawable.ic_pause)
-        playButton.contentDescription = getString(R.string.media_editor_pause)
+        shell.playbar.setPlaying(true)
         handler.post(frameRunnable)
     }
 
     private fun pausePreview() {
         isPlaying = false
         handler.removeCallbacks(frameRunnable)
-        if (::tabs.isInitialized) {
-            playButton.setIconResource(R.drawable.ic_play_arrow)
-            playButton.contentDescription = getString(R.string.media_editor_play)
-        }
+        if (::shell.isInitialized) shell.playbar.setPlaying(false)
     }
 
     override fun onPause() {
@@ -306,32 +344,35 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
 
     private fun onExport() {
         pausePreview()
-        if (frames.isEmpty()) return
+        if (frames.isEmpty() || exporting || !editState().isEdited) return
         val range = keptRange
         val crop = cropTab.currentCrop()
-        val rotationNow = rotation
-        val filterNow = filter
+        val rotationNow = cropTab.rotation
+        val straightenNow = cropTab.straighten
+        val matrix = colourMatrix()
         val speed = speedMultiplier
 
         // Trim, re-time and transform the frames off the main thread, then
         // encode and write a new copy to the MediaStore.
+        exporting = true
         shell.loading.show()
-        shell.save.isEnabled = false
+        updateSave()
         lifecycleScope.launch {
             val data = withContext(Dispatchers.Default) {
                 val processed = frames.slice(range).map { f ->
-                    val cropped = MediaFrameTransform.rotateAndCrop(f.bitmap, rotationNow, crop)
+                    val cropped = MediaFrameTransform.rotateAndCrop(f.bitmap, rotationNow, straightenNow, crop)
                     GifCodec.GifFrame(
-                        MediaFrameTransform.filter(cropped, filterNow),
+                        MediaFrameTransform.grade(cropped, matrix),
                         MediaEditGeometry.speedDelayMs(f.delayMs, speed),
                     )
                 }
                 val out = ByteArrayOutputStream()
                 runCatching { GifCodec.encode(processed, out) }.getOrNull()?.let { out.toByteArray() }
             }
-            shell.loading.hide()
-            shell.save.isEnabled = true
             if (data == null) {
+                exporting = false
+                shell.loading.hide()
+                updateSave()
                 Toast.makeText(this@GifEditorActivity, R.string.gif_editor_export_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
@@ -347,6 +388,9 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
                     false
                 }
             }
+            exporting = false
+            shell.loading.hide()
+            updateSave()
             Toast.makeText(
                 this@GifEditorActivity,
                 if (ok) R.string.gif_editor_exported else R.string.gif_editor_export_failed,

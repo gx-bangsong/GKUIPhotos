@@ -652,6 +652,9 @@
     <string name="gif_editor_tab_animation">動圖</string>
     <string name="media_editor_tab_crop">裁剪</string>
     <string name="media_editor_tab_filters">濾鏡</string>
+    <string name="media_editor_save_copy">儲存副本</string>
+    <string name="media_editor_tab_adjust">調整</string>
+    <string name="media_editor_straighten">拉直</string>
     <string name="media_editor_play">播放</string>
     <string name="media_editor_pause">暫停</string>
     <string name="video_editor_mute">靜音</string>

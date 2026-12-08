@@ -19,8 +19,10 @@ class MediaEditGeometryTest {
     @Test
     fun cropRatioPresetsMatchTheEditorRow() {
         assertEquals(
+            // Round 16: the same presets as the image editor's ratio sheet.
             listOf(CropRatio.FREE, CropRatio.ORIGINAL, CropRatio.SQUARE, CropRatio.FOUR_THREE,
-                CropRatio.SIXTEEN_NINE, CropRatio.NINE_SIXTEEN),
+                CropRatio.THREE_FOUR, CropRatio.SIXTEEN_NINE, CropRatio.NINE_SIXTEEN,
+                CropRatio.THREE_TWO, CropRatio.TWO_THREE, CropRatio.FIVE_SEVEN),
             CropRatio.entries.toList(),
         )
         assertEquals(R.string.ratio_free, CropRatio.FREE.labelRes)

@@ -3,12 +3,13 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Round 15 ④: video editor pages in the shared media editor shell:
-     【视频】 (thumbnail timeline with 剪辑 handles, play, mute) and 【裁剪】. -->
+<!-- Video editor pages in the shared media editor shell (round 15 ④).
+     Round 16: 【视频】【裁剪】【调整】【滤镜】 like Google Photos; play / pause
+     moved to the playback bar above the pages. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- 【视频】 -->
+    <!-- 【视频】: 静音 and the thumbnail timeline with 剪辑 handles. -->
     <LinearLayout
         android:id="@+id/videoPageVideo"
         android:layout_width="match_parent"
@@ -22,23 +23,6 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/videoPlayButton"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/media_editor_play"
-                app:icon="@drawable/ic_play_arrow"
-                app:iconTint="@android:color/white" />
-
-            <org.lineageos.glimpse.ui.views.TrimTimelineView
-                android:id="@+id/videoTrimTimeline"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_marginHorizontal="4dp"
-                android:layout_weight="1"
-                android:contentDescription="@string/gif_editor_trim" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/videoMuteButton"
                 style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="48dp"
@@ -46,6 +30,14 @@
                 android:contentDescription="@string/video_editor_mute"
                 app:icon="@drawable/ic_volume_up"
                 app:iconTint="@android:color/white" />
+
+            <org.lineageos.glimpse.ui.views.TrimTimelineView
+                android:id="@+id/videoTrimTimeline"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/gif_editor_trim" />
         </LinearLayout>
 
         <TextView
@@ -71,4 +63,14 @@
     <include
         android:id="@+id/videoPageCrop"
         layout="@layout/layout_media_editor_crop_page" />
+
+    <!-- 【调整】 -->
+    <include
+        android:id="@+id/videoPageAdjust"
+        layout="@layout/layout_media_editor_adjust_page" />
+
+    <!-- 【滤镜】 -->
+    <include
+        android:id="@+id/videoPageFilter"
+        layout="@layout/layout_media_editor_filter_page" />
 </merge>

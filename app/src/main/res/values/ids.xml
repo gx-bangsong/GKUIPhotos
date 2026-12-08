@@ -14,4 +14,23 @@
     <item name="markup_add_font" type="id" />
     <item name="markup_add_brush" type="id" />
     <item name="markup_add_pattern" type="id" />
+    <!-- Round 16 test commit: declared ahead of the layouts. -->
+    <item name="mediaEditorPlaybar" type="id" />
+    <item name="mediaEditorPlay" type="id" />
+    <item name="mediaEditorPosition" type="id" />
+    <item name="mediaEditorSeek" type="id" />
+    <item name="mediaEditorDuration" type="id" />
+    <item name="mediaEditorTabsDivider" type="id" />
+    <item name="mediaEditorAngleText" type="id" />
+    <item name="mediaEditorAngleRuler" type="id" />
+    <item name="mediaEditorCropToolsScroll" type="id" />
+    <item name="mediaEditorCropToolsRow" type="id" />
+    <item name="mediaEditorRatioItem" type="id" />
+    <item name="mediaEditorRatioLabel" type="id" />
+    <item name="mediaEditorFreeItem" type="id" />
+    <item name="mediaEditorCropReset" type="id" />
+    <item name="mediaEditorAdjustRow" type="id" />
+    <item name="mediaEditorAdjustSlider" type="id" />
+    <item name="mediaEditorAdjustValue" type="id" />
+    <item name="mediaEditorFilterRow" type="id" />
 </resources>

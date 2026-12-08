@@ -8,101 +8,209 @@ package org.lineageos.glimpse.ui
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import org.lineageos.glimpse.R
+import org.lineageos.glimpse.ui.views.AngleRulerView
 import org.lineageos.glimpse.ui.views.CropImageView
-import org.lineageos.glimpse.utils.media.MediaEditGeometry.CropRatio
+import org.lineageos.glimpse.utils.media.MediaEditGeometry
+import org.lineageos.glimpse.utils.media.MediaFrameTransform
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * 【裁剪】 page shared by the video and GIF editors (round 15 ④⑤): ratio
- * chips (自由 / 原始 / 1:1 / 4:3 / 16:9 / 9:16) driving the shell's
- * [CropImageView], which shows the current (rotated) frame.
+ * 【裁剪】 page shared by the video and GIF editors (round 15 ④⑤), driving the
+ * shell's [CropImageView] with the current frame.
+ *
+ * Round 16: the image editor's crop row, as in Google Photos — the 0° angle
+ * ruler (拉直, ±45°), then 比例 (the image editor's ratio sheet) / 旋转 90° /
+ * 自由 and 重置. A straightened frame sits in the box around it; the crop
+ * starts as the largest one with no empty corner
+ * ([MediaEditGeometry.inscribedHeight]). [currentCrop] is normalized to
+ * that box, which is what the preview and the exporters expect.
  */
 class MediaEditorCropTab(
     private val crop: CropImageView,
-    chips: ChipGroup,
+    page: View,
 ) {
-    var ratio: CropRatio = CropRatio.FREE
+    private val context = page.context
+    private val angleText: TextView = page.findViewById(R.id.mediaEditorAngleText)
+    private val ruler: AngleRulerView = page.findViewById(R.id.mediaEditorAngleRuler)
+    private val ratioLabel: TextView = page.findViewById(R.id.mediaEditorRatioLabel)
+    private val freeCircle: View = page.findViewById(R.id.mediaEditorFreeCircle)
+
+    /** Quarter turns chosen with 旋转 (0 / 90 / 180 / 270, clockwise). */
+    var rotation = 0
         private set
 
-    /** Rotation of the frame currently in [crop]; -1 = none loaded yet. */
-    private var loadedRotation = -1
+    /** 拉直, clockwise degrees in 0.1° steps. */
+    var straighten = 0f
+        private set
 
-    /** Last crop chosen on this page, normalized to the rotated frame. */
+    private var pick = RatioPickerSheet.Pick(context.getString(R.string.ratio_free), 0f, isOriginal = false)
+
+    /** 调整 + 滤镜, so the crop frame looks like the result. */
+    var colorMatrix: FloatArray? = null
+        set(value) {
+            field = value
+            if (crop.isVisible) render(keepFraming = true)
+        }
+
+    /** The upright frame (before 旋转 / 拉直) shown while the page is open. */
+    private var source: Bitmap? = null
+    private var baseWidth = 1f
+    private var baseHeight = 1f
+    private var rendered = false
+
+    /** Last crop chosen on this page, normalized to the turned box. */
     var normalizedCrop: RectF? = null
         private set
 
+    /** Any change of 旋转 / 拉直 / ratio / crop frame. */
+    var onChanged: () -> Unit = {}
+
     init {
-        chips.isSingleSelection = true
-        chips.isSelectionRequired = true
         crop.showFaceGuide = false
-        CropRatio.entries.forEach { r ->
-            val chip = Chip(chips.context).apply {
-                id = View.generateViewId()
-                text = context.getString(r.labelRes)
-                isCheckable = true
-                isChecked = r == CropRatio.FREE
-                setOnClickListener { select(r) }
+        CenteredStripRow.apply(
+            page.findViewById<HorizontalScrollView>(R.id.mediaEditorCropToolsScroll),
+            page.findViewById<LinearLayout>(R.id.mediaEditorCropToolsRow),
+            centred = true,
+        )
+        ruler.onAngleChanged = { angle ->
+            val stepped = (angle * 10f).roundToInt() / 10f
+            if (stepped != straighten) {
+                straighten = stepped
+                geometryChanged()
             }
-            chips.addView(chip)
         }
+        page.findViewById<View>(R.id.rotateButton).setOnClickListener {
+            rotation = (rotation + 90) % 360
+            geometryChanged()
+        }
+        page.findViewById<View>(R.id.mediaEditorRatioItem).setOnClickListener {
+            RatioPickerSheet.show(context, pick, baseWidth / baseHeight) { setPick(it) }
+        }
+        page.findViewById<View>(R.id.mediaEditorFreeItem).setOnClickListener {
+            setPick(RatioPickerSheet.Pick(context.getString(R.string.ratio_free), 0f, isOriginal = false))
+        }
+        page.findViewById<View>(R.id.mediaEditorCropReset).setOnClickListener { reset() }
+        crop.onFramingModified = { onChanged() }
         // Resizing the canvas (split screen, rotation) re-fits the frame.
         crop.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) fitFrameToCrop()
         }
+        updateLabels()
     }
 
-    /**
-     * Start every ratio from the largest centred crop of the frame: scale the
-     * frame so it just covers the crop box (CropImageView otherwise covers the
-     * whole canvas, which crops into the frame even for 自由).
-     */
-    private fun fitFrameToCrop() {
-        val bmp = crop.getDisplayBitmap() ?: return
-        if (crop.width <= 0 || crop.height <= 0) return
-        crop.computeCropRect()
-        val box = crop.getCropRect()
-        if (box.isEmpty) return
-        val scale = maxOf(box.width() / bmp.width, box.height() / bmp.height)
-        crop.setTransformState(scale, box.centerX() - crop.width / 2f, box.centerY() - crop.height / 2f)
+    /** The upright frame to crop (a still at the playhead, or a GIF frame). */
+    fun setSourceFrame(frame: Bitmap) {
+        source = frame
+        rendered = false
+        if (crop.isVisible) render(keepFraming = false)
     }
 
-    /** Show the crop view with [frame] (already rotated by [rotation]). */
-    fun show(frame: Bitmap, rotation: Int) {
-        if (loadedRotation != rotation || crop.getDisplayBitmap() == null) {
-            loadedRotation = rotation
-            crop.setBitmap(frame)
-            val (w, h) = frame.width to frame.height
-            if (ratio != CropRatio.FREE) crop.applyPresetRatio(ratio.ratio(w, h), 0f)
-            crop.doOnNextLayout { fitFrameToCrop() }
-        }
+    /** Show the crop view with the source frame turned by 旋转 + 拉直. */
+    fun show() {
         crop.isVisible = true
+        if (!rendered) render(keepFraming = false)
     }
 
     /** Hide the crop view and remember its crop. */
     fun hide() {
-        if (crop.isVisible) normalizedCrop = crop.getNormalizedCropRect()
+        if (crop.isVisible && rendered) normalizedCrop = crop.getNormalizedCropRect()
         crop.isVisible = false
     }
 
     /** The crop now: live while the page is open, else the remembered one. */
-    fun currentCrop(): RectF? = if (crop.isVisible) crop.getNormalizedCropRect() else normalizedCrop
+    fun currentCrop(): RectF? =
+        if (crop.isVisible && rendered) crop.getNormalizedCropRect() else normalizedCrop
 
-    /** A new rotation invalidates the crop. */
-    fun onRotated() {
-        normalizedCrop = null
-        loadedRotation = -1
+    private fun geometryChanged() {
+        normalizedCrop = if (abs(straighten) < 0.05f) null else inscribedCrop()
+        rendered = false
+        updateLabels()
+        if (crop.isVisible) render(keepFraming = false)
+        onChanged()
     }
 
-    private fun select(r: CropRatio) {
-        val bmp = crop.getDisplayBitmap()
-        val w = bmp?.width ?: 1
-        val h = bmp?.height ?: 1
-        val old = ratio.ratio(w, h)
-        ratio = r
-        crop.applyPresetRatio(r.ratio(w, h), old)
+    /** Largest crop of the frame's own shape with no empty 拉直 corner, normalized to the box. */
+    private fun inscribedCrop(): RectF {
+        val src = source
+        val (w, h) = when {
+            src == null -> 16f to 9f
+            rotation % 180 == 0 -> src.width.toFloat() to src.height.toFloat()
+            else -> src.height.toFloat() to src.width.toFloat()
+        }
+        val aspect = if (pick.ratio > 0.01f) pick.ratio else w / h
+        val (bw, bh) = MediaEditGeometry.straightenedSize(w, h, straighten)
+        val ch = MediaEditGeometry.inscribedHeight(w, h, aspect, straighten)
+        val cw = ch * aspect
+        return RectF((bw - cw) / 2f / bw, (bh - ch) / 2f / bh, (bw + cw) / 2f / bw, (bh + ch) / 2f / bh)
+    }
+
+    private fun reset() {
+        rotation = 0
+        straighten = 0f
+        ruler.currentAngle = 0f
+        pick = RatioPickerSheet.Pick(context.getString(R.string.ratio_free), 0f, isOriginal = false)
+        geometryChanged()
+    }
+
+    private fun setPick(next: RatioPickerSheet.Pick) {
+        pick = next
+        updateLabels()
+        crop.aspectRatio = next.ratio
+        if (abs(straighten) >= 0.05f) normalizedCrop = inscribedCrop()
         fitFrameToCrop()
+        onChanged()
+    }
+
+    private fun updateLabels() {
+        val deg = if (straighten == straighten.roundToInt().toFloat()) {
+            "${straighten.roundToInt()}"
+        } else {
+            "%.1f".format(java.util.Locale.ROOT, straighten)
+        }
+        angleText.text = "$deg°"
+        ratioLabel.text = pick.label
+        freeCircle.setBackgroundResource(
+            if (pick.ratio <= 0.01f) R.drawable.bg_circle_tool_active else R.drawable.bg_circle_tool,
+        )
+    }
+
+    private fun render(keepFraming: Boolean) {
+        val src = source ?: return
+        val turned = MediaFrameTransform.rotate(src, rotation, straighten)
+        val shown = MediaFrameTransform.grade(turned, colorMatrix)
+        if (keepFraming && rendered && crop.replaceBitmapPreservingFraming(shown)) return
+        baseWidth = (if (rotation % 180 == 0) src.width else src.height).toFloat()
+        baseHeight = (if (rotation % 180 == 0) src.height else src.width).toFloat()
+        // The free frame keeps the video's own shape, also around a 拉直 box.
+        crop.freeCropAspect = baseWidth / baseHeight
+        crop.setBitmap(shown)
+        crop.aspectRatio = pick.ratio
+        rendered = true
+        crop.doOnNextLayout { fitFrameToCrop() }
+    }
+
+    /**
+     * Start every crop from the largest centred one: scale the frame so the
+     * crop box just fits inside the (straightened) frame. CropImageView
+     * otherwise covers the whole canvas, which crops into the frame even
+     * for 自由.
+     */
+    private fun fitFrameToCrop() {
+        if (!rendered) return
+        crop.getDisplayBitmap() ?: return
+        if (crop.width <= 0 || crop.height <= 0) return
+        crop.computeCropRect()
+        val box = crop.getCropRect()
+        if (box.isEmpty) return
+        val fit = MediaEditGeometry.inscribedHeight(baseWidth, baseHeight, box.width() / box.height(), straighten)
+        val scale = box.height() / fit
+        crop.setTransformState(scale, box.centerX() - crop.width / 2f, box.centerY() - crop.height / 2f)
     }
 }

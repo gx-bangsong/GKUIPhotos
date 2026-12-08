@@ -53,6 +53,13 @@ class CropImageView @JvmOverloads constructor(
             onPreviewGeometryChanged?.invoke()
         }
 
+    /**
+     * Round 16: shape of the free (unlocked, [aspectRatio] = 0) crop frame;
+     * 0 = the bitmap's shape. The video / GIF 裁剪 tab keeps the frame's own
+     * shape while the bitmap is the larger box around a 拉直 frame.
+     */
+    var freeCropAspect: Float = 0f
+
     /** When true the face-alignment oval is drawn inside the crop rectangle. Default is false. */
     var showFaceGuide: Boolean = false
 
@@ -612,6 +619,8 @@ class CropImageView @JvmOverloads constructor(
         val bmp = bitmap
         val ratio = if (aspectRatio > 0.01f) {
             aspectRatio
+        } else if (freeCropAspect > 0.01f) {
+            freeCropAspect
         } else if (bmp != null && bmp.height > 0) {
             bmp.width.toFloat() / bmp.height.toFloat()
         } else {
