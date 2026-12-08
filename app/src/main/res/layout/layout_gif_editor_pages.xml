@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Round 15 ⑤: the GIF editor's pages in the shared media editor shell:
+     【动图】 (frame timeline with 剪辑, play, speed), 【裁剪】, 【滤镜】. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- 【动图】 -->
+    <LinearLayout
+        android:id="@+id/gifPageAnimation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/gifPlayButton"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/media_editor_pause"
+                app:icon="@drawable/ic_pause"
+                app:iconTint="@android:color/white" />
+
+            <org.lineageos.glimpse.ui.views.TrimTimelineView
+                android:id="@+id/gifTrimTimeline"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/gif_editor_trim" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_horizontal"
+            android:text="@string/media_editor_trim_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="#C4C7C5" />
+
+        <!-- Frame scrubber (逐帧预览) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/gif_editor_frames"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="@android:color/white" />
+
+        <SeekBar
+            android:id="@+id/frameSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/gif_editor_speed"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="@android:color/white" />
+
+        <LinearLayout
+            android:id="@+id/gifSpeedRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/speedSlowerButton"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/gif_editor_slower"
+                android:textColor="@android:color/white"
+                app:icon="@drawable/ic_speed"
+                app:iconTint="@android:color/white"
+                app:strokeColor="@android:color/white" />
+
+            <TextView
+                android:id="@+id/speedLabel"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="1x"
+                android:textColor="@android:color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/speedFasterButton"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/gif_editor_faster"
+                android:textColor="@android:color/white"
+                app:icon="@drawable/ic_speed"
+                app:iconTint="@android:color/white"
+                app:strokeColor="@android:color/white" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 【裁剪】 -->
+    <include
+        android:id="@+id/gifPageCrop"
+        layout="@layout/layout_media_editor_crop_page" />
+
+    <!-- 【滤镜】 -->
+    <LinearLayout
+        android:id="@+id/gifPageFilter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/gifFilterChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true" />
+    </LinearLayout>
+</merge>
