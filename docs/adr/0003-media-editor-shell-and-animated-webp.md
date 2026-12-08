@@ -11,6 +11,19 @@ cropped size (same resolution), frames outside the 剪辑 range are dropped, aud
 range are copied unless muted, and the source rotation plus the 90° steps are written as MP4
 orientation metadata.
 
+Round 16 brings both editors closer to the Google Photos video editor. The shell now stacks, top
+to bottom: canvas, a playback bar (▷, position, seek, length — on every tab, times relative to
+the 剪辑 range), the selected tab's tools, a thin divider, the tab pills, and 取消 / 保存副本.
+There is no grey sheet behind the tools. 保存副本 stays disabled until `MediaEditState.isEdited`.
+Tabs are 【视频】/【动图】, 【裁剪】, 【调整】 and 【滤镜】. 【裁剪】 reuses the image editor's crop row:
+the 0° angle ruler (拉直, ±45°), then 比例 (the image editor's ratio sheet), 旋转 90°, 自由 and
+重置; the crop starts as the largest one with no empty corner. 【调整】 is 对比度 / 饱和度 / 色温
+(no 锐化: it is not a colour matrix) and 【滤镜】 the image editor's filters; both fold into one
+4x5 colour matrix (`MediaColorGrade`), previewed as a layer paint on the player's TextureView (an
+image-view colour filter for GIFs) and applied in the exporter's fragment shader. 拉直 makes the
+exporter sample a turned quad of the coded frame (`MediaEditGeometry.sampleQuad`); quarter turns
+stay MP4 orientation metadata.
+
 The image toolbox's format conversion keeps animation: GIF → WebP writes an animated WebP and an
 animated WebP → GIF writes an animated GIF. Android can only encode still WebP
 (`Bitmap.compress`), so each frame is compressed as a still lossy WebP (quality 80) and the
@@ -38,3 +51,5 @@ dispose flags.
 - Animated WebP output is always lossy; transparency survives through the `ALPH` chunk.
 - Frame count is capped (512, as for GIF decoding) to bound memory.
 - Saving a copy means no MediaStore write permission prompt for files owned by other apps.
+- A 拉直 export re-samples the frame (bilinear), so it is slightly softer than a pure crop.
+- The video 【裁剪】 page shows a still at the playhead; playing returns to 【视频】.

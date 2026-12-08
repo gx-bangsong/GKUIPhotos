@@ -11,6 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -21,7 +24,7 @@ import android.provider.MediaStore
 import android.text.format.DateUtils
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.View
+import android.view.TextureView
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -38,12 +41,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.lineageos.glimpse.ui.MediaEditorAdjustTab
 import org.lineageos.glimpse.ui.MediaEditorCropTab
+import org.lineageos.glimpse.ui.MediaEditorFilterTab
 import org.lineageos.glimpse.ui.MediaEditorShell
 import org.lineageos.glimpse.ui.MediaEditorTabs
 import org.lineageos.glimpse.ui.views.TrimTimelineView
+import org.lineageos.glimpse.utils.media.MediaColorGrade
 import org.lineageos.glimpse.utils.media.MediaEditGeometry
-import org.lineageos.glimpse.utils.media.MediaFrameTransform
+import org.lineageos.glimpse.utils.media.MediaEditState
 import org.lineageos.glimpse.utils.media.PendingMediaStoreWrite
 import org.lineageos.glimpse.utils.media.VideoExporter
 import java.io.File
@@ -52,26 +58,31 @@ import kotlin.math.roundToLong
 
 /**
  * Round 15 ④: video editor in the style of Google Photos, on the shared
- * video / GIF editor shell ([MediaEditorShell], ADR 0003):
- *  - 【视频】 thumbnail timeline with 剪辑 handles, play / pause and 静音;
- *  - 【裁剪】 ratio presets (自由 / 原始 / 1:1 / 4:3 / 16:9 / 9:16) and rotate 90°.
- * 保存 always writes a new MP4 copy ([VideoExporter]); the original is kept.
+ * video / GIF editor shell ([MediaEditorShell], ADR 0003). Round 16 follows
+ * the Google Photos layout more closely:
+ *  - a ▷ 0:00 ──●── playback bar under the canvas on every tab;
+ *  - 【视频】 thumbnail timeline with 剪辑 handles and 静音;
+ *  - 【裁剪】 the image editor's crop row: 0° ruler (拉直), 比例 / 旋转 / 自由, 重置;
+ *  - 【调整】 对比度 / 饱和度 / 色温 and 【滤镜】, previewed live on the player;
+ *  - the tab pills at the bottom, above 取消 / 保存副本, which stays grey
+ *    until there is an edit.
+ * 保存副本 always writes a new MP4 copy ([VideoExporter]); the original is kept.
  */
 class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
 
     private lateinit var shell: MediaEditorShell
     private lateinit var tabs: MediaEditorTabs
     private lateinit var cropTab: MediaEditorCropTab
+    private lateinit var adjustTab: MediaEditorAdjustTab
+    private lateinit var filterTab: MediaEditorFilterTab
     private var player: ExoPlayer? = null
 
     private lateinit var previewArea: FrameLayout
     private val cropContainer by lazy { findViewById<FrameLayout>(R.id.videoCropContainer) }
     private val playerView by lazy { findViewById<PlayerView>(R.id.videoPlayerView) }
     private val timeline by lazy { findViewById<TrimTimelineView>(R.id.videoTrimTimeline) }
-    private val playButton by lazy { findViewById<MaterialButton>(R.id.videoPlayButton) }
     private val muteButton by lazy { findViewById<MaterialButton>(R.id.videoMuteButton) }
     private val trimLabel by lazy { findViewById<TextView>(R.id.videoTrimLabel) }
-    private val rotateButton by lazy { findViewById<View>(R.id.rotateButton) }
 
     private lateinit var sourceUri: Uri
     private var durationMs = 0L
@@ -79,13 +90,13 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     /** Upright (source-rotation applied) video size. */
     private var videoWidth = 0
     private var videoHeight = 0
-    private var rotation = 0
     private var muted = false
     private var exporting = false
+    private var loaded = false
 
     private val handler = Handler(Looper.getMainLooper())
 
-    /** Keeps playback inside the 剪辑 range and moves the playhead. */
+    /** Keeps playback inside the 剪辑 range and moves the playheads. */
     private val ticker = object : Runnable {
         override fun run() {
             val p = player ?: return
@@ -94,6 +105,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
                 val position = p.currentPosition
                 if (p.isPlaying && position >= endMs) p.seekTo(startMs)
                 timeline.playheadFraction = position / durationMs.toFloat()
+                shell.playbar.setPosition((position - startMs).coerceIn(0L, endMs - startMs))
             }
             handler.postDelayed(this, 40)
         }
@@ -114,13 +126,25 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         val pages = shell.inflatePages(R.layout.layout_video_editor_pages)
         tabs = MediaEditorTabs(
             shell.tabRow,
-            listOf(getString(R.string.video_editor_tab_video), getString(R.string.media_editor_tab_crop)),
+            listOf(
+                getString(R.string.video_editor_tab_video),
+                getString(R.string.media_editor_tab_crop),
+                getString(R.string.media_editor_tab_adjust),
+                getString(R.string.media_editor_tab_filters),
+            ),
             pages,
         ) { onTabSelected(it) }
-        cropTab = MediaEditorCropTab(shell.crop, findViewById(R.id.mediaEditorRatioChips))
+        cropTab = MediaEditorCropTab(shell.crop, findViewById(R.id.videoPageCrop))
+        cropTab.onChanged = {
+            if (tabs.selected != TAB_CROP) layoutPreview()
+            updateSave()
+        }
+        adjustTab = MediaEditorAdjustTab(findViewById(R.id.videoPageAdjust)) { applyColour() }
+        filterTab = MediaEditorFilterTab(findViewById(R.id.videoPageFilter)) { applyColour() }
 
         shell.cancel.setOnClickListener { finish() }
         shell.save.setOnClickListener { onExport() }
+        shell.save.isEnabled = false
         shell.onLayoutModeChanged = { previewArea.post { layoutPreview() } }
         previewArea.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
@@ -132,14 +156,17 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         player = exo
         playerView.player = exo
         exo.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) = updatePlayButton(isPlaying)
+            override fun onIsPlayingChanged(isPlaying: Boolean) = shell.playbar.setPlaying(isPlaying)
         })
         exo.setMediaItem(MediaItem.fromUri(uri))
         exo.prepare()
 
-        playButton.setOnClickListener { togglePlay() }
+        shell.playbar.onTogglePlay = { togglePlay() }
+        shell.playbar.onSeek = { offsetMs ->
+            val (startMs, endMs) = trimRangeMs()
+            player?.seekTo((startMs + offsetMs).coerceIn(startMs, endMs))
+        }
         muteButton.setOnClickListener { setMuted(!muted) }
-        rotateButton.setOnClickListener { rotate() }
         timeline.onRangeChanged = { start, end, fromUser ->
             updateTrimLabel()
             if (fromUser && durationMs > 0) {
@@ -151,6 +178,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
                 lastStart = start
                 lastEnd = end
             }
+            updateSave()
         }
         timeline.onSeek = { fraction ->
             player?.seekTo((fraction * durationMs).roundToLong())
@@ -158,18 +186,20 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
 
         shell.loading.show()
         lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) { runCatching { loadMetadata(uri) }.getOrNull() }
+            val loadedThumbs = withContext(Dispatchers.IO) { runCatching { loadMetadata(uri) }.getOrNull() }
             shell.loading.hide()
-            if (loaded == null || durationMs <= 0) {
+            if (loadedThumbs == null || durationMs <= 0) {
                 Toast.makeText(this@VideoEditorActivity, R.string.video_editor_load_failed, Toast.LENGTH_LONG).show()
                 finish()
                 return@launch
             }
             timeline.minGapFraction = (500f / durationMs).coerceAtMost(1f)
-            timeline.setThumbnails(loaded)
+            timeline.setThumbnails(loadedThumbs)
+            loadedThumbs.getOrNull(loadedThumbs.size / 2)?.let { filterTab.setSample(it) }
             updateTrimLabel()
             layoutPreview()
-            shell.save.isEnabled = true
+            loaded = true
+            updateSave()
             exo.playWhenReady = true
         }
         handler.post(ticker)
@@ -218,11 +248,21 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         }
     }
 
+    /** The upright frame at [positionMs], at most [CROP_FRAME_MAX] px on its long side. */
     private fun frameAt(positionMs: Long): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(this, sourceUri)
-            retriever.getFrameAtTime(positionMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val long = maxOf(videoWidth, videoHeight).coerceAtLeast(1)
+            if (long > CROP_FRAME_MAX) {
+                val scale = CROP_FRAME_MAX / long.toFloat()
+                retriever.getScaledFrameAtTime(
+                    positionMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    (videoWidth * scale).roundToInt().coerceAtLeast(1), (videoHeight * scale).roundToInt().coerceAtLeast(1),
+                )
+            } else {
+                retriever.getFrameAtTime(positionMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not read a frame", e)
             null
@@ -242,6 +282,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             DateUtils.formatElapsedTime(startMs / 1000),
             DateUtils.formatElapsedTime(endMs / 1000),
         )
+        shell.playbar.setLength(endMs - startMs)
     }
 
     private fun togglePlay() {
@@ -251,14 +292,9 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         } else {
             val (startMs, endMs) = trimRangeMs()
             if (p.currentPosition !in startMs until endMs) p.seekTo(startMs)
+            if (tabs.selected == TAB_CROP) tabs.select(TAB_VIDEO)
             p.play()
         }
-    }
-
-    private fun updatePlayButton(isPlaying: Boolean) {
-        playButton.setIconResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow)
-        playButton.contentDescription =
-            getString(if (isPlaying) R.string.media_editor_pause else R.string.media_editor_play)
     }
 
     private fun setMuted(mute: Boolean) {
@@ -268,6 +304,40 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         muteButton.setIconResource(if (mute) R.drawable.ic_volume_off else R.drawable.ic_volume_up)
         muteButton.contentDescription =
             getString(if (mute) R.string.video_editor_unmute else R.string.video_editor_mute)
+        updateSave()
+    }
+
+    private fun colourMatrix(): FloatArray? = MediaColorGrade.matrix(filterTab.filter, adjustTab.params)
+
+    /** Live 调整 / 滤镜 preview: a colour filter on the player's texture layer. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun applyColour() {
+        val matrix = colourMatrix()
+        (playerView.videoSurfaceView as? TextureView)?.setLayerPaint(
+            matrix?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(it)) } },
+        )
+        cropTab.colorMatrix = matrix
+        updateSave()
+    }
+
+    private fun editState(): MediaEditState {
+        val crop = cropTab.currentCrop()
+        return MediaEditState(
+            trimStart = timeline.startFraction,
+            trimEnd = timeline.endFraction,
+            muted = muted,
+            rotation = cropTab.rotation,
+            straighten = cropTab.straighten,
+            crop = crop?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) },
+            filter = filterTab.filter,
+            adjust = adjustTab.params,
+        )
+    }
+
+    /** 保存副本 only once there is something to save (Google Photos). */
+    private fun updateSave() {
+        if (!::shell.isInitialized) return
+        shell.save.isEnabled = loaded && !exporting && editState().isEdited
     }
 
     private fun onTabSelected(index: Int) {
@@ -279,26 +349,20 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             previewArea.isVisible = true
             layoutPreview()
         }
+        updateSave()
     }
 
-    /** 裁剪: the frame at the playhead, turned by the current rotation. */
+    /** 裁剪: the frame at the playhead in the crop view. */
     private fun showCropFrame() {
         val positionMs = player?.currentPosition ?: 0L
-        val rotationNow = rotation
         lifecycleScope.launch {
-            val frame = withContext(Dispatchers.IO) {
-                frameAt(positionMs)?.let { MediaFrameTransform.rotateAndCrop(it, rotationNow, null) }
-            } ?: return@launch
-            if (tabs.selected != TAB_CROP || rotationNow != rotation) return@launch
+            val frame = withContext(Dispatchers.IO) { frameAt(positionMs) } ?: return@launch
+            if (tabs.selected != TAB_CROP) return@launch
             previewArea.isVisible = false
-            cropTab.show(frame, rotationNow)
+            cropTab.setSourceFrame(frame)
+            cropTab.show()
+            updateSave()
         }
-    }
-
-    private fun rotate() {
-        rotation = (rotation + 90) % 360
-        cropTab.onRotated()
-        if (tabs.selected == TAB_CROP) showCropFrame() else layoutPreview()
     }
 
     /** Size, shift and turn the player so the canvas shows the 裁剪 result. */
@@ -308,9 +372,10 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         if (areaW <= 0 || areaH <= 0 || videoWidth <= 0 || videoHeight <= 0) return
         val crop = cropTab.currentCrop()
         val p = MediaEditGeometry.previewPlacement(
-            videoWidth, videoHeight, rotation,
+            videoWidth, videoHeight, cropTab.rotation,
             crop?.left ?: 0f, crop?.top ?: 0f, crop?.right ?: 1f, crop?.bottom ?: 1f,
             areaW, areaH,
+            straighten = cropTab.straighten,
         )
         cropContainer.layoutParams = FrameLayout.LayoutParams(
             p.containerWidth.roundToInt(), p.containerHeight.roundToInt(),
@@ -324,11 +389,11 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             leftMargin = p.viewLeft.roundToInt()
             topMargin = p.viewTop.roundToInt()
         }
-        playerView.rotation = p.rotation.toFloat()
+        playerView.rotation = p.angle
     }
 
     private fun onExport() {
-        if (exporting || durationMs <= 0) return
+        if (exporting || durationMs <= 0 || !editState().isEdited) return
         exporting = true
         player?.pause()
         val (startMs, endMs) = trimRangeMs()
@@ -338,9 +403,11 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             endUs = endMs * 1000L,
             mute = muted,
             displayCrop = cropTab.currentCrop(),
-            userRotation = rotation,
+            userRotation = cropTab.rotation,
+            straighten = cropTab.straighten,
+            colorMatrix = colourMatrix(),
         )
-        shell.save.isEnabled = false
+        updateSave()
         shell.loading.show()
         Toast.makeText(this, R.string.video_editor_exporting, Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
@@ -361,7 +428,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             }
             exporting = false
             shell.loading.hide()
-            shell.save.isEnabled = true
+            updateSave()
             Toast.makeText(
                 this@VideoEditorActivity,
                 if (ok) R.string.video_editor_exported else R.string.video_editor_export_failed,
@@ -390,8 +457,12 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     companion object {
         private const val TAG = "VideoEditorActivity"
         const val EXTRA_MEDIA_URI = "media_uri"
+        private const val TAB_VIDEO = 0
         private const val TAB_CROP = 1
         private const val THUMBNAILS = 10
+
+        /** Long side of the still shown in the 裁剪 tab. */
+        private const val CROP_FRAME_MAX = 1280
 
         fun createIntent(context: Context, uri: Uri) =
             Intent(context, VideoEditorActivity::class.java).apply { data = uri }

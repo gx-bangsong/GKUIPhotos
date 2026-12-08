@@ -20,31 +20,30 @@ enum class ImageFilter(val key: String) {
     WARM("warm"),
     COOL("cool");
 
-    /** Round 16: the 4x5 matrix as plain floats (stub). */
-    fun matrixArray(): FloatArray = ColorMatrixMath.createIdentityMatrix()
-
-    fun colorMatrix(): ColorMatrix = when (this) {
-        NONE -> ColorMatrix()
-        GRAYSCALE -> ColorMatrix().apply { setSaturation(0f) }
-        SEPIA -> ColorMatrix(
-            floatArrayOf(
-                0.393f, 0.769f, 0.189f, 0f, 0f,
-                0.349f, 0.686f, 0.168f, 0f, 0f,
-                0.272f, 0.534f, 0.131f, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f,
-            )
+    /**
+     * The 4x5 colour matrix as plain floats (Android [ColorMatrix] layout);
+     * round 16 shares it with the video exporter's shader.
+     */
+    fun matrixArray(): FloatArray = when (this) {
+        NONE -> ColorMatrixMath.createIdentityMatrix()
+        GRAYSCALE -> ColorMatrixMath.createSaturationMatrix(-100)
+        SEPIA -> floatArrayOf(
+            0.393f, 0.769f, 0.189f, 0f, 0f,
+            0.349f, 0.686f, 0.168f, 0f, 0f,
+            0.272f, 0.534f, 0.131f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
         )
-        INVERT -> ColorMatrix(
-            floatArrayOf(
-                -1f, 0f, 0f, 0f, 255f,
-                0f, -1f, 0f, 0f, 255f,
-                0f, 0f, -1f, 0f, 255f,
-                0f, 0f, 0f, 1f, 0f,
-            )
+        INVERT -> floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
         )
-        WARM -> ColorMatrix(ColorMatrixMath.createTemperatureMatrix(80))
-        COOL -> ColorMatrix(ColorMatrixMath.createTemperatureMatrix(-80))
+        WARM -> ColorMatrixMath.createTemperatureMatrix(80)
+        COOL -> ColorMatrixMath.createTemperatureMatrix(-80)
     }
+
+    fun colorMatrix(): ColorMatrix = ColorMatrix(matrixArray())
 }
 
 /**

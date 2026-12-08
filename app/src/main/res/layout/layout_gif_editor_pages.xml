@@ -3,8 +3,9 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Round 15 ⑤: the GIF editor's pages in the shared media editor shell:
-     【动图】 (frame timeline with 剪辑, play, speed), 【裁剪】, 【滤镜】. -->
+<!-- Round 15 ⑤: the GIF editor's pages in the shared media editor shell.
+     Round 16: 【动图】 (frame timeline with 剪辑, speed), 【裁剪】, 【调整】,
+     【滤镜】 like the video editor; play / pause is on the playback bar. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -21,20 +22,10 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/gifPlayButton"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/media_editor_pause"
-                app:icon="@drawable/ic_pause"
-                app:iconTint="@android:color/white" />
-
             <org.lineageos.glimpse.ui.views.TrimTimelineView
                 android:id="@+id/gifTrimTimeline"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
-                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/gif_editor_trim" />
         </LinearLayout>
@@ -116,18 +107,13 @@
         android:id="@+id/gifPageCrop"
         layout="@layout/layout_media_editor_crop_page" />
 
-    <!-- 【滤镜】 -->
-    <LinearLayout
-        android:id="@+id/gifPageFilter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+    <!-- 【调整】 -->
+    <include
+        android:id="@+id/gifPageAdjust"
+        layout="@layout/layout_media_editor_adjust_page" />
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/gifFilterChips"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleSelection="true" />
-    </LinearLayout>
+    <!-- 【滤镜】 -->
+    <include
+        android:id="@+id/gifPageFilter"
+        layout="@layout/layout_media_editor_filter_page" />
 </merge>

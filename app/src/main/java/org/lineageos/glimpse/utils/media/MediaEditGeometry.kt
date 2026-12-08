@@ -7,9 +7,12 @@ package org.lineageos.glimpse.utils.media
 
 import androidx.annotation.StringRes
 import org.lineageos.glimpse.R
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.math.sin
 
 /**
  * Shared maths of the video and GIF editors (round 15 ④⑤): 剪辑 (trim time)
@@ -127,9 +130,11 @@ object MediaEditGeometry {
         straighten: Float = 0f,
     ): PreviewPlacement {
         val r = ((rotation % 360) + 360) % 360
-        val quarter = r % 180 != 0
-        val rw = (if (quarter) videoHeight else videoWidth).coerceAtLeast(1).toFloat()
-        val rh = (if (quarter) videoWidth else videoHeight).coerceAtLeast(1).toFloat()
+        val angle = r + straighten
+        val uw = videoWidth.coerceAtLeast(1).toFloat()
+        val uh = videoHeight.coerceAtLeast(1).toFloat()
+        // Box around the upright video turned by the quarter turns and 拉直.
+        val (rw, rh) = straightenedSize(uw, uh, angle)
         val cropW = rw * (cropRight - cropLeft).coerceAtLeast(0.001f)
         val cropH = rh * (cropBottom - cropTop).coerceAtLeast(0.001f)
         val scale = minOf(viewportWidth / cropW, viewportHeight / cropH)
@@ -139,8 +144,9 @@ object MediaEditGeometry {
         val fullH = rh * scale
         val centreX = -cropLeft * fullW + fullW / 2f
         val centreY = -cropTop * fullH + fullH / 2f
-        val vw = if (quarter) fullH else fullW
-        val vh = if (quarter) fullW else fullH
+        // The player keeps the upright size and turns around its centre.
+        val vw = uw * scale
+        val vh = uh * scale
         return PreviewPlacement(
             containerLeft = (viewportWidth - cw) / 2f,
             containerTop = (viewportHeight - ch) / 2f,
@@ -151,20 +157,30 @@ object MediaEditGeometry {
             viewWidth = vw,
             viewHeight = vh,
             rotation = r,
+            angle = angle,
         )
     }
 
     /** Size of the box around a [width] x [height] frame turned by [degrees] (拉直). */
-    fun straightenedSize(width: Float, height: Float, degrees: Float): Pair<Float, Float> =
-        width to height // Stub: round 16 test commit.
+    fun straightenedSize(width: Float, height: Float, degrees: Float): Pair<Float, Float> {
+        val rad = Math.toRadians(degrees.toDouble())
+        val c = abs(cos(rad)).toFloat()
+        val s = abs(sin(rad)).toFloat()
+        return (width * c + height * s) to (width * s + height * c)
+    }
 
     /**
      * Height of the largest centred rectangle of [aspect] (width / height)
      * inside a [width] x [height] frame turned by [degrees]: 拉直 crops in so
      * no empty corner shows.
      */
-    fun inscribedHeight(width: Float, height: Float, aspect: Float, degrees: Float): Float =
-        height // Stub: round 16 test commit.
+    fun inscribedHeight(width: Float, height: Float, aspect: Float, degrees: Float): Float {
+        val rad = Math.toRadians(degrees.toDouble())
+        val c = abs(cos(rad)).toFloat()
+        val s = abs(sin(rad)).toFloat()
+        val a = aspect.coerceAtLeast(0.001f)
+        return minOf(width / (a * c + s), height / (a * s + c))
+    }
 
     /**
      * Where the exporter samples the coded frame: the output's corners
@@ -174,13 +190,46 @@ object MediaEditGeometry {
      */
     class SampleQuad(val corners: FloatArray, val width: Int, val height: Int)
 
+    /**
+     * The output stays in coded orientation (quarter turns are MP4
+     * orientation metadata), so the crop chosen in the displayed box is
+     * turned back by [totalRotation]; 拉直 commutes with the quarter turns and
+     * is undone per corner.
+     */
     fun sampleQuad(
         codedWidth: Int,
         codedHeight: Int,
         totalRotation: Int,
         straighten: Float,
         displayCrop: FloatArray?,
-    ): SampleQuad = SampleQuad(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f), codedWidth, codedHeight) // Stub.
+    ): SampleQuad {
+        val w = codedWidth.coerceAtLeast(1).toFloat()
+        val h = codedHeight.coerceAtLeast(1).toFloat()
+        val (bw, bh) = straightenedSize(w, h, straighten)
+        val c = displayCrop
+            ?.takeUnless { isFullFrame(it[0], it[1], it[2], it[3]) }
+            ?.let { displayCropToCoded(it[0], it[1], it[2], it[3], totalRotation) }
+            ?: floatArrayOf(0f, 0f, 1f, 1f)
+        val rad = Math.toRadians(straighten.toDouble())
+        val cs = cos(rad).toFloat()
+        val sn = sin(rad).toFloat()
+        val corners = FloatArray(8)
+        listOf(c[0] to c[1], c[2] to c[1], c[0] to c[3], c[2] to c[3]).forEachIndexed { i, (u, v) ->
+            // Box point relative to the centre, then undo the clockwise turn (y down).
+            val px = (u - 0.5f) * bw
+            val py = (v - 0.5f) * bh
+            corners[2 * i] = (px * cs + py * sn) / w + 0.5f
+            corners[2 * i + 1] = (-px * sn + py * cs) / h + 0.5f
+        }
+        return SampleQuad(
+            corners,
+            even(((c[2] - c[0]) * bw).roundToInt()),
+            even(((c[3] - c[1]) * bh).roundToInt()),
+        )
+    }
+
+    /** Encoders want even sizes. */
+    private fun even(value: Int): Int = (value - value % 2).coerceAtLeast(2)
 
     /** True when the normalized crop keeps the whole frame. */
     fun isFullFrame(left: Float, top: Float, right: Float, bottom: Float): Boolean =
