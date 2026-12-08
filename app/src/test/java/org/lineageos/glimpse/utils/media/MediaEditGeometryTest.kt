@@ -59,22 +59,50 @@ class MediaEditGeometryTest {
     }
 
     @Test
-    fun ndcCropFlipsTheYAxis() {
-        assertArrayEquals(floatArrayOf(-1f, 1f, -1f, 1f), MediaEditGeometry.ndcCrop(0f, 0f, 1f, 1f), 0.0001f)
-        // Left half, top quarter .. bottom: y=0.25 is NDC 0.5 (top), y=1 is -1.
-        assertArrayEquals(floatArrayOf(-1f, 0f, -1f, 0.5f), MediaEditGeometry.ndcCrop(0f, 0.25f, 0.5f, 1f), 0.0001f)
+    fun displayCropMapsBackToTheCodedFrame() {
+        // Display = coded turned clockwise. The left third of the display ...
+        val l = 0f; val t = 0f; val r = 1f / 3f; val b = 1f
+        assertArrayEquals(floatArrayOf(0f, 0f, 1f / 3f, 1f), MediaEditGeometry.displayCropToCoded(l, t, r, b, 0), 0.0001f)
+        // ... is the bottom third of a frame turned 90°,
+        assertArrayEquals(floatArrayOf(0f, 2f / 3f, 1f, 1f), MediaEditGeometry.displayCropToCoded(l, t, r, b, 90), 0.0001f)
+        // the right third of a frame turned 180°,
+        assertArrayEquals(floatArrayOf(2f / 3f, 0f, 1f, 1f), MediaEditGeometry.displayCropToCoded(l, t, r, b, 180), 0.0001f)
+        // and the top third of a frame turned 270°.
+        assertArrayEquals(floatArrayOf(0f, 0f, 1f, 1f / 3f), MediaEditGeometry.displayCropToCoded(l, t, r, b, 270), 0.0001f)
+        assertArrayEquals(floatArrayOf(0f, 0f, 1f, 1f / 3f), MediaEditGeometry.displayCropToCoded(l, t, r, b, -90), 0.0001f)
         assertTrue(MediaEditGeometry.isFullFrame(0f, 0f, 1f, 1f))
         assertTrue(MediaEditGeometry.isFullFrame(0.0005f, 0f, 0.9995f, 1f))
         assertFalse(MediaEditGeometry.isFullFrame(0.1f, 0f, 1f, 1f))
     }
 
     @Test
-    fun media3RotationIsCounterClockwise() {
-        assertEquals(0f, MediaEditGeometry.media3Rotation(0), 0f)
-        assertEquals(270f, MediaEditGeometry.media3Rotation(90), 0f)
-        assertEquals(180f, MediaEditGeometry.media3Rotation(180), 0f)
-        assertEquals(90f, MediaEditGeometry.media3Rotation(270), 0f)
-        assertEquals(0f, MediaEditGeometry.media3Rotation(360), 0f)
+    fun previewPlacementShowsTheCropResult() {
+        // 1600x900 video, no rotation, no crop, in a 800x900 viewport: fit width.
+        val full = MediaEditGeometry.previewPlacement(1600, 900, 0, 0f, 0f, 1f, 1f, 800, 900)
+        assertEquals(0f, full.containerLeft, 0.01f)
+        assertEquals(800f, full.containerWidth, 0.01f)
+        assertEquals(450f, full.containerHeight, 0.01f)
+        assertEquals(225f, full.containerTop, 0.01f)
+        assertEquals(0f, full.viewLeft, 0.01f)
+        assertEquals(800f, full.viewWidth, 0.01f)
+
+        // Square crop of the middle: the container is square and the player
+        // view is shifted left so the crop lines up with it.
+        val square = MediaEditGeometry.previewPlacement(1600, 900, 0, 0.21875f, 0f, 0.78125f, 1f, 800, 900)
+        assertEquals(800f, square.containerWidth, 0.5f)
+        assertEquals(800f, square.containerHeight, 0.5f)
+        assertEquals(-0.21875f * square.viewWidth, square.viewLeft, 0.5f)
+
+        // Turned 90°: portrait container, the unrotated view swaps its sides.
+        val turned = MediaEditGeometry.previewPlacement(1600, 900, 90, 0f, 0f, 1f, 1f, 900, 1600)
+        assertEquals(90, turned.rotation)
+        assertEquals(900f, turned.containerWidth, 0.5f)
+        assertEquals(1600f, turned.containerHeight, 0.5f)
+        assertEquals(1600f, turned.viewWidth, 0.5f)
+        assertEquals(900f, turned.viewHeight, 0.5f)
+        // Centred on the container once rotated about its own centre.
+        assertEquals(450f, turned.viewLeft + turned.viewWidth / 2f, 0.5f)
+        assertEquals(800f, turned.viewTop + turned.viewHeight / 2f, 0.5f)
     }
 
     @Test

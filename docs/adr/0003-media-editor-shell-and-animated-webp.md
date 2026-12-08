@@ -5,8 +5,11 @@ frame: canvas on top (left in the two-column split layout), a row of tabs, and t
 selected tab below (right). The video editor has 【视频】 (thumbnail timeline with 剪辑 handles,
 play, mute) and 【裁剪】 (ratio presets and rotate 90°). The GIF editor has 【动图】 (frame timeline
 with 剪辑, play, speed), 【裁剪】 and 【滤镜】. Both always save a new copy; the original is never
-overwritten. Video export uses `androidx.media3:media3-transformer` (MP4, same resolution;
-`ClippingConfiguration` for 剪辑, `setRemoveAudio` for mute, crop and rotation as video effects).
+overwritten. Video export (`utils/media/VideoExporter.kt`) uses platform codecs only: the decoder
+renders into a GL texture, the crop is drawn into the H.264 encoder's input surface at the
+cropped size (same resolution), frames outside the 剪辑 range are dropped, audio samples in the
+range are copied unless muted, and the source rotation plus the 90° steps are written as MP4
+orientation metadata.
 
 The image toolbox's format conversion keeps animation: GIF → WebP writes an animated WebP and an
 animated WebP → GIF writes an animated GIF. Android can only encode still WebP
@@ -25,8 +28,10 @@ dispose flags.
 - **Separate editors with their own layouts.** Rejected: the GIF editor already drifted from the
   image editor's split layout once; one shell keeps the two-column rule (tools column ≥ 200dp) in
   one place.
-- **FFmpeg for video export.** Rejected: large native dependency and licensing; media3 is already
-  in the app for playback.
+- **media3-transformer for video export.** Rejected for now: media3 is vendored as AARs in
+  `app/libs` for the AOSP build (`generateBp`), so transformer and effect would add more vendored
+  binaries; trim, mute, crop and rotate need only a decoder → GL → encoder path.
+- **FFmpeg for video export.** Rejected: large native dependency and licensing.
 
 ## Consequences
 

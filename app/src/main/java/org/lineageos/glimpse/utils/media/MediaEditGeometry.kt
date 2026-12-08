@@ -66,11 +66,79 @@ object MediaEditGeometry {
     }
 
     /**
-     * media3 `Crop(left, right, bottom, top)` in normalized device coordinates
-     * for a normalized crop rectangle (0..1, y down).
+     * The crop chosen on screen, normalized to the displayed frame (the coded
+     * frame turned clockwise by [totalRotation]), mapped back to the coded
+     * frame: left, top, right, bottom. The exporter crops the coded frame and
+     * keeps the rotation as MP4 orientation metadata.
      */
-    fun ndcCrop(left: Float, top: Float, right: Float, bottom: Float): FloatArray =
-        floatArrayOf(2f * left - 1f, 2f * right - 1f, 1f - 2f * bottom, 1f - 2f * top)
+    fun displayCropToCoded(left: Float, top: Float, right: Float, bottom: Float, totalRotation: Int): FloatArray =
+        when (((totalRotation % 360) + 360) % 360) {
+            90 -> floatArrayOf(top, 1f - right, bottom, 1f - left)
+            180 -> floatArrayOf(1f - right, 1f - bottom, 1f - left, 1f - top)
+            270 -> floatArrayOf(1f - bottom, left, 1f - top, right)
+            else -> floatArrayOf(left, top, right, bottom)
+        }
+
+    /**
+     * Where the video preview goes so it shows the 裁剪 result: [container]
+     * (clipping, in viewport px) holds the player view of [viewWidth] x
+     * [viewHeight] at ([viewLeft], [viewTop]) inside it, turned by [rotation].
+     */
+    data class PreviewPlacement(
+        val containerLeft: Float,
+        val containerTop: Float,
+        val containerWidth: Float,
+        val containerHeight: Float,
+        val viewLeft: Float,
+        val viewTop: Float,
+        val viewWidth: Float,
+        val viewHeight: Float,
+        val rotation: Int,
+    )
+
+    /**
+     * Fit the cropped, rotated video ([videoWidth] x [videoHeight] upright,
+     * turned [rotation] clockwise, cropped to the normalized rectangle) into a
+     * [viewportWidth] x [viewportHeight] preview.
+     */
+    fun previewPlacement(
+        videoWidth: Int,
+        videoHeight: Int,
+        rotation: Int,
+        cropLeft: Float,
+        cropTop: Float,
+        cropRight: Float,
+        cropBottom: Float,
+        viewportWidth: Int,
+        viewportHeight: Int,
+    ): PreviewPlacement {
+        val r = ((rotation % 360) + 360) % 360
+        val quarter = r % 180 != 0
+        val rw = (if (quarter) videoHeight else videoWidth).coerceAtLeast(1).toFloat()
+        val rh = (if (quarter) videoWidth else videoHeight).coerceAtLeast(1).toFloat()
+        val cropW = rw * (cropRight - cropLeft).coerceAtLeast(0.001f)
+        val cropH = rh * (cropBottom - cropTop).coerceAtLeast(0.001f)
+        val scale = minOf(viewportWidth / cropW, viewportHeight / cropH)
+        val cw = cropW * scale
+        val ch = cropH * scale
+        val fullW = rw * scale
+        val fullH = rh * scale
+        val centreX = -cropLeft * fullW + fullW / 2f
+        val centreY = -cropTop * fullH + fullH / 2f
+        val vw = if (quarter) fullH else fullW
+        val vh = if (quarter) fullW else fullH
+        return PreviewPlacement(
+            containerLeft = (viewportWidth - cw) / 2f,
+            containerTop = (viewportHeight - ch) / 2f,
+            containerWidth = cw,
+            containerHeight = ch,
+            viewLeft = centreX - vw / 2f,
+            viewTop = centreY - vh / 2f,
+            viewWidth = vw,
+            viewHeight = vh,
+            rotation = r,
+        )
+    }
 
     /** True when the normalized crop keeps the whole frame. */
     fun isFullFrame(left: Float, top: Float, right: Float, bottom: Float): Boolean =
@@ -78,12 +146,6 @@ object MediaEditGeometry {
             right >= 1f - FULL_FRAME_EPSILON && bottom >= 1f - FULL_FRAME_EPSILON
 
     private const val FULL_FRAME_EPSILON = 0.002f
-
-    /** media3 rotates counter-clockwise; the editor rotates clockwise. */
-    fun media3Rotation(clockwiseDegrees: Int): Float {
-        val cw = ((clockwiseDegrees % 360) + 360) % 360
-        return ((360 - cw) % 360).toFloat()
-    }
 
     /** Frame delay after a speed change, never below 20 ms (GIF players clamp faster frames). */
     fun speedDelayMs(delayMs: Int, speed: Float): Int =

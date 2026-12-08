@@ -714,5 +714,6 @@
     <string name="video_editor_exported">Saved as a new video</string>
     <string name="video_editor_export_failed">Could not save the video</string>
     <string name="video_editor_load_failed">Could not open this video</string>
+    <string name="video_editor_trim_range" translatable="false">%1$s – %2$s</string>
     <string name="media_editor_trim_hint">Drag the handles to trim the start and end</string>
 </resources>
