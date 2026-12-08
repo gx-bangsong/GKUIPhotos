@@ -398,21 +398,24 @@ class SplitScreenLayoutInstrumentedTest {
             })
             var observed = ""
             val split = waitOnMain(5_000) {
-                val root = editor.findViewById<ViewGroup>(candidateId("gifRootLayout"))
-                val preview = editor.findViewById<View>(candidateId("gifPreviewFrame"))
-                val panel = editor.findViewById<View>(candidateId("gifControlPanel"))
+                // Round 15 ⑤: the GIF editor uses the shared media editor shell.
+                val root = editor.findViewById<ViewGroup>(candidateId("mediaEditorRoot"))
+                val preview = editor.findViewById<View>(candidateId("mediaEditorPreview"))
+                val panel = editor.findViewById<View>(candidateId("mediaEditorPanel"))
+                val tabsShown = editor.findViewById<View>(candidateId("mediaEditorTabs")).isShown
                 val density = editor.resources.displayMetrics.density
                 val expected = (root.width * fractionFor(root.width, density)).roundToInt()
                 val innerHeight = root.height - root.paddingTop - root.paddingBottom
                 // Narrow tools column: buttons stack instead of wrapping
                 // their labels one letter per line.
-                val buttons = listOf("speedSlowerButton", "speedFasterButton", "rotateButton", "filterButton")
+                // 【动图】 is the first tab: its speed buttons are on screen.
+                val buttons = listOf("speedSlowerButton", "speedFasterButton")
                     .map { editor.findViewById<android.widget.TextView>(candidateId(it)) }
                 val lines = buttons.joinToString(",") { "${it.lineCount}" }
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
-                    "buttonLines=$lines"
-                root.width > 0 &&
+                    "buttonLines=$lines tabs=$tabsShown"
+                root.width > 0 && tabsShown &&
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     // The tools column keeps a usable width (>= 200dp unless
                     // the pane is too narrow to give it more than half).
@@ -427,10 +430,154 @@ class SplitScreenLayoutInstrumentedTest {
             assertTrue("GIF editor not two-column in ${pane.label}$suffix: $observed", split)
             assertTrue(
                 "GIF control panel must scroll (${pane.label})",
-                editor.findViewById<View>(candidateId("gifControlPanel")) is ScrollView,
+                editor.findViewById<View>(candidateId("mediaEditorPanel")) is ScrollView,
             )
             finishAll()
         }
+    }
+
+    /** Round 15 ④: the video editor (canvas left, tools column right) in every pane. */
+    @Test fun videoEditorIsTwoColumnInEveryMultiWindowPane() {
+        val source = writeVideo()
+        val media = insertMediaStorePng()
+        val failures = mutableListOf<String>()
+        forEachPane { pane, suffix ->
+            val host = launchViewerInPane(media, pane)
+            val editor = startInTask(host, videoEditorIntent(source), Activity::class.java)
+            requireMultiWindow(editor, "video", pane)
+            var observed = ""
+            val ok = waitOnMain(20_000) {
+                val root = editor.findViewById<ViewGroup>(candidateId("mediaEditorRoot"))
+                val preview = editor.findViewById<View>(candidateId("mediaEditorPreview"))
+                val panel = editor.findViewById<View>(candidateId("mediaEditorPanel"))
+                val tabs = editor.findViewById<View>(candidateId("mediaEditorTabs"))
+                val timeline = editor.findViewById<View>(candidateId("videoTrimTimeline"))
+                val save = editor.findViewById<View>(candidateId("mediaEditorSave"))
+                val density = editor.resources.displayMetrics.density
+                val expected = (root.width * fractionFor(root.width, density)).roundToInt()
+                val innerHeight = root.height - root.paddingTop - root.paddingBottom
+                val saveRect = Rect()
+                val saveVisible = save.isShown && save.isEnabled && save.getGlobalVisibleRect(saveRect)
+                observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
+                    "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
+                    "tabs=${tabs.isShown} timeline=${timeline.isShown}/${timeline.height} save=$saveVisible"
+                root.width > 0 &&
+                    abs(preview.width - expected) <= tolerance(root.width) &&
+                    panel.width >= toolsFloorPx(root.width, density) &&
+                    panel.leftIn(root) >= preview.width - 3 &&
+                    preview.height >= innerHeight - 3 &&
+                    tabs.isShown && timeline.isShown && timeline.height > 0 && saveVisible
+            }
+            status.append("video ${pane.label}$suffix: $observed ok=$ok\n")
+            capture("split-video-${pane.label}$suffix")
+            if (!ok) failures += "video ${pane.label}$suffix: $observed"
+            finishAll()
+        }
+        assertTrue("Video editor wrong:\n${failures.joinToString("\n")}", failures.isEmpty())
+    }
+
+    /**
+     * Round 15 ④: 剪辑 to the first half, 裁剪 1:1 and 静音, then 保存 writes a
+     * new MP4 copy (the source is untouched).
+     */
+    @Test fun videoEditorTrimsCropsAndMutesIntoANewCopy() {
+        val source = writeVideo()
+        val sourceBytes = File(requireNotNull(source.path)).length()
+        val startedSec = System.currentTimeMillis() / 1000 - 1
+        val editor = launchFullscreen(videoEditorIntent(source))
+        assertTrue("Video editor did not load", waitOnMain(20_000) {
+            editor.findViewById<View>(candidateId("mediaEditorSave")).isEnabled
+        })
+        capture("video-editor-video-tab")
+        var muted = false
+        runOnMainWithTimeout(instrumentation, "trim and mute") {
+            val timeline = editor.findViewById<View>(candidateId("videoTrimTimeline"))
+            // Candidate-only class: set the range by reflection.
+            timeline.javaClass.getMethod("setEndFraction", Float::class.javaPrimitiveType).invoke(timeline, 0.5f)
+            val mute = editor.findViewById<View>(candidateId("videoMuteButton"))
+            check(mute.performClick()) { "mute not handled" }
+            muted = mute.isSelected
+        }
+        assertTrue("Mute button does not show the muted state", muted)
+        runOnMainWithTimeout(instrumentation, "open crop tab") {
+            val tabs = editor.findViewById<ViewGroup>(candidateId("mediaEditorTabs"))
+            val label = editor.getString(candidateString("media_editor_tab_crop"))
+            val tab = (0 until tabs.childCount).map { tabs.getChildAt(it) }
+                .first { (it as? TextView)?.text?.toString() == label }
+            check(tab.performClick()) { "crop tab not handled" }
+        }
+        waitForBoundedUiIdle(instrumentation, device, "crop tab")
+        runOnMainWithTimeout(instrumentation, "pick 1:1") {
+            val found = ArrayList<View>()
+            editor.window.decorView.findViewsWithText(found, "1:1", View.FIND_VIEWS_WITH_TEXT)
+            check(found.first { it.isShown }.performClick()) { "1:1 not handled" }
+        }
+        waitForBoundedUiIdle(instrumentation, device, "ratio")
+        capture("video-editor-crop-tab")
+        runOnMainWithTimeout(instrumentation, "save") {
+            check(editor.findViewById<View>(candidateId("mediaEditorSave")).performClick())
+        }
+        var output: Uri? = null
+        val deadline = SystemClock.uptimeMillis() + 90_000
+        while (output == null && SystemClock.uptimeMillis() < deadline) {
+            context.contentResolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Video.Media._ID),
+                "${MediaStore.Video.Media.DATE_ADDED} >= ? AND ${MediaStore.Video.Media.IS_PENDING} = 0 AND " +
+                    "${MediaStore.Video.Media.DISPLAY_NAME} LIKE 'Glimpse_VID_%'",
+                arrayOf(startedSec.toString()),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    output = android.content.ContentUris.withAppendedId(
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                }
+            }
+            if (output == null) SystemClock.sleep(500)
+        }
+        val result = requireNotNull(output) { "No new video was saved within 90 s" }
+        insertedImages += result
+        val extractor = android.media.MediaExtractor()
+        try {
+            extractor.setDataSource(context, result, null)
+            val formats = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+            val mimes = formats.map { it.getString(android.media.MediaFormat.KEY_MIME).orEmpty() }
+            val video = formats[mimes.indexOfFirst { it.startsWith("video/") }]
+            val w = video.getInteger(android.media.MediaFormat.KEY_WIDTH)
+            val h = video.getInteger(android.media.MediaFormat.KEY_HEIGHT)
+            val durationUs = if (video.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+                video.getLong(android.media.MediaFormat.KEY_DURATION)
+            } else {
+                -1L
+            }
+            status.append("video export: mimes=$mimes size=${w}x$h durationUs=$durationUs\n")
+            assertTrue("Exported audio although muted: $mimes", mimes.none { it.startsWith("audio/") })
+            assertTrue("1:1 crop not applied: ${w}x$h", abs(w - h) <= 16 && h in 200..260)
+            assertTrue("Trim not applied: $durationUs us", durationUs in 1_000_000L..2_000_000L)
+        } finally {
+            extractor.release()
+        }
+        assertEquals("Source must stay untouched", sourceBytes, File(requireNotNull(source.path)).length())
+    }
+
+    private fun videoEditorIntent(source: Uri): Intent =
+        Intent(context, Class.forName("org.lineageos.glimpse.VideoEditorActivity"))
+            .putExtra("media_uri", source)
+
+    private fun candidateString(name: String): Int =
+        Class.forName("org.lineageos.glimpse.R\$string").getField(name).getInt(null)
+
+    /** 320 x 240, 30 fps, 3 s synthetic H.264 clip in the app cache. */
+    private fun writeVideo(): Uri {
+        val file = File(context.cacheDir, "split-screen-fixture.mp4")
+        if (!file.exists() || file.length() == 0L) {
+            SyntheticVideo.encode(
+                VideoSpec("video-editor-fixture", 320, 240, 30, 90),
+                file,
+                SystemClock.uptimeMillis() + 120_000,
+            )
+        }
+        return Uri.fromFile(file)
     }
 
     /**

@@ -168,6 +168,14 @@
             android:label="@string/gif_editor_title"
             android:theme="@style/Theme.Glimpse.MediaViewer" />
 
+        <!-- Round 15: video editor (剪辑 / 裁剪 / 静音), saves a new copy -->
+        <activity
+            android:name=".VideoEditorActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/video_editor_title"
+            android:theme="@style/Theme.Glimpse.MediaViewer" />
+
         <!-- Oppo ColorOS-style Locked Album (Private Safe) -->
         <activity
             android:name=".LockedAlbumActivity"

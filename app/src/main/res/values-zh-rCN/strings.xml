@@ -400,7 +400,7 @@
     <string name="gif_editor_title">编辑 GIF</string>
     <string name="gif_editor_frames">逐帧</string>
     <string name="gif_editor_speed">倍速</string>
-    <string name="gif_editor_trim">时长裁剪</string>
+    <string name="gif_editor_trim">剪辑</string>
     <string name="gif_editor_slower">减速</string>
     <string name="gif_editor_faster">加速</string>
     <string name="gif_editor_export">导出 GIF</string>
@@ -643,4 +643,20 @@
     <string name="id_photo_matting_refused_uneven">检测到背景色彩不均匀，当前仅支持纯色背景证件照换底。已为您保留原背景继续生成。</string>
     <string name="id_photo_matting_refused_separability">人物与背景颜色过于接近，无法安全换底。已为您保留原背景继续生成。</string>
     <string name="id_photo_print_sheet_suffix">_排版_6寸</string>
+    <!-- Round 15: video editor and shared media editor shell -->
+    <string name="file_action_edit_with_other_app">用其他应用编辑</string>
+    <string name="video_editor_title">编辑视频</string>
+    <string name="video_editor_tab_video">视频</string>
+    <string name="gif_editor_tab_animation">动图</string>
+    <string name="media_editor_tab_crop">裁剪</string>
+    <string name="media_editor_tab_filters">滤镜</string>
+    <string name="media_editor_play">播放</string>
+    <string name="media_editor_pause">暂停</string>
+    <string name="video_editor_mute">静音</string>
+    <string name="video_editor_unmute">打开声音</string>
+    <string name="video_editor_exporting">正在保存视频…</string>
+    <string name="video_editor_exported">已另存为新视频</string>
+    <string name="video_editor_export_failed">无法保存视频</string>
+    <string name="video_editor_load_failed">无法打开此视频</string>
+    <string name="media_editor_trim_hint">拖动两端的手柄剪辑开头和结尾</string>
 </resources>

@@ -399,7 +399,7 @@
     <string name="gif_editor_title">編輯 GIF</string>
     <string name="gif_editor_frames">逐幀</string>
     <string name="gif_editor_speed">倍速</string>
-    <string name="gif_editor_trim">時長裁切</string>
+    <string name="gif_editor_trim">剪輯</string>
     <string name="gif_editor_slower">減速</string>
     <string name="gif_editor_faster">加速</string>
     <string name="gif_editor_export">匯出 GIF</string>
@@ -645,4 +645,20 @@
     <string name="id_photo_matting_refused_uneven">偵測到背景色彩不均勻，目前僅支援純色背景證件照換底。已為您保留原背景繼續產生。</string>
     <string name="id_photo_matting_refused_separability">人物與背景顏色過於接近，無法安全換底。已為您保留原背景繼續產生。</string>
     <string name="id_photo_print_sheet_suffix">_排版_6吋</string>
+    <!-- Round 15: video editor and shared media editor shell -->
+    <string name="file_action_edit_with_other_app">用其他應用程式編輯</string>
+    <string name="video_editor_title">編輯影片</string>
+    <string name="video_editor_tab_video">影片</string>
+    <string name="gif_editor_tab_animation">動圖</string>
+    <string name="media_editor_tab_crop">裁剪</string>
+    <string name="media_editor_tab_filters">濾鏡</string>
+    <string name="media_editor_play">播放</string>
+    <string name="media_editor_pause">暫停</string>
+    <string name="video_editor_mute">靜音</string>
+    <string name="video_editor_unmute">開啟聲音</string>
+    <string name="video_editor_exporting">正在儲存影片…</string>
+    <string name="video_editor_exported">已另存為新影片</string>
+    <string name="video_editor_export_failed">無法儲存影片</string>
+    <string name="video_editor_load_failed">無法開啟此影片</string>
+    <string name="media_editor_trim_hint">拖曳兩端的控點剪輯開頭和結尾</string>
 </resources>
