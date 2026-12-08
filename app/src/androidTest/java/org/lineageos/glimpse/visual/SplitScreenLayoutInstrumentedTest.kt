@@ -462,14 +462,21 @@ class SplitScreenLayoutInstrumentedTest {
                 // Round 16: ▷ 0:00 ──●── playback bar on every tab; the tab
                 // pills sit below the tools, right above 取消 / 保存副本.
                 val playbar = editor.findViewById<View>(optionalId("mediaEditorPlaybar"))
-                val pages = editor.findViewById<View>(candidateId("mediaEditorPages"))
+                // A short pane scrolls only the tool page (its own scroller),
+                // so the pills stay fully on screen like in Google Photos.
+                val pages = editor.findViewById<View>(optionalId("mediaEditorPagesScroll"))
+                    ?: editor.findViewById<View>(candidateId("mediaEditorPages"))
                 val tabsTop = tabs.topIn(root)
                 val pagesBottom = pages.topIn(root) + pages.height
-                val tabsBelow = tabsTop >= pagesBottom - 1 && tabsTop + tabs.height <= save.topIn(root) + 1
+                val tabsRect = Rect()
+                val tabsFullyShown = tabs.getGlobalVisibleRect(tabsRect) && tabsRect.height() >= tabs.height - 1
+                val tabsBelow = tabsFullyShown && tabsTop >= pagesBottom - 1 &&
+                    tabsTop + tabs.height <= save.topIn(root) + 1
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
                     "tabs=${tabs.isShown} timeline=${timeline.isShown}/${timeline.height} save=$saveVisible " +
-                    "playbar=${playbar?.isShown}/${playbar?.height} tabsTop=$tabsTop pagesBottom=$pagesBottom"
+                    "playbar=${playbar?.isShown}/${playbar?.height} tabsTop=$tabsTop pagesBottom=$pagesBottom " +
+                    "tabsShown=$tabsFullyShown"
                 root.width > 0 &&
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     panel.width >= toolsFloorPx(root.width, density) &&

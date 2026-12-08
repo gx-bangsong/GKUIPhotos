@@ -42,10 +42,11 @@
 
     </FrameLayout>
 
-    <!-- The tools column scrolls, so a short split-screen pane never clips
-         it; fillViewport + the weighted spacers keep the tab pills at the
-         bottom of the panel when it has room. -->
-    <ScrollView
+    <!-- fillViewport + the weighted spacers keep the tab pills at the bottom
+         of the panel. When the column is short only the tool page scrolls,
+         so the playback bar and the tabs stay on screen (MediaEditorPanelView);
+         in a tiny pane the whole column scrolls. -->
+    <org.lineageos.glimpse.ui.views.MediaEditorPanelView
         android:id="@+id/mediaEditorPanel"
         android:layout_width="match_parent"
         android:layout_height="320dp"
@@ -94,6 +95,8 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:contentDescription="@string/media_editor_play"
                     android:progressBackgroundTint="#5F6368"
                     android:progressTint="@android:color/white"
@@ -116,10 +119,17 @@
                 android:layout_weight="1"
                 android:minHeight="4dp" />
 
-            <FrameLayout
-                android:id="@+id/mediaEditorPages"
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/mediaEditorPagesScroll"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:scrollbarStyle="outsideOverlay">
+
+                <FrameLayout
+                    android:id="@+id/mediaEditorPages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </androidx.core.widget.NestedScrollView>
 
             <Space
                 android:layout_width="match_parent"
@@ -152,7 +162,7 @@
             </HorizontalScrollView>
 
         </LinearLayout>
-    </ScrollView>
+    </org.lineageos.glimpse.ui.views.MediaEditorPanelView>
 
     <FrameLayout
         android:id="@+id/mediaEditorActionBar"
