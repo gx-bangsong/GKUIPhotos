@@ -457,16 +457,26 @@ class SplitScreenLayoutInstrumentedTest {
                 val expected = (root.width * fractionFor(root.width, density)).roundToInt()
                 val innerHeight = root.height - root.paddingTop - root.paddingBottom
                 val saveRect = Rect()
-                val saveVisible = save.isShown && save.isEnabled && save.getGlobalVisibleRect(saveRect)
+                // Round 16: 保存副本 is on screen but grey until there is an edit.
+                val saveVisible = save.isShown && !save.isEnabled && save.getGlobalVisibleRect(saveRect)
+                // Round 16: ▷ 0:00 ──●── playback bar on every tab; the tab
+                // pills sit below the tools, right above 取消 / 保存副本.
+                val playbar = editor.findViewById<View>(optionalId("mediaEditorPlaybar"))
+                val pages = editor.findViewById<View>(candidateId("mediaEditorPages"))
+                val tabsTop = tabs.topIn(root)
+                val pagesBottom = pages.topIn(root) + pages.height
+                val tabsBelow = tabsTop >= pagesBottom - 1 && tabsTop + tabs.height <= save.topIn(root) + 1
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
-                    "tabs=${tabs.isShown} timeline=${timeline.isShown}/${timeline.height} save=$saveVisible"
+                    "tabs=${tabs.isShown} timeline=${timeline.isShown}/${timeline.height} save=$saveVisible " +
+                    "playbar=${playbar?.isShown}/${playbar?.height} tabsTop=$tabsTop pagesBottom=$pagesBottom"
                 root.width > 0 &&
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     panel.width >= toolsFloorPx(root.width, density) &&
                     panel.leftIn(root) >= preview.width - 3 &&
                     preview.height >= innerHeight - 3 &&
-                    tabs.isShown && timeline.isShown && timeline.height > 0 && saveVisible
+                    tabs.isShown && timeline.isShown && timeline.height > 0 && saveVisible &&
+                    playbar != null && playbar.isShown && playbar.height > 0 && tabsBelow
             }
             status.append("video ${pane.label}$suffix: $observed ok=$ok\n")
             capture("split-video-${pane.label}$suffix")
@@ -486,9 +496,16 @@ class SplitScreenLayoutInstrumentedTest {
         val startedSec = System.currentTimeMillis() / 1000 - 1
         val editor = launchFullscreen(videoEditorIntent(source))
         assertTrue("Video editor did not load", waitOnMain(20_000) {
-            editor.findViewById<View>(candidateId("mediaEditorSave")).isEnabled
+            editor.findViewById<View>(candidateId("videoTrimTimeline")).let { it.isShown && it.width > 0 } &&
+                editor.findViewById<TextView>(optionalId("mediaEditorDuration"))?.text?.toString() == "0:03"
         })
         capture("video-editor-video-tab")
+        // Round 16: 保存副本 stays grey until there is an edit.
+        var enabledBeforeEdit = true
+        runOnMainWithTimeout(instrumentation, "save before edits") {
+            enabledBeforeEdit = editor.findViewById<View>(candidateId("mediaEditorSave")).isEnabled
+        }
+        assertTrue("保存副本 must be disabled before any edit", !enabledBeforeEdit)
         var muted = false
         runOnMainWithTimeout(instrumentation, "trim and mute") {
             val timeline = editor.findViewById<View>(candidateId("videoTrimTimeline"))
@@ -499,21 +516,31 @@ class SplitScreenLayoutInstrumentedTest {
             muted = mute.isSelected
         }
         assertTrue("Mute button does not show the muted state", muted)
-        runOnMainWithTimeout(instrumentation, "open crop tab") {
-            val tabs = editor.findViewById<ViewGroup>(candidateId("mediaEditorTabs"))
-            val label = editor.getString(candidateString("media_editor_tab_crop"))
-            val tab = (0 until tabs.childCount).map { tabs.getChildAt(it) }
-                .first { (it as? TextView)?.text?.toString() == label }
-            check(tab.performClick()) { "crop tab not handled" }
+        var enabledAfterEdit = false
+        runOnMainWithTimeout(instrumentation, "save after edits") {
+            enabledAfterEdit = editor.findViewById<View>(candidateId("mediaEditorSave")).isEnabled
         }
-        waitForBoundedUiIdle(instrumentation, device, "crop tab")
-        runOnMainWithTimeout(instrumentation, "pick 1:1") {
-            val found = ArrayList<View>()
-            editor.window.decorView.findViewsWithText(found, "1:1", View.FIND_VIEWS_WITH_TEXT)
-            check(found.first { it.isShown }.performClick()) { "1:1 not handled" }
+        assertTrue("保存副本 must be enabled after an edit", enabledAfterEdit)
+        openVideoEditorTab(editor, "media_editor_tab_crop")
+        // Round 16: ratios open the image editor's ratio sheet.
+        runOnMainWithTimeout(instrumentation, "open ratio sheet") {
+            check(editor.findViewById<View>(candidateId("mediaEditorRatioItem")).performClick()) { "ratio item not handled" }
         }
+        val square = device.wait(Until.findObject(By.text("1:1")), 5_000)
+        requireNotNull(square) { "Ratio sheet with 1:1 did not open" }.click()
         waitForBoundedUiIdle(instrumentation, device, "ratio")
         capture("video-editor-crop-tab")
+        // Round 16: 【滤镜】 黑白 is baked into the copy.
+        openVideoEditorTab(editor, "media_editor_tab_filters")
+        runOnMainWithTimeout(instrumentation, "pick grayscale") {
+            val found = ArrayList<View>()
+            editor.window.decorView.findViewsWithText(
+                found, editor.getString(R.string.editor_filter_grayscale), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION,
+            )
+            check(found.first { it.isShown }.performClick()) { "grayscale not handled" }
+        }
+        waitForBoundedUiIdle(instrumentation, device, "filter")
+        capture("video-editor-filter-tab")
         runOnMainWithTimeout(instrumentation, "save") {
             check(editor.findViewById<View>(candidateId("mediaEditorSave")).performClick())
         }
@@ -537,6 +564,9 @@ class SplitScreenLayoutInstrumentedTest {
         }
         val result = requireNotNull(output) { "No new video was saved within 90 s" }
         insertedImages += result
+        val spread = frameColourSpread(result)
+        status.append("video export grayscale: max channel spread=$spread\n")
+        assertTrue("Grayscale filter not applied: channel spread $spread", spread in 0..18)
         val extractor = android.media.MediaExtractor()
         try {
             extractor.setDataSource(context, result, null)
@@ -558,6 +588,104 @@ class SplitScreenLayoutInstrumentedTest {
             extractor.release()
         }
         assertEquals("Source must stay untouched", sourceBytes, File(requireNotNull(source.path)).length())
+    }
+
+    private fun openVideoEditorTab(editor: Activity, labelName: String) {
+        runOnMainWithTimeout(instrumentation, "open $labelName") {
+            val tabs = editor.findViewById<ViewGroup>(candidateId("mediaEditorTabs"))
+            val label = editor.getString(candidateString(labelName))
+            val tab = (0 until tabs.childCount).map { tabs.getChildAt(it) }
+                .first { (it as? TextView)?.text?.toString() == label }
+            check(tab.performClick()) { "$labelName tab not handled" }
+        }
+        waitForBoundedUiIdle(instrumentation, device, labelName)
+    }
+
+    /** Frame half a second in, decoded by the platform. */
+    private fun exportedFrame(uri: Uri): Bitmap {
+        val retriever = android.media.MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            return requireNotNull(retriever.getFrameAtTime(500_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST)) {
+                "No frame in the exported video"
+            }
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** Largest |R-G| / |G-B| / |R-B| over a grid of the exported frame. */
+    private fun frameColourSpread(uri: Uri): Int {
+        val frame = exportedFrame(uri)
+        var spread = 0
+        for (gy in 1..9) for (gx in 1..9) {
+            val c = frame.getPixel(frame.width * gx / 10, frame.height * gy / 10)
+            val r = Color.red(c)
+            val g = Color.green(c)
+            val b = Color.blue(c)
+            spread = maxOf(spread, abs(r - g), abs(g - b), abs(r - b))
+        }
+        return spread
+    }
+
+    /**
+     * Round 16: 拉直 10° on the 0° ruler crops in so the copy has no empty
+     * (black) corner, at the 4:3 aspect of the free crop.
+     */
+    @Test fun videoEditorStraightensWithoutEmptyCorners() {
+        val source = writeVideo()
+        val startedSec = System.currentTimeMillis() / 1000 - 1
+        val editor = launchFullscreen(videoEditorIntent(source))
+        assertTrue("Video editor did not load", waitOnMain(20_000) {
+            editor.findViewById<TextView>(optionalId("mediaEditorDuration"))?.text?.toString() == "0:03"
+        })
+        openVideoEditorTab(editor, "media_editor_tab_crop")
+        assertTrue("Crop frame did not show", waitOnMain(10_000) {
+            editor.findViewById<CropImageView>(candidateId("mediaEditorCrop")).let { it.isShown && it.getDisplayBitmap() != null }
+        })
+        runOnMainWithTimeout(instrumentation, "straighten 10°") {
+            val ruler = editor.findViewById<org.lineageos.glimpse.ui.views.AngleRulerView>(candidateId("mediaEditorAngleRuler"))
+            ruler.currentAngle = 10f
+            requireNotNull(ruler.onAngleChanged) { "ruler not wired" }.invoke(10f)
+        }
+        waitForBoundedUiIdle(instrumentation, device, "straighten")
+        capture("video-editor-straighten")
+        var angleText = ""
+        runOnMainWithTimeout(instrumentation, "save") {
+            angleText = editor.findViewById<TextView>(candidateId("mediaEditorAngleText")).text.toString()
+            val save = editor.findViewById<View>(candidateId("mediaEditorSave"))
+            check(save.isEnabled && save.performClick()) { "save not enabled after straightening" }
+        }
+        assertEquals("10°", angleText)
+        var output: Uri? = null
+        val deadline = SystemClock.uptimeMillis() + 90_000
+        while (output == null && SystemClock.uptimeMillis() < deadline) {
+            context.contentResolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Video.Media._ID),
+                "${MediaStore.Video.Media.DATE_ADDED} >= ? AND ${MediaStore.Video.Media.IS_PENDING} = 0 AND " +
+                    "${MediaStore.Video.Media.DISPLAY_NAME} LIKE 'Glimpse_VID_%'",
+                arrayOf(startedSec.toString()),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    output = android.content.ContentUris.withAppendedId(
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                }
+            }
+            if (output == null) SystemClock.sleep(500)
+        }
+        val result = requireNotNull(output) { "No new video was saved within 90 s" }
+        insertedImages += result
+        val frame = exportedFrame(result)
+        val corners = listOf(2 to 2, frame.width - 3 to 2, 2 to frame.height - 3, frame.width - 3 to frame.height - 3)
+            .map { (x, y) -> frame.getPixel(x, y) }
+        val brightness = corners.map { maxOf(Color.red(it), Color.green(it), Color.blue(it)) }
+        status.append("video straighten: ${frame.width}x${frame.height} corner brightness=$brightness\n")
+        // 320x240 at 10°: the largest 4:3 crop is about 263x197.
+        assertTrue("Straightened size wrong: ${frame.width}x${frame.height}",
+            frame.width in 248..274 && frame.height in 186..208)
+        assertTrue("Empty corner in the straightened copy: $brightness", brightness.all { it > 40 })
     }
 
     private fun videoEditorIntent(source: Uri): Intent =

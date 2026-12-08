@@ -706,6 +706,9 @@
     <string name="gif_editor_tab_animation">Animation</string>
     <string name="media_editor_tab_crop">Crop</string>
     <string name="media_editor_tab_filters">Filters</string>
+    <string name="media_editor_save_copy">Save copy</string>
+    <string name="media_editor_tab_adjust">Adjust</string>
+    <string name="media_editor_straighten">Straighten</string>
     <string name="media_editor_play">Play</string>
     <string name="media_editor_pause">Pause</string>
     <string name="video_editor_mute">Mute</string>

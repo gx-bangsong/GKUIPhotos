@@ -20,6 +20,9 @@ enum class ImageFilter(val key: String) {
     WARM("warm"),
     COOL("cool");
 
+    /** Round 16: the 4x5 matrix as plain floats (stub). */
+    fun matrixArray(): FloatArray = ColorMatrixMath.createIdentityMatrix()
+
     fun colorMatrix(): ColorMatrix = when (this) {
         NONE -> ColorMatrix()
         GRAYSCALE -> ColorMatrix().apply { setSaturation(0f) }

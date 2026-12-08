@@ -18,14 +18,21 @@ import kotlin.math.roundToLong
  */
 object MediaEditGeometry {
 
-    /** 裁剪 ratio presets: 自由 / 原始 / 1:1 / 4:3 / 16:9 / 9:16. */
+    /**
+     * 裁剪 ratio presets, the same list as the image editor's ratio sheet:
+     * 自由 / 原始 / 1:1 / 4:3 / 3:4 / 16:9 / 9:16 / 3:2 / 2:3 / 5:7.
+     */
     enum class CropRatio(@StringRes val labelRes: Int) {
         FREE(R.string.ratio_free),
         ORIGINAL(R.string.ratio_original),
         SQUARE(R.string.ratio_square),
         FOUR_THREE(R.string.ratio_4_3),
+        THREE_FOUR(R.string.ratio_3_4),
         SIXTEEN_NINE(R.string.ratio_16_9),
-        NINE_SIXTEEN(R.string.ratio_9_16);
+        NINE_SIXTEEN(R.string.ratio_9_16),
+        THREE_TWO(R.string.ratio_3_2),
+        TWO_THREE(R.string.ratio_2_3),
+        FIVE_SEVEN(R.string.ratio_5_7);
 
         /** Width / height for a frame of [width] x [height]; 0 = free (CropImageView). */
         fun ratio(width: Int, height: Int): Float = when (this) {
@@ -33,8 +40,12 @@ object MediaEditGeometry {
             ORIGINAL -> if (width > 0 && height > 0) width.toFloat() / height else 0f
             SQUARE -> 1f
             FOUR_THREE -> 4f / 3f
+            THREE_FOUR -> 3f / 4f
             SIXTEEN_NINE -> 16f / 9f
             NINE_SIXTEEN -> 9f / 16f
+            THREE_TWO -> 3f / 2f
+            TWO_THREE -> 2f / 3f
+            FIVE_SEVEN -> 5f / 7f
         }
     }
 
@@ -94,6 +105,8 @@ object MediaEditGeometry {
         val viewWidth: Float,
         val viewHeight: Float,
         val rotation: Int,
+        /** [rotation] plus 拉直, clockwise degrees. */
+        val angle: Float = rotation.toFloat(),
     )
 
     /**
@@ -111,6 +124,7 @@ object MediaEditGeometry {
         cropBottom: Float,
         viewportWidth: Int,
         viewportHeight: Int,
+        straighten: Float = 0f,
     ): PreviewPlacement {
         val r = ((rotation % 360) + 360) % 360
         val quarter = r % 180 != 0
@@ -139,6 +153,34 @@ object MediaEditGeometry {
             rotation = r,
         )
     }
+
+    /** Size of the box around a [width] x [height] frame turned by [degrees] (拉直). */
+    fun straightenedSize(width: Float, height: Float, degrees: Float): Pair<Float, Float> =
+        width to height // Stub: round 16 test commit.
+
+    /**
+     * Height of the largest centred rectangle of [aspect] (width / height)
+     * inside a [width] x [height] frame turned by [degrees]: 拉直 crops in so
+     * no empty corner shows.
+     */
+    fun inscribedHeight(width: Float, height: Float, aspect: Float, degrees: Float): Float =
+        height // Stub: round 16 test commit.
+
+    /**
+     * Where the exporter samples the coded frame: the output's corners
+     * (top-left, top-right, bottom-left, bottom-right; x, y normalized to the
+     * coded frame, top-down; may leave [0, 1] where a 拉直 corner is empty)
+     * and the output size in pixels.
+     */
+    class SampleQuad(val corners: FloatArray, val width: Int, val height: Int)
+
+    fun sampleQuad(
+        codedWidth: Int,
+        codedHeight: Int,
+        totalRotation: Int,
+        straighten: Float,
+        displayCrop: FloatArray?,
+    ): SampleQuad = SampleQuad(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f), codedWidth, codedHeight) // Stub.
 
     /** True when the normalized crop keeps the whole frame. */
     fun isFullFrame(left: Float, top: Float, right: Float, bottom: Float): Boolean =

@@ -1007,6 +1007,12 @@ class GifTimingInstrumentedTest {
                     .map { context.resources.getIdentifier(it, "id", context.packageName) }
                     .firstOrNull { it != 0 } ?: 0
                 val save = if (saveId != 0) editor.findViewById<View>(saveId) else null
+                // Round 16: 保存副本 stays grey until there is an edit; turn
+                // the GIF 180° (same size, same delays) to have one.
+                if (save != null && !save.isEnabled) {
+                    val rotate = context.resources.getIdentifier("rotateButton", "id", context.packageName)
+                    repeat(2) { check(editor.findViewById<View>(rotate).performClick()) { "rotate not handled" } }
+                }
                 if (save != null) {
                     check(save.isEnabled && save.performClick()) { "GIF Save button was not handled" }
                 } else {
