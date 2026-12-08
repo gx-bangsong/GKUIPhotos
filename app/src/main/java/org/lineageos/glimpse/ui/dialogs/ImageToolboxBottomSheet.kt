@@ -313,6 +313,7 @@ class ImageToolboxBottomSheet(
             ImageTargetFormat.JPEG,
             ImageTargetFormat.PNG,
             ImageTargetFormat.WEBP,
+            ImageTargetFormat.GIF,
             ImageTargetFormat.PDF,
         )
         targets.forEachIndexed { index, target ->
