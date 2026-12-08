@@ -50,7 +50,8 @@ enum class ImageTargetFormat(val mime: String, val ext: String, val compressForm
     JPEG("image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
     PNG("image/png", "png", Bitmap.CompressFormat.PNG),
     WEBP("image/webp", "webp", Bitmap.CompressFormat.WEBP),
-    PDF("application/pdf", "pdf", null);
+    PDF("application/pdf", "pdf", null),
+    GIF("image/gif", "gif", null);
 }
 
 /**
@@ -144,9 +145,38 @@ object ImageToolbox {
     // 2. Convert image format
     // ----------------------------------------------------------------------
 
+    /** How [convert] turns a source into [ImageTargetFormat]. */
+    enum class ConversionPlan {
+        /** Single bitmap through [Bitmap.compress]. */
+        STILL,
+        /** Single bitmap written as a one-frame GIF. */
+        STILL_GIF,
+        /** GIF frames muxed into an animated WebP. */
+        ANIMATED_WEBP,
+        /** Animated WebP frames written as an animated GIF. */
+        ANIMATED_GIF,
+    }
+
+    /** Pick the [ConversionPlan] from the source file's bytes. */
+    fun conversionPlan(source: ByteArray, target: ImageTargetFormat): ConversionPlan {
+        val isGif = source.size >= 6 && String(source, 0, 4, Charsets.US_ASCII) == "GIF8"
+        return when (target) {
+            ImageTargetFormat.WEBP -> if (isGif) ConversionPlan.ANIMATED_WEBP else ConversionPlan.STILL
+            ImageTargetFormat.GIF ->
+                if (AnimatedWebp.isAnimated(source)) ConversionPlan.ANIMATED_GIF else ConversionPlan.STILL_GIF
+            else -> ConversionPlan.STILL
+        }
+    }
+
+    /** Lossy quality of animated WebP frames (round 15 ③). */
+    private const val ANIMATED_WEBP_QUALITY = 80
+
     fun convert(context: Context, sourceUri: Uri, target: ImageTargetFormat): ToolboxResult {
         if (target == ImageTargetFormat.PDF) {
             return imagesToPdf(context, listOf(sourceUri))
+        }
+        if (target == ImageTargetFormat.GIF || target == ImageTargetFormat.WEBP) {
+            convertKeepingAnimation(context, sourceUri, target)?.let { return it }
         }
 
         val resolver: ContentResolver = context.contentResolver
@@ -168,6 +198,52 @@ object ImageToolbox {
             )
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    /**
+     * GIF -> animated WebP, animated WebP -> GIF, and still images -> one-frame
+     * GIF. Null when the source should go through the still WebP path.
+     */
+    private fun convertKeepingAnimation(context: Context, sourceUri: Uri, target: ImageTargetFormat): ToolboxResult? {
+        val resolver = context.contentResolver
+        val source = resolver.openInputStream(sourceUri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("Failed to read $sourceUri")
+        val sourceName = sourceUri.lastPathSegment ?: "image"
+        val frames: List<GifCodec.GifFrame> = when (conversionPlan(source, target)) {
+            ConversionPlan.STILL -> return null
+            ConversionPlan.ANIMATED_WEBP -> GifCodec.decode(source.inputStream()).also {
+                // A one-frame GIF is a still picture: plain WebP.
+                if (it.size < 2) {
+                    it.forEach { f -> f.bitmap.recycle() }
+                    return null
+                }
+            }
+            ConversionPlan.ANIMATED_GIF -> AnimatedWebp.decode(source)?.takeIf { it.isNotEmpty() }
+                ?: listOf(GifCodec.GifFrame(decode(sourceUri, resolver).first, 0))
+            ConversionPlan.STILL_GIF -> listOf(GifCodec.GifFrame(decode(sourceUri, resolver).first, 0))
+        }
+        try {
+            val out = ByteArrayOutputStream()
+            if (target == ImageTargetFormat.WEBP) {
+                AnimatedWebp.encode(frames, out, ANIMATED_WEBP_QUALITY)
+            } else {
+                GifCodec.encode(frames, out)
+            }
+            val data = out.toByteArray()
+            val outName = buildName(sourceName, "converted", target.ext)
+            val uri = writeBitmapToMediaStore(
+                context, data, outName, target.mime,
+                relativePath = "${Environment.DIRECTORY_PICTURES}/Glimpse",
+            )
+            return ToolboxResult(
+                uri = uri,
+                displayName = outName,
+                originalBytes = source.size.toLong(),
+                resultBytes = data.size.toLong(),
+            )
+        } finally {
+            frames.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
         }
     }
 

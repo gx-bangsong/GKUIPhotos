@@ -72,6 +72,7 @@ import org.lineageos.glimpse.models.CustomEditorAssetManager
 import org.lineageos.glimpse.models.CustomShape
 import org.lineageos.glimpse.models.MarkupFonts
 import org.lineageos.glimpse.models.CustomShapeParseResult
+import org.lineageos.glimpse.ui.CenteredStripRow
 import org.lineageos.glimpse.ui.DeckPanelOps
 import org.lineageos.glimpse.ui.DeckScrollWrap
 import org.lineageos.glimpse.ui.EditorLayoutSwitcher
@@ -558,6 +559,14 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         DeckPanelOps.applyCropRowSpacing(
             cropToolsScroll, twoColumn, resources.displayMetrics.density,
         )
+        // Round 15 ⑥: single-column tool rows are centred when they fit and
+        // scroll with symmetric side padding when they do not.
+        CenteredStripRow.apply(
+            cropToolsScroll as HorizontalScrollView, findViewById(R.id.cropToolsRow), centred = !twoColumn,
+        )
+        CenteredStripRow.apply(
+            adjustCarouselScroll as HorizontalScrollView, adjustToolItemsLayout, centred = !twoColumn,
+        )
 
         // Aspect-ratio grid (ruling ⑥ round 4, google-fotos-tablet-design-2):
         // ratios are a peer section of rotate/flip in the right column —
@@ -1035,6 +1044,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             subEditing = isMarkupSubEditing(),
             fixedOptionsHeightPx = markupOptionsFixedHeightPx,
             subtoolsHeightPx = (48 * resources.displayMetrics.density).toInt(),
+        )
+        CenteredStripRow.apply(
+            markupToolsScroll,
+            markupToolsRow,
+            centred = appliedEditorMode != LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
         )
     }
 

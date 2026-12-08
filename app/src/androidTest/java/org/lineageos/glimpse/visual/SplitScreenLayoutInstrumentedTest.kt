@@ -20,6 +20,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
@@ -466,11 +467,21 @@ class SplitScreenLayoutInstrumentedTest {
                 val photoShown = crop.getDisplayBitmap() != null && photo.width() > 0f &&
                     photo.intersects(0f, 0f, crop.width.toFloat(), crop.height.toFloat())
                 val innerHeight = root.height - root.paddingTop - root.paddingBottom
+                // Round 15 ①: no floating spec badge over the crop frame; the
+                // spec is a one-line caption at the top of the tools column.
+                val badge = editor.findViewById<View>(R.id.specBadgeCard)
+                val captionId = editor.resources.getIdentifier("specCaptionText", "id", editor.packageName)
+                val caption = if (captionId != 0) editor.findViewById<TextView>(captionId) else null
+                // The whole spec must be readable: one line, nothing ellipsized.
+                val captionOk = caption != null && caption.isShown && caption.lineCount == 1 &&
+                    caption.layout != null && caption.layout.getEllipsisCount(0) == 0 &&
+                    caption.text.contains("mm") && caption.leftIn(root) >= preview.width - 3
+                val badgeHidden = !badge.isShown
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "crop=${crop.width}x${crop.height} frame=${frame.toShortString()} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} " +
                     "expected=$expected save=${saveRect.toShortString()} saveVisible=$saveVisible " +
-                    "photoShown=$photoShown"
+                    "photoShown=$photoShown badgeHidden=$badgeHidden caption=${caption?.text}/$captionOk"
                 root.width > 0 &&
                     abs(preview.width - expected) <= tolerance(root.width) &&
                     panel.leftIn(root) >= preview.width - 3 &&
@@ -480,7 +491,7 @@ class SplitScreenLayoutInstrumentedTest {
                     // ... and a crop frame at least 48dp tall inside the canvas.
                     frame.height() >= 48 * density && frame.top >= 0f &&
                     frame.bottom <= crop.height + 1f &&
-                    photoShown && saveVisible
+                    photoShown && saveVisible && badgeHidden && captionOk
             }
             status.append("idphoto ${pane.label}$suffix: $observed ok=$ok\n")
             capture("split-idphoto-${pane.label}$suffix")
