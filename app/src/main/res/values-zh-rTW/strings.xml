@@ -397,11 +397,7 @@
 
     <!-- GIF 編輯器（模組 7） -->
     <string name="gif_editor_title">編輯 GIF</string>
-    <string name="gif_editor_frames">逐幀</string>
-    <string name="gif_editor_speed">倍速</string>
     <string name="gif_editor_trim">剪輯</string>
-    <string name="gif_editor_slower">減速</string>
-    <string name="gif_editor_faster">加速</string>
     <string name="gif_editor_export">匯出 GIF</string>
     <string name="gif_editor_exporting">編碼 GIF 中…</string>
     <string name="gif_editor_exported">GIF 已匯出</string>

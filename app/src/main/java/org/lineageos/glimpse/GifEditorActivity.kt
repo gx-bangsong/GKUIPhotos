@@ -19,8 +19,6 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -37,6 +35,7 @@ import org.lineageos.glimpse.ui.MediaEditorFilterTab
 import org.lineageos.glimpse.ui.MediaEditorShell
 import org.lineageos.glimpse.ui.MediaEditorTabs
 import org.lineageos.glimpse.ui.views.TrimTimelineView
+import org.lineageos.glimpse.utils.media.FrameExporter
 import org.lineageos.glimpse.utils.media.GifCodec
 import org.lineageos.glimpse.utils.media.MediaColorGrade
 import org.lineageos.glimpse.utils.media.MediaEditGeometry
@@ -52,7 +51,10 @@ import kotlin.math.roundToLong
  * shell since round 15 ⑤ ([MediaEditorShell], ADR 0003). Round 16 gives it
  * the video editor's Google Photos layout:
  *  - the ▷ 0:00 ──●── playback bar under the canvas on every tab;
- *  - 【动图】 frame timeline with 剪辑 handles, frame scrubber and speed;
+ *  - 【动图】 frame timeline with 剪辑 handles; round 17: laid out like the
+ *    video's 【视频】 — the timeline is the progress bar ("00:00 / 00:05", a
+ *    round ▷ on the canvas, no playback bar), then 上一帧 / 下一帧 / 1X
+ *    (0.5X–4X) / 导出帧 (the frame as shot, as a new JPEG);
  *  - 【裁剪】 the image editor's crop row (拉直 ruler, 比例 / 旋转 / 自由, 重置);
  *  - 【调整】 对比度 / 饱和度 / 色温 and 【滤镜】;
  *  - tab pills at the bottom, above 取消 / 保存副本 (grey until there is an edit).
@@ -71,10 +73,7 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         scaleType = ImageView.ScaleType.FIT_CENTER
     } }
     private val timeline by lazy { findViewById<TrimTimelineView>(R.id.gifTrimTimeline) }
-    private val frameSeekBar by lazy { findViewById<SeekBar>(R.id.frameSeekBar) }
-    private val speedLabel by lazy { findViewById<TextView>(R.id.speedLabel) }
-    private val speedSlowerButton by lazy { findViewById<View>(R.id.speedSlowerButton) }
-    private val speedFasterButton by lazy { findViewById<View>(R.id.speedFasterButton) }
+    private val speedButton by lazy { findViewById<TextView>(R.id.gifSpeedButton) }
 
     private var sourceUri: Uri? = null
 
@@ -84,9 +83,13 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private var frameStartsMs: LongArray = LongArray(1)
     private var speedMultiplier = 1.0f
     private var exporting = false
+    private var exportingFrame = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var previewIndex = 0
+
+    /** The frame on the canvas (previewIndex is the next one while playing). */
+    private var shownIndex = 0
     private var isPlaying = false
 
     /** Frames kept by the 剪辑 handles. */
@@ -135,15 +138,18 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         }
         adjustTab = MediaEditorAdjustTab(findViewById(R.id.gifPageAdjust)) { applyColour() }
         filterTab = MediaEditorFilterTab(findViewById(R.id.gifPageFilter)) { applyColour() }
-        shell.fittedRows += findViewById<LinearLayout>(R.id.gifSpeedRow)
 
         shell.cancel.setOnClickListener { finish() }
         shell.save.setOnClickListener { onExport() }
         shell.save.isEnabled = false
 
-        speedSlowerButton.setOnClickListener { changeSpeed(faster = false) }
-        speedFasterButton.setOnClickListener { changeSpeed(faster = true) }
-        speedLabel.text = speedLabel(speedMultiplier)
+        shell.playbar.timeLabel = findViewById(R.id.gifTimeLabel)
+        shell.playbar.showTimelineMode(true)
+        speedButton.setOnClickListener { setSpeed(MediaEditGeometry.nextSpeed(speedMultiplier)) }
+        setSpeed(1f)
+        findViewById<View>(R.id.gifPrevFrameButton).setOnClickListener { stepFrame(-1) }
+        findViewById<View>(R.id.gifNextFrameButton).setOnClickListener { stepFrame(1) }
+        findViewById<View>(R.id.gifExportFrameButton).setOnClickListener { onExportFrame() }
         shell.playbar.onTogglePlay = {
             if (isPlaying) {
                 pausePreview()
@@ -183,18 +189,6 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             }
         }
 
-        frameSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser && frames.isNotEmpty()) {
-                    pausePreview()
-                    previewIndex = progress.coerceIn(0, frames.lastIndex)
-                    showFrame(previewIndex)
-                }
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) { pausePreview() }
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
         shell.loading.show()
         lifecycleScope.launch {
             val decoded = withContext(Dispatchers.Default) {
@@ -212,7 +206,6 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             frameStartsMs = LongArray(decoded.size + 1).also { starts ->
                 decoded.forEachIndexed { i, f -> starts[i + 1] = starts[i] + f.delayMs }
             }
-            frameSeekBar.max = frames.lastIndex
             val thumbs = thumbnails(decoded)
             timeline.setThumbnails(thumbs)
             thumbs.getOrNull(thumbs.size / 2)?.let { filterTab.setSample(it) }
@@ -239,9 +232,11 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     }
 
     private fun onTabSelected(index: Int) {
+        // Round 17: 【动图】 uses the timeline and the round ▷; other tabs the playback bar.
+        shell.playbar.showTimelineMode(index == TAB_ANIMATION)
         if (index == TAB_CROP) {
             pausePreview()
-            frames.getOrNull(previewIndex.coerceIn(0, frames.lastIndex.coerceAtLeast(0)))?.let {
+            frames.getOrNull(shownIndex.coerceIn(0, frames.lastIndex.coerceAtLeast(0)))?.let {
                 cropTab.setSourceFrame(it.bitmap)
             }
             cropTab.show()
@@ -301,22 +296,58 @@ class GifEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         preview.setImageBitmap(
             MediaFrameTransform.rotateAndCrop(frame.bitmap, cropTab.rotation, cropTab.straighten, crop),
         )
-        frameSeekBar.progress = index
+        shownIndex = index
         if (frames.size > 1) timeline.playheadFraction = index / frames.lastIndex.toFloat()
         val first = keptRange.first
         shell.playbar.setPosition(scaled((frameStartsMs[index] - frameStartsMs[first]).coerceAtLeast(0L)))
     }
 
-    private fun changeSpeed(faster: Boolean) {
-        speedMultiplier = MediaEditGeometry.stepSpeed(speedMultiplier, faster)
-        speedLabel.text = speedLabel(speedMultiplier)
+    /** 1X button: 0.5X → 1X → 1.5X → 2X → 4X (round 17, replaces 减速 / 加速). */
+    private fun setSpeed(next: Float) {
+        speedMultiplier = next
+        val label = MediaEditGeometry.speedLabel(next)
+        speedButton.text = label
+        speedButton.contentDescription = getString(R.string.media_editor_speed, label)
         updatePlaybarLength()
+        if (frames.isNotEmpty()) showFrame(shownIndex)
         updateSave()
     }
 
-    private fun speedLabel(s: Float): String {
-        val v = if (s == s.toInt().toFloat()) s.toInt().toString() else s.toString()
-        return "${v}x"
+    /** 上一帧 / 下一帧 inside the kept range (round 17, replaces the 逐帧 slider). */
+    private fun stepFrame(delta: Int) {
+        if (frames.isEmpty()) return
+        pausePreview()
+        val range = keptRange
+        val target = (shownIndex + delta).coerceIn(range.first, range.last)
+        previewIndex = target
+        showFrame(target)
+    }
+
+    /** 导出帧: the frame on the canvas, as decoded (no 裁剪 / 调整 / 滤镜), as a new JPEG. */
+    private fun onExportFrame() {
+        val frame = frames.getOrNull(shownIndex)?.bitmap ?: return
+        if (exportingFrame) return
+        exportingFrame = true
+        pausePreview()
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    FrameExporter.save(contentResolver, frame)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("GifEditorActivity", "Frame export failed", e)
+                    false
+                }
+            }
+            exportingFrame = false
+            Toast.makeText(
+                this@GifEditorActivity,
+                if (ok) R.string.media_editor_frame_exported else R.string.media_editor_frame_export_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 
     private fun startPreview() {

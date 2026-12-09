@@ -398,11 +398,7 @@
 
     <!-- GIF 编辑器（模块 7） -->
     <string name="gif_editor_title">编辑 GIF</string>
-    <string name="gif_editor_frames">逐帧</string>
-    <string name="gif_editor_speed">倍速</string>
     <string name="gif_editor_trim">剪辑</string>
-    <string name="gif_editor_slower">减速</string>
-    <string name="gif_editor_faster">加速</string>
     <string name="gif_editor_export">导出 GIF</string>
     <string name="gif_editor_exporting">正在编码 GIF…</string>
     <string name="gif_editor_exported">GIF 已导出</string>

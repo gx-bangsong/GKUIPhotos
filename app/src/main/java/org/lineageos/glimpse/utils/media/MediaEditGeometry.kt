@@ -242,20 +242,32 @@ object MediaEditGeometry {
     fun speedDelayMs(delayMs: Int, speed: Float): Int =
         (delayMs / speed.coerceAtLeast(0.01f)).roundToInt().coerceAtLeast(20)
 
-    /** Speed after one 减速 / 加速 step, kept within 0.25x .. 8x. */
-    fun stepSpeed(speed: Float, faster: Boolean): Float =
-        (if (faster) speed * 2f else speed / 2f).coerceIn(0.25f, 8f)
+    /** Round 17: speeds of the Google Photos style 1X button, in tap order. */
+    val SPEED_STEPS: List<Float> = listOf(0.5f, 1f, 1.5f, 2f, 4f)
 
-    /** Round 17: speeds of the 1X button (stub: round 17 test commit). */
-    val SPEED_STEPS: List<Float> = listOf(1f)
+    /** The speed after one tap; a speed that is not a step goes back to 1X. */
+    fun nextSpeed(speed: Float): Float {
+        val i = SPEED_STEPS.indexOfFirst { abs(it - speed) < 0.001f }
+        return if (i < 0) 1f else SPEED_STEPS[(i + 1) % SPEED_STEPS.size]
+    }
 
-    fun nextSpeed(speed: Float): Float = speed // Stub.
+    /** "1X", "0.5X", "1.5X". */
+    fun speedLabel(speed: Float): String {
+        val whole = speed.roundToInt()
+        return if (abs(speed - whole) < 0.001f) "${whole}X" else "${(speed * 10).roundToInt() / 10f}X"
+    }
 
-    fun speedLabel(speed: Float): String = "" // Stub.
+    /** Output time of a source frame at [ptsUs] once the trim starts at [startUs] and plays at [speed]. */
+    fun speedOutputUs(ptsUs: Long, startUs: Long, speed: Float): Long =
+        ((ptsUs - startUs) / speed.coerceAtLeast(0.01f).toDouble()).roundToLong()
 
-    fun speedOutputUs(ptsUs: Long, startUs: Long, speed: Float): Long = ptsUs - startUs // Stub.
+    /** A sped-up copy keeps at most [MAX_SPEED_FPS] frames a second. */
+    fun keepSpeedFrame(outputUs: Long, lastKeptUs: Long?): Boolean =
+        lastKeptUs == null || outputUs - lastKeptUs >= 1_000_000L / MAX_SPEED_FPS - 1
 
-    fun keepSpeedFrame(outputUs: Long, lastKeptUs: Long?): Boolean = true // Stub.
+    /** Frame rate of the copy: the source rate times [speed], at most [MAX_SPEED_FPS]. */
+    fun speedFrameRate(sourceFps: Int, speed: Float): Int =
+        (sourceFps * speed).roundToInt().coerceIn(1, MAX_SPEED_FPS)
 
-    fun speedFrameRate(sourceFps: Int, speed: Float): Int = sourceFps // Stub.
+    private const val MAX_SPEED_FPS = 60
 }

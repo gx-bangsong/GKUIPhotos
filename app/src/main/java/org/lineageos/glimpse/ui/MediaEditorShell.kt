@@ -46,8 +46,14 @@ class MediaEditorShell(private val activity: AppCompatActivity) {
     val crop: CropImageView = activity.findViewById(R.id.mediaEditorCrop)
     val loading: CircularProgressIndicator = activity.findViewById(R.id.mediaEditorLoading)
 
-    /** Round 16: ▷ 0:00 ──●── 1:21 under the canvas, on every tab. */
-    val playbar = MediaEditorPlaybar(activity.findViewById(R.id.mediaEditorPlaybar))
+    /**
+     * Round 16: ▷ 0:00 ──●── 1:21 under the canvas. Round 17: hidden on
+     * 【视频】/【动图】, where the round ▷ over the canvas plays / pauses.
+     */
+    val playbar = MediaEditorPlaybar(
+        activity.findViewById(R.id.mediaEditorPlaybar),
+        activity.findViewById(R.id.mediaEditorCenterPlay),
+    )
 
     /** Button rows stacked vertically when they do not fit the tools column. */
     val fittedRows = mutableListOf<LinearLayout>()
