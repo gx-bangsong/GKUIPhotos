@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.lineageos.glimpse.PickerStart
 import org.lineageos.glimpse.ViewActivity
 import org.lineageos.glimpse.ext.applicationContext
 import org.lineageos.glimpse.ext.asArray
@@ -160,20 +161,7 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
                 }
             }
 
-            val mimeType = intent.type?.let {
-                when (it) {
-                    MediaStore.Images.Media.CONTENT_TYPE -> MimeUtils.MIME_TYPE_IMAGE_ANY
-                    MediaStore.Video.Media.CONTENT_TYPE -> MimeUtils.MIME_TYPE_VIDEO_ANY
-
-                    MimeUtils.MIME_TYPE_ANY -> null
-
-                    else -> when {
-                        it.startsWith("image/") || it.startsWith("video/") -> it
-
-                        else -> null
-                    }
-                }
-            }
+            val pickFilter = PickerStart.filter(intent.type)
 
             when (intent.action) {
                 null,
@@ -223,8 +211,8 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
 
                 Intent.ACTION_GET_CONTENT,
                 Intent.ACTION_PICK -> ParsedIntent.PickIntent(
-                    mimeType?.let { MimeUtils.mimeTypeToMediaType(it) },
-                    mimeType?.takeUnless { it.endsWith("/*") },
+                    pickFilter.first,
+                    pickFilter.second,
                     intent.extras?.getBoolean(
                         Intent.EXTRA_ALLOW_MULTIPLE, false
                     ) ?: false,

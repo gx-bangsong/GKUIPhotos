@@ -1,0 +1,2 @@
+Physical size: 320x640
+Override size: 720x1520

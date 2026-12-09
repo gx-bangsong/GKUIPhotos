@@ -45,4 +45,7 @@
     <item name="gifSpeedButton" type="id" />
     <item name="gifExportFrameButton" type="id" />
     <item name="mediaEditorCenterPlay" type="id" />
+    <!-- Round 18: the picker's own title bar and its 相册 button. -->
+    <item name="pickerAppBarLayout" type="id" />
+    <item name="pickerAlbums" type="id" />
 </resources>

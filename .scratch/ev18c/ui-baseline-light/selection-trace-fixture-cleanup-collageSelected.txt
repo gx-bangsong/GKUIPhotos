@@ -1,0 +1,1 @@
+test=collageSelected found=0 deleted=0

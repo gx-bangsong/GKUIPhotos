@@ -432,9 +432,7 @@
     <!-- Oppo ColorOS 風格私密相簿與證件夾 -->
     <string name="privacy_security_title">隱私與安全</string>
     <string name="privacy_locked_album">私密相簿</string>
-    <string name="privacy_locked_album_desc">需驗證隱私密碼，安全隔離私密照片與影片</string>
     <string name="privacy_id_licenses_title">證件夾</string>
-    <string name="privacy_id_licenses_desc">安全加密儲存並隨時檢視身分證、駕照等證件照片</string>
     <string name="privacy_pin_create_title">設定隱私密碼</string>
     <string name="privacy_pin_create_subtitle">請輸入 4 到 6 位數字隱私密碼</string>
     <string name="privacy_pin_confirm_title">確認隱私密碼</string>

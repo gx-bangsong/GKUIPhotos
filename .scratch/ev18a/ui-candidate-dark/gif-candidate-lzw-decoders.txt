@@ -1,0 +1,13 @@
+solid_codes2 size=3x1 colours=1 m=2 dataCodes=2 rule=conformant observed=conformant ruleMatches=true maxCodeWidth=3 clearCodes=1 endCode=end compared=3/3 disagreements=0 first=[] issues=[] glide=ok
+solid_codes3 size=4x1 colours=1 m=2 dataCodes=3 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=3 clearCodes=1 endCode=end compared=4/4 disagreements=0 first=[] issues=[] glide=ok
+solid_codes4 size=7x1 colours=1 m=2 dataCodes=4 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=4 clearCodes=1 endCode=end compared=7/7 disagreements=0 first=[] issues=[] glide=ok
+solid64 size=64x64 colours=1 m=2 dataCodes=91 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=7 clearCodes=1 endCode=end compared=4096/4096 disagreements=0 first=[] issues=[] glide=ok
+two64 size=64x64 colours=2 m=2 dataCodes=618 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=10 clearCodes=1 endCode=end compared=4096/4096 disagreements=0 first=[] issues=[] glide=ok
+walk254 size=254x1 colours=254 m=8 dataCodes=254 rule=conformant observed=conformant ruleMatches=true maxCodeWidth=9 clearCodes=1 endCode=end compared=254/254 disagreements=0 first=[] issues=[] glide=ok
+walk255 size=255x1 colours=255 m=8 dataCodes=255 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=9 clearCodes=1 endCode=end compared=255/255 disagreements=0 first=[] issues=[] glide=ok
+walk256 size=256x1 colours=256 m=8 dataCodes=256 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=10 clearCodes=1 endCode=end compared=256/256 disagreements=0 first=[] issues=[] glide=ok
+walk767 size=767x1 colours=256 m=8 dataCodes=767 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=10 clearCodes=1 endCode=end compared=767/767 disagreements=0 first=[] issues=[] glide=ok
+walk768 size=768x1 colours=256 m=8 dataCodes=768 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=11 clearCodes=1 endCode=end compared=768/768 disagreements=0 first=[] issues=[] glide=ok
+walk1791 size=1791x1 colours=256 m=8 dataCodes=1791 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=11 clearCodes=1 endCode=end compared=1791/1791 disagreements=0 first=[] issues=[] glide=ok
+walk1792 size=1792x1 colours=256 m=8 dataCodes=1792 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=12 clearCodes=1 endCode=end compared=1792/1792 disagreements=0 first=[] issues=[] glide=ok
+random256 size=128x96 colours=256 m=8 dataCodes=11950 rule=breaks observed=conformant ruleMatches=false maxCodeWidth=12 clearCodes=4 endCode=end compared=12288/12288 disagreements=0 first=[] issues=[] glide=ok

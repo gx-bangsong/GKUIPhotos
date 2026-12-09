@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:51.669Z" hostname="runnervm5g69j" time="0.05">
+  <properties/>
+  <testcase name="insertFailureHasNothingToDelete" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.017"/>
+  <testcase name="cancellationWithFailingDeleteKeepsTheCancellation" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.018"/>
+  <testcase name="deleteFailureIsSuppressedAndDoesNotReplaceTheOriginal" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.001"/>
+  <testcase name="writeFailureDeletesTheRowAndRethrowsTheOriginal" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.0"/>
+  <testcase name="cancellationBeforeInsertCreatesNoRow" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.0"/>
+  <testcase name="successPublishesAndKeepsTheRow" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.001"/>
+  <testcase name="cancellationDuringWriteDeletesInNonCancellableContextAndRethrows" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.011"/>
+  <testcase name="publishFailureDeletesTheRow" classname="org.lineageos.glimpse.utils.media.PendingMediaStoreWriteTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

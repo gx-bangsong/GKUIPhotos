@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:50.083Z" hostname="runnervm5g69j" time="0.102">
+  <properties/>
+  <testcase name="malformedOrIncompleteImportDoesNotChangeExistingRules" classname="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" time="0.03"/>
+  <testcase name="builtInRulesCannotBeDeletedOrRemovedByImport" classname="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" time="0.018"/>
+  <testcase name="overwriteReplacesExistingCustomRulesButKeepsBuiltIns" classname="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" time="0.016"/>
+  <testcase name="mergeKeepsExistingCustomRulesAndAddsImportedRules" classname="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" time="0.019"/>
+  <testcase name="exportThenOverwriteImportPreservesRules" classname="org.lineageos.glimpse.utils.media.SourceAlbumRulesRepositoryTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

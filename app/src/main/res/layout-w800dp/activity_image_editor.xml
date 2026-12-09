@@ -136,6 +136,8 @@
                         android:gravity="center"
                         android:orientation="horizontal">
 
+                        <!-- Round 18: 比例 / 旋转 / 翻转 are bare line icons like the video
+                             editor (no circle, no label); 重置 stays text. -->
                         <!-- Crop Ratio Item -->
                         <LinearLayout
                             android:id="@+id/cropRatioItem"
@@ -144,32 +146,20 @@
                             android:layout_marginHorizontal="0dp"
                             android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
+                            android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
+                            android:contentDescription="@string/editor_crop_aspect_ratios"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="vertical">
 
-                            <FrameLayout
-                                android:layout_width="@dimen/editor_tool_touch_size"
-                                android:layout_height="@dimen/editor_tool_touch_size"
-                                android:background="@drawable/bg_circle_tool">
-
-                                <ImageView
-                                    android:layout_width="@dimen/editor_tool_icon_size"
-                                    android:layout_height="@dimen/editor_tool_icon_size"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_crop_ratio"
-                                    app:tint="@android:color/white" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:id="@+id/cropRatioLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                                android:text="@string/editor_crop_free"
-                                android:textColor="#B0B0B0"
-                                android:textSize="@dimen/editor_tool_label_size" />
+                            <ImageView
+                                android:importantForAccessibility="no"
+                                android:layout_width="@dimen/editor_tool_icon_size"
+                                android:layout_height="@dimen/editor_tool_icon_size"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_crop_ratio"
+                                app:tint="@android:color/white" />
                         </LinearLayout>
 
                         <!-- Rotate Item -->
@@ -180,31 +170,20 @@
                             android:layout_marginHorizontal="0dp"
                             android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
+                            android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
+                            android:contentDescription="@string/editor_rotate"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="vertical">
 
-                            <FrameLayout
-                                android:layout_width="@dimen/editor_tool_touch_size"
-                                android:layout_height="@dimen/editor_tool_touch_size"
-                                android:background="@drawable/bg_circle_tool">
-
-                                <ImageView
-                                    android:layout_width="@dimen/editor_tool_icon_size"
-                                    android:layout_height="@dimen/editor_tool_icon_size"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_rotate"
-                                    app:tint="@android:color/white" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                                android:text="@string/editor_rotate"
-                                android:textColor="#B0B0B0"
-                                android:textSize="@dimen/editor_tool_label_size" />
+                            <ImageView
+                                android:importantForAccessibility="no"
+                                android:layout_width="@dimen/editor_tool_icon_size"
+                                android:layout_height="@dimen/editor_tool_icon_size"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_rotate"
+                                app:tint="@android:color/white" />
                         </LinearLayout>
 
                         <!-- Flip Item -->
@@ -215,33 +194,21 @@
                             android:layout_marginHorizontal="0dp"
                             android:minWidth="50dp"
                             android:minHeight="@dimen/editor_tool_touch_size"
+                            android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
+                            android:contentDescription="@string/editor_flip"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="vertical">
 
-                            <FrameLayout
-                                android:layout_width="@dimen/editor_tool_touch_size"
-                                android:layout_height="@dimen/editor_tool_touch_size"
-                                android:background="@drawable/bg_circle_tool">
-
-                                <ImageView
-                                    android:id="@+id/cropFlipIcon"
-                                    android:layout_width="@dimen/editor_tool_icon_size"
-                                    android:layout_height="@dimen/editor_tool_icon_size"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_flip"
-                                    app:tint="@android:color/white" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:id="@+id/cropFlipLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                                android:text="@string/editor_flip"
-                                android:textColor="#B0B0B0"
-                                android:textSize="@dimen/editor_tool_label_size" />
+                            <ImageView
+                                android:id="@+id/cropFlipIcon"
+                                android:importantForAccessibility="no"
+                                android:layout_width="@dimen/editor_tool_icon_size"
+                                android:layout_height="@dimen/editor_tool_icon_size"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_flip"
+                                app:tint="@android:color/white" />
                         </LinearLayout>
 
                         <!-- Reset Crop Item -->

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.LargeScreenLayoutTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:46.532Z" hostname="runnervm5g69j" time="0.01">
+  <properties/>
+  <testcase name="toolboxCapsulesCompactOnSplitScreenAndShortOrNarrowWindows" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="dynamicHalfWindowCompactFiresWhenTheNaturalDeckOutgrowsThePane" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="toolboxCapsulesHideOnlyWhenThePaneHasNoRoomBetweenTheBars" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="compactDeckKeepsAtLeastHalfTheWindowAsVisibleCanvas" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="wideWindowGateOpensAt600dp" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="splitScreenQuarterAndHalfHeightPanesBorrowTwoColumnForTheImageEditor" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="gridSpanRejectsInvalidArguments" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.001"/>
+  <testcase name="gridSpanIsTheFloorOfTheThumbnailPitchWithoutACap" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="everySplitScreenPaneIsTwoColumnForTheGifAndImageEditors" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="subEditBarGoesIconOnlyInANarrowToolsColumn" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="editorModeSplitsOnlyAtTheWidthAndHeightBreakpoints" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.001"/>
+  <testcase name="controlRowStacksOnlyWhenItsNaturalWidthDoesNotFit" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <testcase name="canvasFractionKeepsAUsableToolsColumnOnNarrowPanes" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.004"/>
+  <testcase name="bottomSheetContentWidthCapsOnlyWhenTheWindowIsWiderThanTheCap" classname="org.lineageos.glimpse.ui.LargeScreenLayoutTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

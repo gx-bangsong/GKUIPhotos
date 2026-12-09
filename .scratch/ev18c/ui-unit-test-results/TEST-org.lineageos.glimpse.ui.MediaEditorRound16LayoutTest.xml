@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.MediaEditorRound16LayoutTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:48.089Z" hostname="runnervm5g69j" time="0.266">
+  <properties/>
+  <testcase name="tabsSitAtTheBottomAboveCancelAndSaveCopy" classname="org.lineageos.glimpse.ui.MediaEditorRound16LayoutTest" time="0.164"/>
+  <testcase name="theCropPageIsTheImageEditorCropRow" classname="org.lineageos.glimpse.ui.MediaEditorRound16LayoutTest" time="0.031"/>
+  <testcase name="thePlaybackBarShowsTimesAndState" classname="org.lineageos.glimpse.ui.MediaEditorRound16LayoutTest" time="0.07"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

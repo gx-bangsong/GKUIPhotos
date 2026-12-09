@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:47.616Z" hostname="runnervm5g69j" time="0.365">
+  <properties/>
+  <testcase name="theGridOnlyAppliesToTheMainPanelOfTheToolsColumn" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.025"/>
+  <testcase name="singleColumnKeepsThePillInTheHistoryBarAndAFixedOptionsViewport" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.092"/>
+  <testcase name="aShortSplitPaneGetsCompactCellsThatFitAllThreeRows" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.02"/>
+  <testcase name="twoColumnToolsColumnStartsBelowTheStatusBarWithTheIconRowHidden" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.021"/>
+  <testcase name="anOpenToolSwitchesInOneRowAboveThePillAndTheOptions" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.076"/>
+  <testcase name="mainPanelIsATwoByThreeGridWithTheLastToolUnderTheFirstColumn" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.027"/>
+  <testcase name="theMainPanelKeepsTheGridHost" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.078"/>
+  <testcase name="refillingTheGridReplacesThePreviousCells" classname="org.lineageos.glimpse.ui.MarkupPanelLayoutTest" time="0.026"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

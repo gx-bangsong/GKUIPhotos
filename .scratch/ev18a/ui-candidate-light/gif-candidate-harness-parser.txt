@@ -1,0 +1,4 @@
+solid1: GIF89a 64x64 frames=2 descriptors=2 gce=2 loopBlock=true loopCount=0 rawDelays=[4, 6] totalCs=10 trailingBytes=0 lzwError=none minCodeSize=[2] maxCodeWidth=7 clearCodes=[1, 1]
+two2: GIF89a 64x64 frames=2 descriptors=2 gce=2 loopBlock=true loopCount=0 rawDelays=[4, 6] totalCs=10 trailingBytes=0 lzwError=none minCodeSize=[2] maxCodeWidth=10 clearCodes=[1, 1]
+random256: GIF89a 128x96 frames=2 descriptors=2 gce=2 loopBlock=true loopCount=0 rawDelays=[4, 6] totalCs=10 trailingBytes=0 lzwError=none minCodeSize=[8] maxCodeWidth=12 clearCodes=[4, 4]
+gradient256: GIF89a 240x135 frames=2 descriptors=2 gce=2 loopBlock=true loopCount=0 rawDelays=[4, 6] totalCs=10 trailingBytes=0 lzwError=none minCodeSize=[8] maxCodeWidth=12 clearCodes=[1, 1]

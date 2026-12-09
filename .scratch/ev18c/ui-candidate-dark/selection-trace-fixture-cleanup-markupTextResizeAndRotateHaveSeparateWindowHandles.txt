@@ -1,0 +1,1 @@
+test=markupTextResizeAndRotateHaveSeparateWindowHandles found=0 deleted=0

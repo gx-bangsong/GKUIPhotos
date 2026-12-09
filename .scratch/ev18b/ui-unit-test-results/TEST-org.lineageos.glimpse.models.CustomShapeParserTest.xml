@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.models.CustomShapeParserTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:44.231Z" hostname="runnervm5g69j" time="0.024">
+  <properties/>
+  <testcase name="testUnsupportedCommandFailsGracefully" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.009"/>
+  <testcase name="testCustomShapeSerializationRoundTrip" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.001"/>
+  <testcase name="testParseJsonCoordinatesArray" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.003"/>
+  <testcase name="testOversizedInputFails" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.005"/>
+  <testcase name="testParseSimpleSvgPath" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.003"/>
+  <testcase name="testParseJsonPolygonFormat" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.001"/>
+  <testcase name="testDegenerateZeroDimensionShapeFails" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.0"/>
+  <testcase name="testParseRawPathDataString" classname="org.lineageos.glimpse.models.CustomShapeParserTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

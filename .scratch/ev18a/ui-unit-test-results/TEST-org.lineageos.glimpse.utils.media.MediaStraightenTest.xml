@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.MediaStraightenTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:09:06.968Z" hostname="runnervm5g69j" time="0.004">
+  <properties/>
+  <testcase name="straightenedSizeIsTheBoxAroundTheTurnedFrame" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.0"/>
+  <testcase name="quarterTurnsKeepTheRound15CropMaths" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.001"/>
+  <testcase name="thePreviewTurnsThePlayerByTheStraightenAngle" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.0"/>
+  <testcase name="aStraightenedExportStaysInsideTheFrame" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.001"/>
+  <testcase name="withoutEditsTheExporterSamplesTheWholeCodedFrame" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.0"/>
+  <testcase name="theStraightenCropNeverShowsAnEmptyCorner" classname="org.lineageos.glimpse.utils.media.MediaStraightenTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

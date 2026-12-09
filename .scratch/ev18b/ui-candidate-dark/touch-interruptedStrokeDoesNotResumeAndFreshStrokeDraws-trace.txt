@@ -1,0 +1,16 @@
+sourceSha=d1bdc5219c47f72857546f3f35c2d277721a4883
+System UiAutomation events; screen pixels and image-base pixels
+preview left=0 top=0 width=720 height=1196
+initial viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+event action=0 down=290895 time=290895 pointers=[(330.0, 598.0)]
+event action=2 down=290895 time=290955 pointers=[(340.0, 603.0)]
+event action=261 down=290895 time=291001 pointers=[(340.0, 603.0), (405.0, 603.0)]
+event action=2 down=290895 time=291045 pointers=[(330.0, 603.0), (425.0, 603.0)]
+event action=262 down=290895 time=291339 pointers=[(330.0, 603.0), (425.0, 603.0)]
+event action=2 down=290895 time=291381 pointers=[(380.0, 618.0)]
+event action=1 down=290895 time=291439 pointers=[(380.0, 618.0)]
+event action=0 down=291486 time=291486 pointers=[(330.0, 598.0)]
+event action=2 down=291486 time=291537 pointers=[(360.0, 598.0)]
+event action=1 down=291486 time=291585 pointers=[(390.0, 598.0)]
+after fresh stroke viewport=(1.3125, 0.0, 0.0) baseToView=[1.9182601, 0.0, -131.84256, 0.0, 1.9182601, 106.925476, 0.0, 0.0, 1.0]
+annotation[0]=RectF(240.76118, 255.99947, 272.03952, 255.99947)

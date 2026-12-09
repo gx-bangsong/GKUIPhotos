@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.Round18LayoutTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:49.824Z" hostname="runnervm5g69j" time="0.343">
+  <properties/>
+  <testcase name="pickerStartsOnAllPhotosWithTheRequestedType" classname="org.lineageos.glimpse.ui.Round18LayoutTest" time="0.029"/>
+  <testcase name="imageCropRowIsBareIcons" classname="org.lineageos.glimpse.ui.Round18LayoutTest" time="0.074"/>
+  <testcase name="privateLibraryRowsHaveNoDescription" classname="org.lineageos.glimpse.ui.Round18LayoutTest" time="0.092"/>
+  <testcase name="imageCropRowIsBareIconsInTheWideTree" classname="org.lineageos.glimpse.ui.Round18LayoutTest" time="0.08"/>
+  <testcase name="pickerTitleBarDoesNotPushThePagesOffScreen" classname="org.lineageos.glimpse.ui.Round18LayoutTest" time="0.067"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

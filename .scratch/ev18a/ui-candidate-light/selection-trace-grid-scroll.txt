@@ -1,0 +1,1 @@
+gridPos=[0, 0] gridSize=720x1520 gridVisible=Rect(0, 0 - 720, 1520) paddingTop=80 paddingBottom=153 canScrollDown=false sheetPos=[40, 1367] sheetVisible=Rect(40, 1367 - 680, 1520) lastPos=[242, 1202] lastSize=118x118 lastVisible=Rect(242, 1202 - 360, 1320) lastShown=true
