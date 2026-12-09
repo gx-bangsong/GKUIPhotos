@@ -5,100 +5,67 @@
 -->
 <!-- Round 15 ⑤: the GIF editor's pages in the shared media editor shell.
      Round 16: 【动图】 (frame timeline with 剪辑, speed), 【裁剪】, 【调整】,
-     【滤镜】 like the video editor; play / pause is on the playback bar. -->
+     【滤镜】 like the video editor; play / pause is on the playback bar.
+     Round 17: 【动图】 is laid out like 【视频】 (timeline, time, one icon row). -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 【动图】 -->
+    <!-- 【动图】 (round 17): like 【视频】, with 上一帧 / 下一帧 instead of 静音 (no frame slider: it repeated the playback bar). -->
     <LinearLayout
         android:id="@+id/gifPageAnimation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
+        <org.lineageos.glimpse.ui.views.TrimTimelineView
+            android:id="@+id/gifTrimTimeline"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <org.lineageos.glimpse.ui.views.TrimTimelineView
-                android:id="@+id/gifTrimTimeline"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="1"
-                android:contentDescription="@string/gif_editor_trim" />
-        </LinearLayout>
+            android:layout_height="56dp"
+            android:contentDescription="@string/gif_editor_trim" />
 
         <TextView
+            android:id="@+id/gifTimeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_horizontal"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@android:color/white"
+            tools:text="00:00 / 00:05" />
+
+        <LinearLayout
+            android:id="@+id/gifToolsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:gravity="center_horizontal"
-            android:text="@string/media_editor_trim_hint"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="#C4C7C5" />
-
-        <!-- Frame scrubber (逐帧预览) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/gif_editor_frames"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="@android:color/white" />
-
-        <SeekBar
-            android:id="@+id/frameSeekBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/gif_editor_speed"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="@android:color/white" />
-
-        <LinearLayout
-            android:id="@+id/gifSpeedRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/speedSlowerButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/gif_editor_slower"
-                android:textColor="@android:color/white"
-                app:icon="@drawable/ic_speed"
-                app:iconTint="@android:color/white"
-                app:strokeColor="@android:color/white" />
+            <ImageButton
+                android:id="@+id/gifPrevFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/gif_editor_prev_frame"
+                android:src="@drawable/ic_frame_previous" />
+
+            <ImageButton
+                android:id="@+id/gifNextFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/gif_editor_next_frame"
+                android:src="@drawable/ic_frame_next" />
 
             <TextView
-                android:id="@+id/speedLabel"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="1x"
-                android:textColor="@android:color/white" />
+                android:id="@+id/gifSpeedButton"
+                style="@style/MediaEditorSpeedTool"
+                android:text="1X"
+                tools:ignore="HardcodedText" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/speedFasterButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/gif_editor_faster"
-                android:textColor="@android:color/white"
-                app:icon="@drawable/ic_speed"
-                app:iconTint="@android:color/white"
-                app:strokeColor="@android:color/white" />
+            <ImageButton
+                android:id="@+id/gifExportFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/media_editor_export_frame"
+                android:src="@drawable/ic_export_frame" />
         </LinearLayout>
     </LinearLayout>
 

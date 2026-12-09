@@ -5,10 +5,13 @@
 
 package org.lineageos.glimpse.ui
 
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.RectF
 import android.view.View
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.doOnNextLayout
@@ -31,6 +34,8 @@ import kotlin.math.roundToInt
  * starts as the largest one with no empty corner
  * ([MediaEditGeometry.inscribedHeight]). [currentCrop] is normalized to
  * that box, which is what the preview and the exporters expect.
+ *
+ * Round 17: 比例 / 旋转 / 自由 are bare line icons like Google Photos in portrait.
  */
 class MediaEditorCropTab(
     private val crop: CropImageView,
@@ -39,8 +44,8 @@ class MediaEditorCropTab(
     private val context = page.context
     private val angleText: TextView = page.findViewById(R.id.mediaEditorAngleText)
     private val ruler: AngleRulerView = page.findViewById(R.id.mediaEditorAngleRuler)
-    private val ratioLabel: TextView = page.findViewById(R.id.mediaEditorRatioLabel)
-    private val freeCircle: View = page.findViewById(R.id.mediaEditorFreeCircle)
+    private val ratioItem: View = page.findViewById(R.id.mediaEditorRatioItem)
+    private val freeIcon: ImageView = page.findViewById(R.id.mediaEditorFreeIcon)
 
     /** Quarter turns chosen with 旋转 (0 / 90 / 180 / 270, clockwise). */
     var rotation = 0
@@ -175,9 +180,10 @@ class MediaEditorCropTab(
             "%.1f".format(java.util.Locale.ROOT, straighten)
         }
         angleText.text = "$deg°"
-        ratioLabel.text = pick.label
-        freeCircle.setBackgroundResource(
-            if (pick.ratio <= 0.01f) R.drawable.bg_circle_tool_active else R.drawable.bg_circle_tool,
+        // Round 17: bare icons; the ratio goes into the TalkBack name, 自由 turns blue while on.
+        ratioItem.contentDescription = "${context.getString(R.string.editor_crop_aspect_ratios)}: ${pick.label}"
+        freeIcon.imageTintList = ColorStateList.valueOf(
+            if (pick.ratio <= 0.01f) ACTIVE_TINT else Color.WHITE,
         )
     }
 
@@ -212,5 +218,9 @@ class MediaEditorCropTab(
         val fit = MediaEditGeometry.inscribedHeight(baseWidth, baseHeight, box.width() / box.height(), straighten)
         val scale = box.height() / fit
         crop.setTransformState(scale, box.centerX() - crop.width / 2f, box.centerY() - crop.height / 2f)
+    }
+
+    private companion object {
+        val ACTIVE_TINT = Color.parseColor("#A8C7FA")
     }
 }

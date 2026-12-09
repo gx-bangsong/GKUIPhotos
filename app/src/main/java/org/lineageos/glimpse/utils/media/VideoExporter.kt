@@ -32,6 +32,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.CancellationException
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -48,6 +49,8 @@ import kotlin.math.roundToInt
  *   ([MediaEditGeometry.sampleQuad]); samples outside the frame are black.
  * - 调整 / 滤镜 (round 16): one 4x5 colour matrix ([MediaColorGrade]) in
  *   the fragment shader.
+ * - 变速 (round 17): frame times are divided by the speed (at most 60 fps,
+ *   extra frames dropped); a sped-up or slowed-down copy has no audio.
  *
  * Output is H.264 MP4. Runs on the calling (background) thread.
  */
@@ -69,7 +72,12 @@ object VideoExporter {
         val straighten: Float = 0f,
         /** 调整 + 滤镜 as a 4x5 colour matrix; null = colours untouched. */
         val colorMatrix: FloatArray? = null,
-    )
+        /** 1X button: 0.5 .. 4; anything but 1 drops the audio. */
+        val speed: Float = 1f,
+    ) {
+        /** Audio is copied only at 1X and when not muted. */
+        val keepsAudio: Boolean get() = !mute && abs(speed - 1f) < 0.001f
+    }
 
     fun export(
         context: Context,
@@ -101,7 +109,12 @@ object VideoExporter {
             )
             val outW = quad.width
             val outH = quad.height
-            val fps = (intOrNull(inFormat, MediaFormat.KEY_FRAME_RATE) ?: 30).coerceIn(1, 120)
+            val sourceFps = (intOrNull(inFormat, MediaFormat.KEY_FRAME_RATE) ?: 30).coerceIn(1, 120)
+            val fps = if (abs(request.speed - 1f) < 0.001f) {
+                sourceFps
+            } else {
+                MediaEditGeometry.speedFrameRate(sourceFps, request.speed)
+            }
 
             val outFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, outW, outH).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
@@ -124,7 +137,7 @@ object VideoExporter {
             dec.start()
 
             var audioFormat: MediaFormat? = null
-            if (!request.mute) {
+            if (request.keepsAudio) {
                 val ex = MediaExtractor()
                 ex.setDataSource(context, request.source, null)
                 val track = findTrack(ex, "audio/")
@@ -149,6 +162,7 @@ object VideoExporter {
             var videoOut = -1
             var audioOut = -1
             var lastActivity = SystemClock.uptimeMillis()
+            var lastKeptUs: Long? = null
             val span = (request.endUs - request.startUs).coerceAtLeast(1L).toFloat()
 
             while (!encoderDone) {
@@ -209,12 +223,15 @@ object VideoExporter {
                     if (index >= 0) {
                         val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                         val pts = info.presentationTimeUs
-                        val render = info.size > 0 && pts >= request.startUs && pts < request.endUs
+                        val outUs = MediaEditGeometry.speedOutputUs(pts, request.startUs, request.speed)
+                        val render = info.size > 0 && pts >= request.startUs && pts < request.endUs &&
+                            (request.speed <= 1f || MediaEditGeometry.keepSpeedFrame(outUs, lastKeptUs))
                         dec.releaseOutputBuffer(index, render)
                         if (render) {
+                            lastKeptUs = outUs
                             gl.awaitNewImage()
                             gl.drawFrame()
-                            gl.setPresentationTime((pts - request.startUs) * 1000L)
+                            gl.setPresentationTime(outUs * 1000L)
                             gl.swapBuffers()
                             onProgress(((pts - request.startUs) / span).coerceIn(0f, 1f))
                         }

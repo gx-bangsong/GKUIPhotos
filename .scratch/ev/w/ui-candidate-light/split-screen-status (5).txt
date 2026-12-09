@@ -1,0 +1,20 @@
+display=720x1520 density=1.0
+am start (quarter): Status: ok
+gif pane=quarter bounds=[0,0][720,380] multiWindow=true window=720x380dp
+gif quarter: root=720x380 preview=520x380 panelLeft=520 panel=200x324 expected=520 buttonLines=1,1 tabs=true split=true
+am start (half): Status: ok
+gif pane=half bounds=[0,0][720,760] multiWindow=true window=720x760dp
+gif half: root=720x760 preview=520x760 panelLeft=520 panel=200x704 expected=520 buttonLines=1,1 tabs=true split=true
+am start (side): Status: ok
+gif pane=side bounds=[0,0][360,1520] multiWindow=true window=360x1520dp
+gif side: root=360x1520 preview=160x1520 panelLeft=160 panel=200x1464 expected=160 buttonLines=1,1 tabs=true split=true
+density override: 299dpi
+am start (quarter): Status: ok
+gif pane=quarter bounds=[0,0][720,380] multiWindow=true window=385x220dp
+gif quarter-phone: root=720x411 preview=346x411 panelLeft=346 panel=374x306 expected=346 buttonLines=1,1 tabs=true split=true
+am start (half): Status: ok
+gif pane=half bounds=[0,0][720,760] multiWindow=true window=385x407dp
+gif half-phone: root=720x760 preview=346x760 panelLeft=346 panel=374x655 expected=346 buttonLines=1,1 tabs=true split=true
+am start (oneplus): Status: ok
+gif pane=oneplus bounds=[0,0][720,471] multiWindow=true window=385x252dp
+gif oneplus-phone: root=720x471 preview=346x471 panelLeft=346 panel=374x366 expected=346 buttonLines=1,1 tabs=true split=true

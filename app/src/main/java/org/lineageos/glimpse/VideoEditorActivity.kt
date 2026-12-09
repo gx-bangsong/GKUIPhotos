@@ -21,10 +21,11 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import android.text.format.DateUtils
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.TextureView
+import android.view.View
+import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -36,7 +37,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,6 +47,7 @@ import org.lineageos.glimpse.ui.MediaEditorFilterTab
 import org.lineageos.glimpse.ui.MediaEditorShell
 import org.lineageos.glimpse.ui.MediaEditorTabs
 import org.lineageos.glimpse.ui.views.TrimTimelineView
+import org.lineageos.glimpse.utils.media.FrameExporter
 import org.lineageos.glimpse.utils.media.MediaColorGrade
 import org.lineageos.glimpse.utils.media.MediaEditGeometry
 import org.lineageos.glimpse.utils.media.MediaEditState
@@ -62,6 +63,9 @@ import kotlin.math.roundToLong
  * the Google Photos layout more closely:
  *  - a ▷ 0:00 ──●── playback bar under the canvas on every tab;
  *  - 【视频】 thumbnail timeline with 剪辑 handles and 静音;
+ *  - round 17: on 【视频】 the timeline is the progress bar ("00:00 / 00:05"
+ *    under it, a round ▷ on the canvas, no playback bar), with 静音 / 1X
+ *    (0.5X–4X; not 1X = no sound) / 导出帧 (the raw frame as a new JPEG);
  *  - 【裁剪】 the image editor's crop row: 0° ruler (拉直), 比例 / 旋转 / 自由, 重置;
  *  - 【调整】 对比度 / 饱和度 / 色温 and 【滤镜】, previewed live on the player;
  *  - the tab pills at the bottom, above 取消 / 保存副本, which stays grey
@@ -81,8 +85,9 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private val cropContainer by lazy { findViewById<FrameLayout>(R.id.videoCropContainer) }
     private val playerView by lazy { findViewById<PlayerView>(R.id.videoPlayerView) }
     private val timeline by lazy { findViewById<TrimTimelineView>(R.id.videoTrimTimeline) }
-    private val muteButton by lazy { findViewById<MaterialButton>(R.id.videoMuteButton) }
-    private val trimLabel by lazy { findViewById<TextView>(R.id.videoTrimLabel) }
+    private val muteButton by lazy { findViewById<ImageButton>(R.id.videoMuteButton) }
+    private val speedButton by lazy { findViewById<TextView>(R.id.videoSpeedButton) }
+    private val exportFrameButton by lazy { findViewById<View>(R.id.videoExportFrameButton) }
 
     private lateinit var sourceUri: Uri
     private var durationMs = 0L
@@ -91,7 +96,9 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private var videoWidth = 0
     private var videoHeight = 0
     private var muted = false
+    private var speed = 1f
     private var exporting = false
+    private var exportingFrame = false
     private var loaded = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -167,6 +174,11 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             player?.seekTo((startMs + offsetMs).coerceIn(startMs, endMs))
         }
         muteButton.setOnClickListener { setMuted(!muted) }
+        shell.playbar.timeLabel = findViewById(R.id.videoTimeLabel)
+        shell.playbar.showTimelineMode(true)
+        speedButton.setOnClickListener { setSpeed(MediaEditGeometry.nextSpeed(speed)) }
+        setSpeed(1f)
+        exportFrameButton.setOnClickListener { onExportFrame() }
         timeline.onRangeChanged = { start, end, fromUser ->
             updateTrimLabel()
             if (fromUser && durationMs > 0) {
@@ -200,7 +212,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             layoutPreview()
             loaded = true
             updateSave()
-            exo.playWhenReady = true
+            // Round 17: opens paused on the first frame, like Google Photos.
         }
         handler.post(ticker)
     }
@@ -277,11 +289,6 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     private fun updateTrimLabel() {
         if (durationMs <= 0) return
         val (startMs, endMs) = trimRangeMs()
-        trimLabel.text = getString(
-            R.string.video_editor_trim_range,
-            DateUtils.formatElapsedTime(startMs / 1000),
-            DateUtils.formatElapsedTime(endMs / 1000),
-        )
         shell.playbar.setLength(endMs - startMs)
     }
 
@@ -299,12 +306,70 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
 
     private fun setMuted(mute: Boolean) {
         muted = mute
-        player?.volume = if (mute) 0f else 1f
+        updateSound()
         muteButton.isSelected = mute
-        muteButton.setIconResource(if (mute) R.drawable.ic_volume_off else R.drawable.ic_volume_up)
+        muteButton.setImageResource(if (mute) R.drawable.ic_volume_off else R.drawable.ic_volume_up)
         muteButton.contentDescription =
             getString(if (mute) R.string.video_editor_unmute else R.string.video_editor_mute)
         updateSave()
+    }
+
+    /** 1X button: 0.5X → 1X → 1.5X → 2X → 4X. Any speed but 1X saves without sound. */
+    private fun setSpeed(next: Float) {
+        speed = next
+        val label = MediaEditGeometry.speedLabel(next)
+        speedButton.text = label
+        speedButton.contentDescription = getString(R.string.media_editor_speed, label)
+        player?.setPlaybackSpeed(next)
+        // The copy has no sound at another speed: preview it silent and grey out 静音.
+        muteButton.isEnabled = isNormalSpeed()
+        muteButton.alpha = if (isNormalSpeed()) 1f else DISABLED_ALPHA
+        updateSound()
+        updateSave()
+    }
+
+    private fun isNormalSpeed() = kotlin.math.abs(speed - 1f) < 0.001f
+
+    private fun updateSound() {
+        player?.volume = if (muted || !isNormalSpeed()) 0f else 1f
+    }
+
+    /** 导出帧: the frame under the playhead, as shot, saved as a new JPEG; the editor stays open. */
+    private fun onExportFrame() {
+        if (exportingFrame || !loaded) return
+        exportingFrame = true
+        player?.pause()
+        val positionMs = player?.currentPosition ?: 0L
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(this@VideoEditorActivity, sourceUri)
+                    val frame = retriever.getFrameAtTime(positionMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
+                        ?: retriever.getFrameAtTime(positionMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?: error("No frame at $positionMs ms")
+                    try {
+                        FrameExporter.save(contentResolver, frame)
+                    } finally {
+                        frame.recycle()
+                    }
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Frame export failed", e)
+                    false
+                } finally {
+                    retriever.release()
+                }
+            }
+            exportingFrame = false
+            Toast.makeText(
+                this@VideoEditorActivity,
+                if (ok) R.string.media_editor_frame_exported else R.string.media_editor_frame_export_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 
     private fun colourMatrix(): FloatArray? = MediaColorGrade.matrix(filterTab.filter, adjustTab.params)
@@ -326,6 +391,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             trimStart = timeline.startFraction,
             trimEnd = timeline.endFraction,
             muted = muted,
+            speed = speed,
             rotation = cropTab.rotation,
             straighten = cropTab.straighten,
             crop = crop?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) },
@@ -341,6 +407,8 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
     }
 
     private fun onTabSelected(index: Int) {
+        // Round 17: 【视频】 uses the timeline and the round ▷; other tabs the playback bar.
+        shell.playbar.showTimelineMode(index == TAB_VIDEO)
         if (index == TAB_CROP) {
             player?.pause()
             showCropFrame()
@@ -406,6 +474,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
             userRotation = cropTab.rotation,
             straighten = cropTab.straighten,
             colorMatrix = colourMatrix(),
+            speed = speed,
         )
         updateSave()
         shell.loading.show()
@@ -460,6 +529,7 @@ class VideoEditorActivity : AppCompatActivity(R.layout.activity_media_editor) {
         private const val TAB_VIDEO = 0
         private const val TAB_CROP = 1
         private const val THUMBNAILS = 10
+        private const val DISABLED_ALPHA = 0.38f
 
         /** Long side of the still shown in the 裁剪 tab. */
         private const val CROP_FRAME_MAX = 1280

@@ -397,11 +397,7 @@
 
     <!-- GIF 編輯器（模組 7） -->
     <string name="gif_editor_title">編輯 GIF</string>
-    <string name="gif_editor_frames">逐幀</string>
-    <string name="gif_editor_speed">倍速</string>
     <string name="gif_editor_trim">剪輯</string>
-    <string name="gif_editor_slower">減速</string>
-    <string name="gif_editor_faster">加速</string>
     <string name="gif_editor_export">匯出 GIF</string>
     <string name="gif_editor_exporting">編碼 GIF 中…</string>
     <string name="gif_editor_exported">GIF 已匯出</string>
@@ -664,4 +660,10 @@
     <string name="video_editor_export_failed">無法儲存影片</string>
     <string name="video_editor_load_failed">無法開啟此影片</string>
     <string name="media_editor_trim_hint">拖曳兩端的控點剪輯開頭和結尾</string>
+    <string name="media_editor_export_frame">匯出影格</string>
+    <string name="media_editor_frame_exported">已把這一格存到圖片</string>
+    <string name="media_editor_frame_export_failed">這一格沒有存成功</string>
+    <string name="media_editor_speed">播放速度 %1$s</string>
+    <string name="gif_editor_prev_frame">上一格</string>
+    <string name="gif_editor_next_frame">下一格</string>
 </resources>

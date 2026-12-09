@@ -1,0 +1,1972 @@
+{
+  "ui-baseline-light/markup-idle": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-idle-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-density": {
+    "status": "analyzed",
+    "density_dpi": 320,
+    "clickable_nodes": 15,
+    "small_candidates": [
+      {
+        "id": "Green",
+        "bounds": [
+          624,
+          1296,
+          680,
+          1392
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-brush-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-brush-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-brush-small-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-mosaic": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-text-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-text-black": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-two": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-four": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-four-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-six": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          447,
+          180,
+          495
+        ],
+        "second_bounds": [
+          179,
+          447,
+          332,
+          495
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          844,
+          92,
+          1168,
+          140
+        ],
+        "second_bounds": [
+          1167,
+          92,
+          1492,
+          140
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-brush-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-shapes-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [
+      {
+        "id": "五角星",
+        "bounds": [
+          661,
+          1201,
+          700,
+          1249
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-text-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-mosaic-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/markup-sticker-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-four-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1229
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1229
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-four-layouts-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1229
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1229
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-two-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-light/collage-six-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1240,
+          360,
+          1288
+        ],
+        "second_bounds": [
+          359,
+          1240,
+          692,
+          1288
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-idle": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-idle-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-density": {
+    "status": "analyzed",
+    "density_dpi": 320,
+    "clickable_nodes": 15,
+    "small_candidates": [
+      {
+        "id": "Green",
+        "bounds": [
+          624,
+          1296,
+          680,
+          1392
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-brush-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-brush-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-brush-small-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-mosaic": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-text-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-text-black": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-two": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-four": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-four-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-six": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          387,
+          180,
+          435
+        ],
+        "second_bounds": [
+          179,
+          387,
+          332,
+          435
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 7,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          844,
+          92,
+          1168,
+          140
+        ],
+        "second_bounds": [
+          1167,
+          92,
+          1492,
+          140
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-brush-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-shapes-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [
+      {
+        "id": "五角星",
+        "bounds": [
+          661,
+          1201,
+          700,
+          1249
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-text-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-mosaic-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/markup-sticker-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-four-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1229
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1229
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-four-layouts-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1229
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1229
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-two-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-baseline-dark/collage-six-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 6,
+    "small_candidates": [],
+    "overlap_candidates": [
+      {
+        "first": "org.lineageos.glimpse.dev:id/collageModePhoto",
+        "second": "org.lineageos.glimpse.dev:id/collageModeLayout",
+        "first_bounds": [
+          28,
+          1180,
+          360,
+          1228
+        ],
+        "second_bounds": [
+          359,
+          1180,
+          692,
+          1228
+        ]
+      }
+    ],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-idle": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-idle-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-density": {
+    "status": "analyzed",
+    "density_dpi": 320,
+    "clickable_nodes": 16,
+    "small_candidates": [
+      {
+        "id": "Green",
+        "bounds": [
+          656,
+          1152,
+          664,
+          1248
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-brush-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-brush-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-brush-small-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-mosaic": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-black": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-two": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-four": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-four-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-six": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 3,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-brush-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-shapes-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [
+      {
+        "id": "圆形",
+        "bounds": [
+          654,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 13,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-mosaic-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [
+      {
+        "id": "密文噪点",
+        "bounds": [
+          690,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-sticker-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-four-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-four-layouts-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-two-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-six-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-imported-fonts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-imported-recreated": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-crop-preview": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-export": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-fonts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-align-left": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-align-center": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-text-align-right": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-text-edit": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-text-color": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-text-background": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 22,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-mosaic-effect": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [
+      {
+        "id": "Noise",
+        "bounds": [
+          688,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-mosaic-width": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-text-restored": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 22,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-non-markup": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-categories": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-undo": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 23,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-redo": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-close": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-done": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/markup-dock-narrow-large-font": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 13,
+    "small_candidates": [
+      {
+        "id": "Double arrow",
+        "bounds": [
+          618,
+          1152,
+          664,
+          1248
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-2": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-3": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-4": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-5": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-6": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-no-filmstrip": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/collage-preview-split": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/editor-markup-style": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/editor-adjust-style": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-light/editor-save-dialog-md3": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 2,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-idle": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-idle-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 16,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-density": {
+    "status": "analyzed",
+    "density_dpi": 320,
+    "clickable_nodes": 16,
+    "small_candidates": [
+      {
+        "id": "Green",
+        "bounds": [
+          656,
+          1152,
+          664,
+          1248
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-brush-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-brush-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-brush-small-scroll": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-mosaic": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 9,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-black": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-two": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-four": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-four-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-six": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-selected": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 3,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-small": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-brush-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-shapes-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [
+      {
+        "id": "圆形",
+        "bounds": [
+          654,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 13,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-mosaic-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [
+      {
+        "id": "密文噪点",
+        "bounds": [
+          690,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-sticker-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-four-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-four-layouts-zh": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-two-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-six-layouts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-imported-fonts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-imported-recreated": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-crop-preview": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-export": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-fonts": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-align-left": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-align-center": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-text-align-right": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-text-edit": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 15,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-text-color": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-text-background": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 22,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-brush": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-shapes": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 18,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-mosaic-effect": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 17,
+    "small_candidates": [
+      {
+        "id": "Noise",
+        "bounds": [
+          688,
+          1276,
+          692,
+          1324
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-mosaic-width": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-sticker": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 20,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-text-restored": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 22,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-non-markup": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-categories": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-undo": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 23,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-redo": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 21,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-close": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-done": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/markup-dock-narrow-large-font": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 13,
+    "small_candidates": [
+      {
+        "id": "Double arrow",
+        "bounds": [
+          618,
+          1152,
+          664,
+          1248
+        ]
+      }
+    ],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-2": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-3": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-4": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-5": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-6": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-landscape": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-no-filmstrip": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/collage-preview-split": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 4,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/editor-markup-style": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 12,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/editor-adjust-style": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 11,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  },
+  "ui-candidate-dark/editor-save-dialog-md3": {
+    "status": "analyzed",
+    "density_dpi": 160,
+    "clickable_nodes": 2,
+    "small_candidates": [],
+    "overlap_candidates": [],
+    "limitations": "Visible accessibility bounds only; TouchDelegate, clipping, text truncation, and canvas occlusion require manual review."
+  }
+}

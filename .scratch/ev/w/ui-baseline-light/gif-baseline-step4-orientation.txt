@@ -1,0 +1,8 @@
+short30_3s_10fps_240p gif=240x135 retrieverFrame=480x270 pixelIssue=lzw=frame:0 offset:1153 width:10
+short60_4s_8fps gif=320x180 retrieverFrame=320x180 pixelIssue=lzw=frame:0 offset:566 width:9
+reduced30_10s_15fps gif=320x180 retrieverFrame=320x180 pixelIssue=lzw=frame:0 offset:1110 width:10
+default30_5s_8fps gif=320x180 retrieverFrame=320x180 pixelIssue=lzw=frame:0 offset:1110 width:10
+reduced60_18s_5fps gif=256x144 retrieverFrame=256x144 pixelIssue=lzw=frame:0 offset:172 width:7
+portrait_rot90_2s_10fps_240p gif=135x240 retrieverFrame=270x480 pixelIssue=lzw=frame:0 offset:565 width:9
+hd30_1s_5fps_720p gif=720x405 retrieverFrame=1280x720 pixelIssue=lzw=frame:0 offset:310 width:8
+violations=s30 pixels undecodable; s60 pixels undecodable; r30 pixels undecodable; d30 pixels undecodable; r60 pixels undecodable; rot pixels undecodable; hd pixels undecodable

@@ -24,6 +24,18 @@ image-view colour filter for GIFs) and applied in the exporter's fragment shader
 exporter sample a turned quad of the coded frame (`MediaEditGeometry.sampleQuad`); quarter turns
 stay MP4 orientation metadata.
 
+Round 17 follows the Google Photos portrait screenshots. On 【视频】/【动图】 the playback bar is
+hidden: the 剪辑 timeline spans the column and is the progress bar, "00:00 / 00:05" is centred
+under it, and a round ▷ / ❚❚ sits in the middle of the canvas (`MediaEditorPlaybar` drives the
+bar, the round button and the label from the same state). The other tabs keep the bar. One row of
+icons follows the time: 静音 (video) or 上一帧 / 下一帧 (GIF, replacing the frame slider), the 1X
+speed button and 导出帧. Speed cycles 0.5X → 1X → 1.5X → 2X → 4X; `VideoExporter` divides frame
+times by it, keeps at most 60 frames a second and drops audio at any speed other than 1X (no
+time-stretching), the GIF exporter divides frame delays. 导出帧 saves the frame under the playhead
+as decoded — no crop, colour or 拉直 — as a new JPEG (`FrameExporter`); the editor stays open.
+The video editor now opens paused on the first frame. 【裁剪】's 比例 / 旋转 / 自由 are bare line
+icons (no circle, no label), 自由 tinted blue while on.
+
 The image toolbox's format conversion keeps animation: GIF → WebP writes an animated WebP and an
 animated WebP → GIF writes an animated GIF. Android can only encode still WebP
 (`Bitmap.compress`), so each frame is compressed as a still lossy WebP (quality 80) and the

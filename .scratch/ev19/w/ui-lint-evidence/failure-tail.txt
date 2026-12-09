@@ -1,0 +1,4 @@
+> Task :app:lintDebug FAILED
+FAILURE: Build failed with an exception.
+* What went wrong:
+Caused by: java.lang.RuntimeException: Lint found errors in the project; aborting build.

@@ -19,7 +19,6 @@ import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -323,6 +322,15 @@ class SplitScreenLayoutInstrumentedTest {
     /** Split tolerance: config-dp vs measured-root rounding, at most ~2%. */
     private fun tolerance(widthPx: Int): Int = maxOf(3, widthPx / 50)
 
+    /** Is the middle of [view] inside this view (both measured in [root])? */
+    private fun View.containsCentreOf(view: View, root: View): Boolean {
+        val cx = view.leftIn(root) + view.width / 2
+        val cy = view.topIn(root) + view.height / 2
+        val l = leftIn(root)
+        val t = topIn(root)
+        return abs(cx - (l + width / 2)) <= 4 && abs(cy - (t + height / 2)) <= 4
+    }
+
     private fun View.topIn(root: View): Int {
         val a = IntArray(2)
         val b = IntArray(2)
@@ -393,8 +401,9 @@ class SplitScreenLayoutInstrumentedTest {
                 .putExtra(GifEditorActivity.EXTRA_MEDIA_URI, source)
             val editor = startInTask(host, intent, GifEditorActivity::class.java)
             requireMultiWindow(editor, "gif", pane)
+            // Round 17: no frame slider; "00:00 / 00:00" appears once decoded.
             assertTrue("GIF editor did not decode the fixture (${pane.label})", waitOnMain(20_000) {
-                editor.findViewById<SeekBar>(R.id.frameSeekBar).max == 1
+                editor.findViewById<TextView>(candidateId("gifTimeLabel")).text.contains("/")
             })
             var observed = ""
             val split = waitOnMain(5_000) {
@@ -406,12 +415,14 @@ class SplitScreenLayoutInstrumentedTest {
                 val density = editor.resources.displayMetrics.density
                 val expected = (root.width * fractionFor(root.width, density)).roundToInt()
                 val innerHeight = root.height - root.paddingTop - root.paddingBottom
-                // Narrow tools column: buttons stack instead of wrapping
-                // their labels one letter per line.
-                // 【动图】 is the first tab: its speed buttons are on screen.
-                val buttons = listOf("speedSlowerButton", "speedFasterButton")
-                    .map { editor.findViewById<android.widget.TextView>(candidateId(it)) }
-                val lines = buttons.joinToString(",") { "${it.lineCount}" }
+                // Round 17: 【动图】 is the first tab; its one icon row (上一帧,
+                // 下一帧, 1X, 导出帧) fits the tools column, 1X on one line.
+                val buttons = listOf("gifPrevFrameButton", "gifNextFrameButton", "gifSpeedButton", "gifExportFrameButton")
+                    .map { editor.findViewById<View>(candidateId(it)) }
+                val panelRight = panel.leftIn(root) + panel.width
+                val lines = buttons.joinToString(",") {
+                    "${(it as? TextView)?.lineCount ?: 1}@${it.leftIn(root)}+${it.width}"
+                }
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
                     "buttonLines=$lines tabs=$tabsShown"
@@ -421,7 +432,10 @@ class SplitScreenLayoutInstrumentedTest {
                     // the pane is too narrow to give it more than half).
                     panel.width >= toolsFloorPx(root.width, density) &&
                     panel.leftIn(root) >= preview.width - 3 &&
-                    buttons.all { it.width > 0 && it.lineCount == 1 } &&
+                    buttons.all {
+                        it.isShown && it.width > 0 && ((it as? TextView)?.lineCount ?: 1) == 1 &&
+                            it.leftIn(root) + it.width <= panelRight + 1
+                    } &&
                     // Two-column: the preview keeps the full column height.
                     preview.height >= innerHeight - 3
             }
@@ -459,9 +473,13 @@ class SplitScreenLayoutInstrumentedTest {
                 val saveRect = Rect()
                 // Round 16: 保存副本 is on screen but grey until there is an edit.
                 val saveVisible = save.isShown && !save.isEnabled && save.getGlobalVisibleRect(saveRect)
-                // Round 16: ▷ 0:00 ──●── playback bar on every tab; the tab
-                // pills sit below the tools, right above 取消 / 保存副本.
+                // Round 17: on 【视频】 the timeline is the progress bar: no
+                // playback bar, a round ▷ on the canvas and "00:00 / 00:03"
+                // under the timeline. The tab pills sit below the tools,
+                // right above 取消 / 保存副本.
                 val playbar = editor.findViewById<View>(optionalId("mediaEditorPlaybar"))
+                val centrePlay = editor.findViewById<View>(optionalId("mediaEditorCenterPlay"))
+                val timeLabel = editor.findViewById<TextView>(optionalId("videoTimeLabel"))
                 // A short pane scrolls only the tool page (its own scroller),
                 // so the pills stay fully on screen like in Google Photos.
                 val pages = editor.findViewById<View>(optionalId("mediaEditorPagesScroll"))
@@ -475,7 +493,8 @@ class SplitScreenLayoutInstrumentedTest {
                 observed = "root=${root.width}x${root.height} preview=${preview.width}x${preview.height} " +
                     "panelLeft=${panel.leftIn(root)} panel=${panel.width}x${panel.height} expected=$expected " +
                     "tabs=${tabs.isShown} timeline=${timeline.isShown}/${timeline.height} save=$saveVisible " +
-                    "playbar=${playbar?.isShown}/${playbar?.height} tabsTop=$tabsTop pagesBottom=$pagesBottom " +
+                    "playbar=${playbar?.isShown} centrePlay=${centrePlay?.isShown} time=${timeLabel?.text} " +
+                    "tabsTop=$tabsTop pagesBottom=$pagesBottom " +
                     "tabsShown=$tabsFullyShown"
                 root.width > 0 &&
                     abs(preview.width - expected) <= tolerance(root.width) &&
@@ -483,7 +502,9 @@ class SplitScreenLayoutInstrumentedTest {
                     panel.leftIn(root) >= preview.width - 3 &&
                     preview.height >= innerHeight - 3 &&
                     tabs.isShown && timeline.isShown && timeline.height > 0 && saveVisible &&
-                    playbar != null && playbar.isShown && playbar.height > 0 && tabsBelow
+                    playbar != null && !playbar.isShown && centrePlay != null && centrePlay.isShown &&
+                    preview.containsCentreOf(centrePlay, root) &&
+                    timeLabel?.text?.toString() == "00:00 / 00:03" && tabsBelow
             }
             status.append("video ${pane.label}$suffix: $observed ok=$ok\n")
             capture("split-video-${pane.label}$suffix")
@@ -504,7 +525,7 @@ class SplitScreenLayoutInstrumentedTest {
         val editor = launchFullscreen(videoEditorIntent(source))
         assertTrue("Video editor did not load", waitOnMain(20_000) {
             editor.findViewById<View>(candidateId("videoTrimTimeline")).let { it.isShown && it.width > 0 } &&
-                editor.findViewById<TextView>(optionalId("mediaEditorDuration"))?.text?.toString() == "0:03"
+                editor.findViewById<TextView>(optionalId("videoTimeLabel"))?.text?.toString() == "00:00 / 00:03"
         })
         capture("video-editor-video-tab")
         // Round 16: 保存副本 stays grey until there is an edit.
@@ -644,7 +665,7 @@ class SplitScreenLayoutInstrumentedTest {
         val startedSec = System.currentTimeMillis() / 1000 - 1
         val editor = launchFullscreen(videoEditorIntent(source))
         assertTrue("Video editor did not load", waitOnMain(20_000) {
-            editor.findViewById<TextView>(optionalId("mediaEditorDuration"))?.text?.toString() == "0:03"
+            editor.findViewById<TextView>(optionalId("videoTimeLabel"))?.text?.toString() == "00:00 / 00:03"
         })
         openVideoEditorTab(editor, "media_editor_tab_crop")
         assertTrue("Crop frame did not show", waitOnMain(10_000) {
@@ -693,6 +714,100 @@ class SplitScreenLayoutInstrumentedTest {
         assertTrue("Straightened size wrong: ${frame.width}x${frame.height}",
             frame.width in 248..274 && frame.height in 186..208)
         assertTrue("Empty corner in the straightened copy: $brightness", brightness.all { it > 40 })
+    }
+
+    /**
+     * Round 17: 导出帧 saves the frame under the playhead as a new picture
+     * (as shot, without the edits) and the editor stays open; the 1X button
+     * steps to 2X and the copy plays in half the time.
+     */
+    @Test fun videoEditorExportsAFrameAndSpeedsUp() {
+        val source = writeVideo()
+        val startedSec = System.currentTimeMillis() / 1000 - 1
+        val editor = launchFullscreen(videoEditorIntent(source))
+        assertTrue("Video editor did not load", waitOnMain(20_000) {
+            editor.findViewById<TextView>(optionalId("videoTimeLabel"))?.text?.toString() == "00:00 / 00:03"
+        })
+        runOnMainWithTimeout(instrumentation, "export frame") {
+            check(editor.findViewById<View>(candidateId("videoExportFrameButton")).performClick()) { "导出帧 not handled" }
+        }
+        var frame: Uri? = null
+        val frameDeadline = SystemClock.uptimeMillis() + 20_000
+        while (frame == null && SystemClock.uptimeMillis() < frameDeadline) {
+            context.contentResolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Images.Media._ID),
+                "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media.IS_PENDING} = 0 AND " +
+                    "${MediaStore.Images.Media.DISPLAY_NAME} LIKE 'Glimpse_FRAME_%'",
+                arrayOf(startedSec.toString()),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    frame = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                }
+            }
+            if (frame == null) SystemClock.sleep(300)
+        }
+        val still = requireNotNull(frame) { "导出帧 saved no picture within 20 s" }
+        insertedImages += still
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(still).use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        status.append("video export frame: ${bounds.outWidth}x${bounds.outHeight} ${bounds.outMimeType}\n")
+        assertEquals("Frame is not the full 320x240 picture", 320 to 240, bounds.outWidth to bounds.outHeight)
+        assertEquals("image/jpeg", bounds.outMimeType)
+        var stillOpen = false
+        var speedText = ""
+        var saveEnabled = false
+        runOnMainWithTimeout(instrumentation, "speed 2X") {
+            stillOpen = !editor.isFinishing
+            val speed = editor.findViewById<TextView>(candidateId("videoSpeedButton"))
+            repeat(2) { check(speed.performClick()) { "1X not handled" } }
+            speedText = speed.text.toString()
+            saveEnabled = editor.findViewById<View>(candidateId("mediaEditorSave")).isEnabled
+        }
+        assertTrue("导出帧 must keep the editor open", stillOpen)
+        assertEquals("2X", speedText)
+        assertTrue("保存副本 must be enabled after a speed change", saveEnabled)
+        capture("video-editor-speed")
+        runOnMainWithTimeout(instrumentation, "save") {
+            check(editor.findViewById<View>(candidateId("mediaEditorSave")).performClick())
+        }
+        var output: Uri? = null
+        val deadline = SystemClock.uptimeMillis() + 90_000
+        while (output == null && SystemClock.uptimeMillis() < deadline) {
+            context.contentResolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Video.Media._ID),
+                "${MediaStore.Video.Media.DATE_ADDED} >= ? AND ${MediaStore.Video.Media.IS_PENDING} = 0 AND " +
+                    "${MediaStore.Video.Media.DISPLAY_NAME} LIKE 'Glimpse_VID_%'",
+                arrayOf(startedSec.toString()),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    output = android.content.ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+                }
+            }
+            if (output == null) SystemClock.sleep(500)
+        }
+        val result = requireNotNull(output) { "No new video was saved within 90 s" }
+        insertedImages += result
+        val extractor = android.media.MediaExtractor()
+        try {
+            extractor.setDataSource(context, result, null)
+            val formats = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+            val mimes = formats.map { it.getString(android.media.MediaFormat.KEY_MIME).orEmpty() }
+            val video = formats[mimes.indexOfFirst { it.startsWith("video/") }]
+            val durationUs = if (video.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+                video.getLong(android.media.MediaFormat.KEY_DURATION)
+            } else {
+                -1L
+            }
+            status.append("video export 2X: mimes=$mimes durationUs=$durationUs\n")
+            assertTrue("2X not applied: $durationUs us", durationUs in 1_200_000L..1_700_000L)
+            assertTrue("A sped-up copy keeps no audio: $mimes", mimes.none { it.startsWith("audio/") })
+        } finally {
+            extractor.release()
+        }
     }
 
     private fun videoEditorIntent(source: Uri): Intent =

@@ -112,9 +112,5 @@ class MediaEditGeometryTest {
         assertEquals(50, MediaEditGeometry.speedDelayMs(100, 2f))
         assertEquals(200, MediaEditGeometry.speedDelayMs(100, 0.5f))
         assertEquals(20, MediaEditGeometry.speedDelayMs(30, 8f))
-        assertEquals(2f, MediaEditGeometry.stepSpeed(1f, faster = true), 0f)
-        assertEquals(0.5f, MediaEditGeometry.stepSpeed(1f, faster = false), 0f)
-        assertEquals(8f, MediaEditGeometry.stepSpeed(8f, faster = true), 0f)
-        assertEquals(0.25f, MediaEditGeometry.stepSpeed(0.25f, faster = false), 0f)
     }
 }

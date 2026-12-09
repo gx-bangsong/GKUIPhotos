@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.views.AnnotationItemTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:21.149Z" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="testCustomShapeAnnotation" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.002"/>
+  <testcase name="testBrushTypeEnum" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testShapeMutationAndStyle" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testMosaicEffectEnum" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testMarkupToolEnum" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="textBackgroundColorIsPartOfSnapshot" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.001"/>
+  <testcase name="testUndoStackSemantics" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testTextAnnotation" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testShapeTypeEnum" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testShapeStyleEnum" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <testcase name="testMosaicAnnotation" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.001"/>
+  <testcase name="testStampStrokeAnnotation" classname="org.lineageos.glimpse.ui.views.AnnotationItemTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

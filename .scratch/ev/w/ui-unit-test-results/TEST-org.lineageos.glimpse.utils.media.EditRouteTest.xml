@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.EditRouteTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:21.469Z" hostname="runnervm5g69j" time="0.082">
+  <properties/>
+  <testcase name="theViewerOverflowOffersEditWithAnotherApp" classname="org.lineageos.glimpse.utils.media.EditRouteTest" time="0.044"/>
+  <testcase name="videosOpenTheVideoEditor" classname="org.lineageos.glimpse.utils.media.EditRouteTest" time="0.019"/>
+  <testcase name="imagesKeepTheirEditors" classname="org.lineageos.glimpse.utils.media.EditRouteTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

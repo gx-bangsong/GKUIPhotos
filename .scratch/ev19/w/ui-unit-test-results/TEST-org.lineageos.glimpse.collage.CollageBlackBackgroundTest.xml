@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.collage.CollageBlackBackgroundTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:04.470Z" hostname="runnervm5g69j" time="7.372">
+  <properties/>
+  <testcase name="lightSystemThemeStillUsesBlack" classname="org.lineageos.glimpse.collage.CollageBlackBackgroundTest" time="7.135"/>
+  <testcase name="landscapeWorkspaceIsPureBlack" classname="org.lineageos.glimpse.collage.CollageBlackBackgroundTest" time="0.114"/>
+  <testcase name="portraitWorkspaceIsPureBlack" classname="org.lineageos.glimpse.collage.CollageBlackBackgroundTest" time="0.121"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

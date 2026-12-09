@@ -10,4 +10,6 @@
     <dimen name="editor_tool_label_gap">4dp</dimen>
     <dimen name="editor_tool_label_size">11sp</dimen>
     <dimen name="editor_tool_touch_size">48dp</dimen>
+    <!-- Round 17: bare 比例 / 旋转 / 自由 icons of the video / GIF 【裁剪】 row. -->
+    <dimen name="editor_crop_icon_item_width">64dp</dimen>
 </resources>

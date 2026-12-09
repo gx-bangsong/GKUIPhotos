@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.models.CustomEditorAssetManagerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:11.900Z" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="testEditorAssetProperties" classname="org.lineageos.glimpse.models.CustomEditorAssetManagerTest" time="0.001"/>
+  <testcase name="testCustomBrushModelDefaults" classname="org.lineageos.glimpse.models.CustomEditorAssetManagerTest" time="0.001"/>
+  <testcase name="testCustomShapeModelProperties" classname="org.lineageos.glimpse.models.CustomEditorAssetManagerTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

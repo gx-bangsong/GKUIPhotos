@@ -1,0 +1,2 @@
+in0 inputMs=[100, 70, 20, 125] expectedRaw=[10, 7, 2, 13] GIF89a 32x24 frames=4 descriptors=4 gce=4 loopBlock=true loopCount=0 rawDelays=[10, 7, 2, 13] totalCs=32 trailingBytes=0 lzwError=none minCodeSize=[2] maxCodeWidth=6 clearCodes=[1, 1, 1, 1] pixelIssue=null
+in1 inputMs=[15, 15, 15] expectedRaw=[2, 2, 2] GIF89a 32x24 frames=3 descriptors=3 gce=3 loopBlock=true loopCount=0 rawDelays=[2, 2, 2] totalCs=6 trailingBytes=0 lzwError=none minCodeSize=[2] maxCodeWidth=6 clearCodes=[1, 1, 1] pixelIssue=null

@@ -1,0 +1,20 @@
+display=720x1520 density=1.0
+am start (quarter): Status: ok
+idphoto pane=quarter bounds=[0,0][720,380] multiWindow=true window=720x380dp
+idphoto quarter: root=720x380 preview=520x380 crop=520x380 frame=[141.42856,24.0][378.5714,356.0] panelLeft=520 panel=200x380 expected=520 save=[614,320][704,367] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true
+am start (half): Status: ok
+idphoto pane=half bounds=[0,0][720,760] multiWindow=true window=720x760dp
+idphoto half: root=720x760 preview=520x760 crop=520x760 frame=[24.0,49.600006][496.0,710.4] panelLeft=520 panel=200x760 expected=520 save=[614,700][704,747] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true
+am start (side): Status: ok
+idphoto pane=side bounds=[0,0][360,1520] multiWindow=true window=360x1520dp
+idphoto side: root=360x1520 preview=160x1520 crop=160x1520 frame=[24.0,681.6][136.0,838.39996] panelLeft=160 panel=200x1520 expected=160 save=[254,1460][344,1507] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true
+density override: 299dpi
+am start (quarter): Status: ok
+idphoto pane=quarter bounds=[0,0][720,380] multiWindow=true window=385x220dp
+idphoto quarter-phone: root=720x411 preview=346x411 crop=346x411 frame=[58.25,44.850006][287.75,366.15] panelLeft=346 panel=374x411 expected=346 save=[522,308][690,393] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true
+am start (half): Status: ok
+idphoto pane=half bounds=[0,0][720,760] multiWindow=true window=385x407dp
+idphoto half-phone: root=720x760 preview=346x760 crop=346x760 frame=[44.850006,200.59001][301.15,559.41] panelLeft=346 panel=374x760 expected=346 save=[522,657][690,742] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true
+am start (oneplus): Status: ok
+idphoto pane=oneplus bounds=[0,0][720,471] multiWindow=true window=385x252dp
+idphoto oneplus-phone: root=720x471 preview=346x471 crop=346x471 frame=[44.850006,56.09001][301.15,414.90997] panelLeft=346 panel=374x471 expected=346 save=[522,368][690,453] saveVisible=true photoShown=true badgeHidden=true caption=Standard 1 inch · 25×35mm/true ok=true

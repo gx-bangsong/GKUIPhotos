@@ -5,58 +5,63 @@
 -->
 <!-- Video editor pages in the shared media editor shell (round 15 ④).
      Round 16: 【视频】【裁剪】【调整】【滤镜】 like Google Photos; play / pause
-     moved to the playback bar above the pages. -->
+     moved to the playback bar above the pages.
+     Round 17: on 【视频】 the playback bar gives way to the timeline and a
+     round ▷ on the canvas. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 【视频】: 静音 and the thumbnail timeline with 剪辑 handles. -->
+    <!-- 【视频】 (round 17, Google Photos): the timeline with 剪辑 handles is the progress bar, "00:00 / 00:05" centred under it, then 静音 / 1X / 导出帧. -->
     <LinearLayout
         android:id="@+id/videoPageVideo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
+        <org.lineageos.glimpse.ui.views.TrimTimelineView
+            android:id="@+id/videoTrimTimeline"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/videoMuteButton"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/video_editor_mute"
-                app:icon="@drawable/ic_volume_up"
-                app:iconTint="@android:color/white" />
-
-            <org.lineageos.glimpse.ui.views.TrimTimelineView
-                android:id="@+id/videoTrimTimeline"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:contentDescription="@string/gif_editor_trim" />
-        </LinearLayout>
+            android:layout_height="56dp"
+            android:contentDescription="@string/gif_editor_trim" />
 
         <TextView
-            android:id="@+id/videoTrimLabel"
+            android:id="@+id/videoTimeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_horizontal"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@android:color/white"
+            tools:text="00:00 / 00:05" />
+
+        <LinearLayout
+            android:id="@+id/videoToolsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:gravity="center_horizontal"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="@android:color/white" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_horizontal"
-            android:text="@string/media_editor_trim_hint"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="#C4C7C5" />
+            <ImageButton
+                android:id="@+id/videoMuteButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/video_editor_mute"
+                android:src="@drawable/ic_volume_up" />
+
+            <TextView
+                android:id="@+id/videoSpeedButton"
+                style="@style/MediaEditorSpeedTool"
+                android:text="1X"
+                tools:ignore="HardcodedText" />
+
+            <ImageButton
+                android:id="@+id/videoExportFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/media_editor_export_frame"
+                android:src="@drawable/ic_export_frame" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- 【裁剪】 -->

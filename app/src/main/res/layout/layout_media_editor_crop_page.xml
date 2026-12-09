@@ -6,7 +6,9 @@
 <!-- Round 15 ④⑤: 【裁剪】 page of the video and GIF editors.
      Round 16: the image editor's crop row, as in Google Photos: the 0° angle
      ruler (拉直), then 比例 (opens the ratio sheet) / 旋转 90° / 自由 and
-     重置, centred (scrolls with even padding when it does not fit). -->
+     重置, centred (scrolls with even padding when it does not fit).
+     Round 17: like Google Photos in portrait, 比例 / 旋转 / 自由 are bare
+     line icons (no circle, no label); 自由 turns blue while it is on. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -46,121 +48,60 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/mediaEditorRatioItem"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/editor_crop_icon_item_width"
+            android:layout_height="@dimen/editor_tool_touch_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/editor_crop_aspect_ratios"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="@dimen/editor_tool_item_min_width"
-            android:minHeight="@dimen/editor_tool_touch_size"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/editor_tool_horizontal_padding">
+            android:focusable="true">
 
-            <FrameLayout
-                android:layout_width="@dimen/editor_tool_touch_size"
-                android:layout_height="@dimen/editor_tool_touch_size"
-                android:background="@drawable/bg_circle_tool">
+            <ImageView
+                android:layout_width="@dimen/editor_tool_icon_size"
+                android:layout_height="@dimen/editor_tool_icon_size"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_crop_ratio"
+                app:tint="@android:color/white" />
+        </FrameLayout>
 
-                <ImageView
-                    android:layout_width="@dimen/editor_tool_icon_size"
-                    android:layout_height="@dimen/editor_tool_icon_size"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_crop_ratio"
-                    app:tint="@android:color/white" />
-            </FrameLayout>
-
-            <TextView
-            android:id="@+id/mediaEditorRatioLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                android:maxLines="1"
-                android:text="@string/ratio_free"
-                android:textColor="#B0B0B0"
-                android:textSize="@dimen/editor_tool_label_size" />
-        </LinearLayout>
-
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/rotateButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/editor_crop_icon_item_width"
+            android:layout_height="@dimen/editor_tool_touch_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/editor_rotate"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="@dimen/editor_tool_item_min_width"
-            android:minHeight="@dimen/editor_tool_touch_size"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/editor_tool_horizontal_padding">
+            android:focusable="true">
 
-            <FrameLayout
-                android:layout_width="@dimen/editor_tool_touch_size"
-                android:layout_height="@dimen/editor_tool_touch_size"
-                android:background="@drawable/bg_circle_tool">
+            <ImageView
+                android:layout_width="@dimen/editor_tool_icon_size"
+                android:layout_height="@dimen/editor_tool_icon_size"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_rotate"
+                app:tint="@android:color/white" />
+        </FrameLayout>
 
-                <ImageView
-                    android:layout_width="@dimen/editor_tool_icon_size"
-                    android:layout_height="@dimen/editor_tool_icon_size"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_rotate"
-                    app:tint="@android:color/white" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                android:maxLines="1"
-                android:text="@string/editor_rotate"
-                android:textColor="#B0B0B0"
-                android:textSize="@dimen/editor_tool_label_size" />
-        </LinearLayout>
-
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/mediaEditorFreeItem"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="@dimen/editor_crop_icon_item_width"
+            android:layout_height="@dimen/editor_tool_touch_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/editor_crop_free"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="@dimen/editor_tool_item_min_width"
-            android:minHeight="@dimen/editor_tool_touch_size"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/editor_tool_horizontal_padding">
+            android:focusable="true">
 
-            <FrameLayout
-                android:id="@+id/mediaEditorFreeCircle"
-                android:layout_width="@dimen/editor_tool_touch_size"
-                android:layout_height="@dimen/editor_tool_touch_size"
-                android:background="@drawable/bg_circle_tool">
-
-                <ImageView
-                    android:layout_width="@dimen/editor_tool_icon_size"
-                    android:layout_height="@dimen/editor_tool_icon_size"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_crop_free"
-                    app:tint="@android:color/white" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/editor_tool_label_gap"
-                android:maxLines="1"
-                android:text="@string/editor_crop_free"
-                android:textColor="#B0B0B0"
-                android:textSize="@dimen/editor_tool_label_size" />
-        </LinearLayout>
+            <ImageView
+                android:id="@+id/mediaEditorFreeIcon"
+                android:layout_width="@dimen/editor_tool_icon_size"
+                android:layout_height="@dimen/editor_tool_icon_size"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_crop_free"
+                app:tint="@android:color/white" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/mediaEditorCropReset"
