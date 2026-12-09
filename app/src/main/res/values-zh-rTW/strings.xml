@@ -664,4 +664,10 @@
     <string name="video_editor_export_failed">無法儲存影片</string>
     <string name="video_editor_load_failed">無法開啟此影片</string>
     <string name="media_editor_trim_hint">拖曳兩端的控點剪輯開頭和結尾</string>
+    <string name="media_editor_export_frame">匯出影格</string>
+    <string name="media_editor_frame_exported">已把這一格存到圖片</string>
+    <string name="media_editor_frame_export_failed">這一格沒有存成功</string>
+    <string name="media_editor_speed">播放速度 %1$s</string>
+    <string name="gif_editor_prev_frame">上一格</string>
+    <string name="gif_editor_next_frame">下一格</string>
 </resources>

@@ -1,0 +1,15 @@
+sourceSha=cb3120f5f5e5803e1aae8405acd22d7687e389ec
+System UiAutomation events; screen pixels and image-base pixels
+preview left=0 top=0 width=720 height=1196
+initial viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+event action=0 down=210721 time=210721 pointers=[(315.0, 598.0)]
+event action=261 down=210721 time=210782 pointers=[(315.0, 598.0), (405.0, 598.0)]
+event action=2 down=210721 time=210824 pointers=[(290.0, 598.0), (430.0, 598.0)]
+event action=262 down=210721 time=210879 pointers=[(290.0, 598.0), (430.0, 598.0)]
+event action=1 down=210721 time=210920 pointers=[(290.0, 598.0)]
+event action=0 down=211236 time=211236 pointers=[(315.0, 598.0)]
+event action=261 down=211236 time=211282 pointers=[(315.0, 598.0), (405.0, 598.0)]
+event action=2 down=211236 time=211325 pointers=[(335.0, 613.0), (425.0, 613.0)]
+event action=262 down=211236 time=211378 pointers=[(335.0, 613.0), (425.0, 613.0)]
+event action=1 down=211236 time=211420 pointers=[(335.0, 613.0)]
+after pan viewport=(1.3125, 0.0, 0.0) baseToView=[2.0416381, 0.0, -142.6584, 0.0, 2.0416381, 75.34064, 0.0, 0.0, 1.0]

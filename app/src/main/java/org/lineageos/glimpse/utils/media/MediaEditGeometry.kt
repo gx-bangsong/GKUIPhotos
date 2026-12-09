@@ -245,4 +245,17 @@ object MediaEditGeometry {
     /** Speed after one 减速 / 加速 step, kept within 0.25x .. 8x. */
     fun stepSpeed(speed: Float, faster: Boolean): Float =
         (if (faster) speed * 2f else speed / 2f).coerceIn(0.25f, 8f)
+
+    /** Round 17: speeds of the 1X button (stub: round 17 test commit). */
+    val SPEED_STEPS: List<Float> = listOf(1f)
+
+    fun nextSpeed(speed: Float): Float = speed // Stub.
+
+    fun speedLabel(speed: Float): String = "" // Stub.
+
+    fun speedOutputUs(ptsUs: Long, startUs: Long, speed: Float): Long = ptsUs - startUs // Stub.
+
+    fun keepSpeedFrame(outputUs: Long, lastKeptUs: Long?): Boolean = true // Stub.
+
+    fun speedFrameRate(sourceFps: Int, speed: Float): Int = sourceFps // Stub.
 }

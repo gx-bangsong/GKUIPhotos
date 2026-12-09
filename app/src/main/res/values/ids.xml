@@ -33,4 +33,16 @@
     <item name="mediaEditorAdjustSlider" type="id" />
     <item name="mediaEditorAdjustValue" type="id" />
     <item name="mediaEditorFilterRow" type="id" />
+    <!-- Round 17: Google Photos style 【视频】/【动图】 page, centre play, 导出帧. -->
+    <item name="videoTimeLabel" type="id" />
+    <item name="videoToolsRow" type="id" />
+    <item name="videoSpeedButton" type="id" />
+    <item name="videoExportFrameButton" type="id" />
+    <item name="gifTimeLabel" type="id" />
+    <item name="gifToolsRow" type="id" />
+    <item name="gifPrevFrameButton" type="id" />
+    <item name="gifNextFrameButton" type="id" />
+    <item name="gifSpeedButton" type="id" />
+    <item name="gifExportFrameButton" type="id" />
+    <item name="mediaEditorCenterPlay" type="id" />
 </resources>

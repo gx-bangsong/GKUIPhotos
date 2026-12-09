@@ -988,8 +988,18 @@ class GifTimingInstrumentedTest {
         val editor = instrumentation.startActivitySync(
             GifEditorActivity.createIntent(context, source).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         activity = editor
+        // Round 17: the frame slider is gone (it repeated the playback bar);
+        // the candidate shows "00:00 / 00:0x" under the timeline once decoded.
+        val timeLabelId = context.resources.getIdentifier("gifTimeLabel", "id", context.packageName)
+        val frameSliderId = context.resources.getIdentifier("frameSeekBar", "id", context.packageName)
         assertTrue("GIF editor did not decode $frameCount frames within 20 s", waitOnMain(20_000) {
-            editor.findViewById<SeekBar>(R.id.frameSeekBar).max == frameCount - 1
+            val label = if (timeLabelId != 0) editor.findViewById<android.widget.TextView>(timeLabelId) else null
+            val slider = if (frameSliderId != 0) editor.findViewById<SeekBar>(frameSliderId) else null
+            when {
+                label != null -> label.text.contains("/")
+                slider != null -> slider.max == frameCount - 1
+                else -> false
+            }
         })
         val changed = Semaphore(0)
         val observer = object : ContentObserver(null) {

@@ -719,4 +719,10 @@
     <string name="video_editor_load_failed">Could not open this video</string>
     <string name="video_editor_trim_range" translatable="false">%1$s – %2$s</string>
     <string name="media_editor_trim_hint">Drag the handles to trim the start and end</string>
+    <string name="media_editor_export_frame">Export frame</string>
+    <string name="media_editor_frame_exported">Frame saved to Pictures</string>
+    <string name="media_editor_frame_export_failed">Couldn\'t save the frame</string>
+    <string name="media_editor_speed">Playback speed %1$s</string>
+    <string name="gif_editor_prev_frame">Previous frame</string>
+    <string name="gif_editor_next_frame">Next frame</string>
 </resources>

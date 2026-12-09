@@ -662,4 +662,10 @@
     <string name="video_editor_export_failed">无法保存视频</string>
     <string name="video_editor_load_failed">无法打开此视频</string>
     <string name="media_editor_trim_hint">拖动两端的手柄剪辑开头和结尾</string>
+    <string name="media_editor_export_frame">导出帧</string>
+    <string name="media_editor_frame_exported">已把这一帧存到图片</string>
+    <string name="media_editor_frame_export_failed">这一帧没存成功</string>
+    <string name="media_editor_speed">播放速度 %1$s</string>
+    <string name="gif_editor_prev_frame">上一帧</string>
+    <string name="gif_editor_next_frame">下一帧</string>
 </resources>

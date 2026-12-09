@@ -1,0 +1,15 @@
+sourceSha=cb3120f5f5e5803e1aae8405acd22d7687e389ec
+System UiAutomation events; screen pixels and image-base pixels
+preview left=0 top=0 width=720 height=1196
+initial viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+before selected text pinch viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+selected text base=(255.99998,256.0) scale=1.0
+annotation[0]=(255.99998,256.0) scale=1.0
+event action=0 down=204448 time=204448 pointers=[(315.0, 598.0)]
+event action=261 down=204448 time=204499 pointers=[(315.0, 598.0), (405.0, 598.0)]
+event action=2 down=204448 time=204540 pointers=[(290.0, 598.0), (430.0, 598.0)]
+event action=262 down=204448 time=204595 pointers=[(290.0, 598.0), (430.0, 598.0)]
+event action=1 down=204448 time=204637 pointers=[(290.0, 598.0)]
+after selected text pinch viewport=(1.3125, 0.0, 0.0) baseToView=[2.0416381, 0.0, -162.65938, 0.0, 2.0416381, 75.34064, 0.0, 0.0, 1.0]
+selected text base=(255.99998,256.0) scale=1.0
+annotation[0]=(255.99998,256.0) scale=1.0
