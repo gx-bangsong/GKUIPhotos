@@ -1,0 +1,5 @@
+sliderValueTo=15.0
+reduced(10s,15fps)=~10s • 15fps • 480p • ~36 frames
+expectedReduced=<missing resource>
+normal(3s,10fps)=~3s • 10fps • 480p • ~30 frames
+expectedNormal=<missing resource>

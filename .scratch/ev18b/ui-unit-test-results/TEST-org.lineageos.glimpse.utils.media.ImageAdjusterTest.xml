@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.ImageAdjusterTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:49.831Z" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="testMatrixMultiplicationAndComposition" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.001"/>
+  <testcase name="testIdentityAtNeutral" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.0"/>
+  <testcase name="testLinearTemperatureResponse" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.0"/>
+  <testcase name="testClampingBounds" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.0"/>
+  <testcase name="testParameterClampingAndEquality" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.0"/>
+  <testcase name="testKnownDesaturationAtSaturationZero" classname="org.lineageos.glimpse.utils.media.ImageAdjusterTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

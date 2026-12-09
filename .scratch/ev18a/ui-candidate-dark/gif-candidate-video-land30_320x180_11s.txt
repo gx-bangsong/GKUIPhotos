@@ -1,0 +1,4 @@
+spec=VideoSpec(name=land30_320x180_11s, codedWidth=320, codedHeight=180, fps=30, frameCount=330, rotation=0, mime=video/avc, encoderName=null)
+encoder=c2.android.avc.encoder
+encodeMs=1829
+facts=VideoFacts(mime=video/avc, width=320, height=180, rotation=0, samples=330, firstPtsUs=0, lastPtsUs=10966666, durationUs=11000000)

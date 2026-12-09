@@ -1,0 +1,12 @@
+target=fixture-0 position=1 view=ConstraintLayout bounds=Rect(88, 148 - 192, 252) point=(140.0,200.0)
+before-down hitView=ConstraintLayout position=1 key=fixture-0 gridPaddingTop=0 gridPaddingBottom=0
+before-down keys=[] count=0 sheetVisibility=8 isShown=false width=0 height=0 bounds=Rect(0, 0 - 0, 0) globalVisible=false state=4 peek=-1 parent=640x1432 insetBottom=0 marginBottom=0 paddingBottom=0 contentPaddingBottom=0
+after-down hitView=ConstraintLayout position=1 key=fixture-0 gridPaddingTop=0 gridPaddingBottom=0
+after-down keys=[] count=0 sheetVisibility=8 isShown=false width=0 height=0 bounds=Rect(0, 0 - 0, 0) globalVisible=false state=4 peek=-1 parent=640x1432 insetBottom=0 marginBottom=0 paddingBottom=0 contentPaddingBottom=0
+selection-change key=fixture-0 selected=true keys=[fixture-0]
+long-press-before-up hitView=ConstraintLayout position=1 key=fixture-0 gridPaddingTop=0 gridPaddingBottom=0
+long-press-before-up keys=[fixture-0] count=1 sheetVisibility=8 isShown=false width=0 height=0 bounds=Rect(0, 0 - 0, 0) globalVisible=false state=4 peek=-1 parent=640x1432 insetBottom=0 marginBottom=0 paddingBottom=0 contentPaddingBottom=0
+selection-change key=fixture-0 selected=false keys=[]
+selection-change key=fixture-0 selected=true keys=[fixture-0]
+after-up-and-layout hitView=ConstraintLayout position=2 key=fixture-1 gridPaddingTop=80 gridPaddingBottom=123
+after-up-and-layout keys=[fixture-0] count=1 sheetVisibility=0 isShown=true width=640 height=123 bounds=Rect(40, 1397 - 680, 1520) globalVisible=true state=4 peek=123 parent=720x1520 insetBottom=0 marginBottom=0 paddingBottom=0 contentPaddingBottom=0

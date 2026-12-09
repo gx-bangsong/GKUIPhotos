@@ -1,0 +1,14 @@
+solid_codes2 compared=3 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=3 clearCodes=1 endCode=end
+solid_codes3 compared=4 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=3 clearCodes=1 endCode=end
+solid_codes4 compared=7 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=4 clearCodes=1 endCode=end
+solid64 compared=4096 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=7 clearCodes=1 endCode=end
+two64 compared=4096 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=10 clearCodes=1 endCode=end
+walk254 compared=254 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=9 clearCodes=1 endCode=end
+walk255 compared=255 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=9 clearCodes=1 endCode=end
+walk256 compared=256 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=10 clearCodes=1 endCode=end
+walk767 compared=767 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=10 clearCodes=1 endCode=end
+walk768 compared=768 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=11 clearCodes=1 endCode=end
+walk1791 compared=1791 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=11 clearCodes=1 endCode=end
+walk1792 compared=1792 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=12 clearCodes=1 endCode=end
+random256 compared=12288 problems=0 issues=[] disagreements=0 first=[] maxCodeWidth=12 clearCodes=4 endCode=end
+compared=26377/26377 problems=0 first=[]

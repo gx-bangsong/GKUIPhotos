@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.collage.CollageSelectionTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:44.198Z" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="validatesCountAndRejectsVideos" classname="org.lineageos.glimpse.collage.CollageSelectionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

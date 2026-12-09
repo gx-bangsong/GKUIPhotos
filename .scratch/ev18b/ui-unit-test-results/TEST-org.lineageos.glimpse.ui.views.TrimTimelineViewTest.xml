@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:49.654Z" hostname="runnervm5g69j" time="0.097">
+  <properties/>
+  <testcase name="theTrackLiesBetweenTheTwoHandles" classname="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" time="0.018"/>
+  <testcase name="aTapBetweenTheHandlesSeeks" classname="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" time="0.016"/>
+  <testcase name="theEndHandleStopsAtTheMinimumGapAfterTheStart" classname="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" time="0.026"/>
+  <testcase name="settingTheRangeInCodeIsClamped" classname="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" time="0.018"/>
+  <testcase name="draggingTheStartHandleTrimsTheBeginning" classname="org.lineageos.glimpse.ui.views.TrimTimelineViewTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

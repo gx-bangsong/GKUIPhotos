@@ -169,14 +169,29 @@ class PickerImportInstrumentedTest {
         return requireNotNull(done)
     }
 
-    private fun assertPicked(scenario: ActivityScenario<PickerActivity>, done: View, label: String) {
+    /**
+     * 完成 returns the checked photo. All photos also holds other tests' images (its
+     * first cell need not be ours), so there any readable MediaStore image counts;
+     * inside the fixture album it must be one of ours.
+     */
+    private fun assertPicked(
+        scenario: ActivityScenario<PickerActivity>, done: View, label: String, fixtureOnly: Boolean,
+    ) {
         onMain(scenario) { check(done.performClick()) { "$label: 完成 not handled" } }
         val result = scenario.result
         assertEquals("$label: picker must return RESULT_OK", Activity.RESULT_OK, result.resultCode)
         val clip = requireNotNull(result.resultData?.clipData) { "$label: no clipData for a multiple pick" }
         assertEquals(1, clip.itemCount)
-        assertTrue("$label: picked a fixture photo", clip.getItemAt(0).uri.lastPathSegment in
-            images.map { it.lastPathSegment })
+        val picked = clip.getItemAt(0).uri
+        if (fixtureOnly) {
+            assertTrue("$label: picked a fixture photo ($picked)", picked.lastPathSegment in
+                images.map { it.lastPathSegment })
+        } else {
+            assertEquals("$label: picked a MediaStore item ($picked)", MediaStore.AUTHORITY, picked.authority)
+            requireNotNull(context.contentResolver.openInputStream(picked)) {
+                "$label: picked photo is not readable ($picked)"
+            }.close()
+        }
     }
 
     @Test fun pickerOpensOnAllPhotosAndPicksWithOneToolbar() {
@@ -191,7 +206,7 @@ class PickerImportInstrumentedTest {
             assertEquals("all photos: exactly one title bar", 1, toolbars)
             assertTrue("all photos: a 相册 button on the title bar", albumsButton)
             val done = selectFirstAndFindDone(scenario, "all-photos")
-            assertPicked(scenario, done, "all photos")
+            assertPicked(scenario, done, "all photos", fixtureOnly = false)
         }
     }
 
@@ -212,7 +227,7 @@ class PickerImportInstrumentedTest {
             val titles = onMain(scenario) { activity -> visibleToolbars(activity).map { it.title?.toString() } }
             assertEquals("album page: only its own title bar, saw $titles", listOf(ALBUM), titles)
             val done = selectFirstAndFindDone(scenario, "album")
-            assertPicked(scenario, done, "album")
+            assertPicked(scenario, done, "album", fixtureOnly = true)
         }
     }
 

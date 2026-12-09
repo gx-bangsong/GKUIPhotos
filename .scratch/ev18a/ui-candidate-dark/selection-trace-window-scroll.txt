@@ -1,0 +1,11 @@
+before-selection first=0 last=24 firstTop=0 offset=0 canDown=true canUp=false selected=0 padding=0,0 sheet=Rect(0, 0 - 0, 0)
+after-long-press first=1 last=28 firstTop=60 offset=42 canDown=true canUp=true selected=1 padding=80,123 sheet=Rect(0, 597 - 360, 720)
+swipe x=180 from=562 to=115 top=Rect(0, 0 - 360, 80) sheet=Rect(0, 597 - 360, 720)
+swipe-0 injected=true
+after-swipe-0 first=29 last=55 firstTop=44 offset=683 canDown=true canUp=true selected=1 padding=80,123 sheet=Rect(0, 597 - 360, 720)
+swipe-1 injected=true
+after-swipe-1 first=29 last=55 firstTop=-5 offset=732 canDown=false canUp=true selected=1 padding=80,123 sheet=Rect(0, 597 - 360, 720)
+swipe-2 injected=true
+after-swipe-2 first=29 last=55 firstTop=-5 offset=732 canDown=false canUp=true selected=1 padding=80,123 sheet=Rect(0, 597 - 360, 720)
+swipe-3 injected=true
+after-swipe-3 first=29 last=55 firstTop=-5 offset=732 canDown=false canUp=true selected=1 padding=80,123 sheet=Rect(0, 597 - 360, 720)

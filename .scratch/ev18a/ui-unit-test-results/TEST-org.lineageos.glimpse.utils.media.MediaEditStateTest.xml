@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.MediaEditStateTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:09:06.873Z" hostname="runnervm5g69j" time="0.004">
+  <properties/>
+  <testcase name="everyToolCountsAsAnEdit" classname="org.lineageos.glimpse.utils.media.MediaEditStateTest" time="0.004"/>
+  <testcase name="nothingChangedIsNotAnEdit" classname="org.lineageos.glimpse.utils.media.MediaEditStateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

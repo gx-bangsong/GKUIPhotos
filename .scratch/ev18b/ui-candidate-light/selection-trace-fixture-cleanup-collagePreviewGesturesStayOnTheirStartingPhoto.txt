@@ -1,0 +1,1 @@
+test=collagePreviewGesturesStayOnTheirStartingPhoto found=0 deleted=0

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.collage.CollageLayoutTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:44.178Z" hostname="runnervm5g69j" time="0.019">
+  <properties/>
+  <testcase name="allTemplatesDifferInGeometryAndHaveMinimumCellSize" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.016"/>
+  <testcase name="layoutsCoverTheCanvasWithoutOverlap" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.001"/>
+  <testcase name="panAndZoomAlwaysCoverTheCell" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.0"/>
+  <testcase name="rejectsOnePhoto" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.002"/>
+  <testcase name="rejectsSevenPhotos" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.0"/>
+  <testcase name="fourPhotoTemplatesAreDifferentGeometriesAndSplitMovesDivider" classname="org.lineageos.glimpse.collage.CollageLayoutTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

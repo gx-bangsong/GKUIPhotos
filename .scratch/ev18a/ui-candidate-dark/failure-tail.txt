@@ -1,0 +1,7 @@
+java.lang.AssertionError: all photos: a 相册 button on the title bar
+java.lang.AssertionError: java.lang.AssertionError: all photos: a 相册 button on the title bar
+java.lang.AssertionError: all photos: a 相册 button on the title bar
+> Task :app:connectedDebugAndroidTest FAILED
+FAILURE: Build failed with an exception.
+* What went wrong:
+Caused by: org.gradle.api.GradleException: There were failing tests. See the report at: [url]

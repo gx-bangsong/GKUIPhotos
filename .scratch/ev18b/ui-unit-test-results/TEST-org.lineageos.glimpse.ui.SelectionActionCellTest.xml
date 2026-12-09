@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.SelectionActionCellTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:48.725Z" hostname="runnervm5g69j" time="0.06">
+  <properties/>
+  <testcase name="theCellItselfDrawsNoGreySelector" classname="org.lineageos.glimpse.ui.SelectionActionCellTest" time="0.02"/>
+  <testcase name="longPressShowsTheFullNameAsATooltip" classname="org.lineageos.glimpse.ui.SelectionActionCellTest" time="0.021"/>
+  <testcase name="theIconIsA56By32PillWhoseRippleIsClippedToIt" classname="org.lineageos.glimpse.ui.SelectionActionCellTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
