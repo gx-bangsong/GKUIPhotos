@@ -44,8 +44,8 @@
             android:contentDescription="@string/media_editor_play"
             android:scaleType="center"
             android:src="@drawable/ic_play_arrow"
-            android:tint="@android:color/white"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:tint="@android:color/white" />
 
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/mediaEditorLoading"

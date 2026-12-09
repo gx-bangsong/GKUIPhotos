@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.MarkupGridTapTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:14.435Z" hostname="runnervm5g69j" time="0.203">
+  <properties/>
+  <testcase name="twoColumnMarkupCellsReceiveTapsThroughTheRealLayoutTree" classname="org.lineageos.glimpse.ui.MarkupGridTapTest" time="0.203"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

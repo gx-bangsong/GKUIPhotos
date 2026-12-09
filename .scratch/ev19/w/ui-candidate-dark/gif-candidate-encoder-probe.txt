@@ -1,0 +1,8 @@
+EncoderProbe(codec=c2.android.avc.encoder, mime=video/avc, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=OMX.google.h264.encoder, mime=video/avc, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=c2.android.hevc.encoder, mime=video/hevc, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=c2.android.vp8.encoder, mime=video/x-vnd.on2.vp8, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=OMX.google.vp8.encoder, mime=video/x-vnd.on2.vp8, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=c2.android.vp9.encoder, mime=video/x-vnd.on2.vp9, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+EncoderProbe(codec=OMX.google.vp9.encoder, mime=video/x-vnd.on2.vp9, widthAlignment=2, heightAlignment=2, flexibleYuv=true, oddSizeSupported=false)
+oddCase=none: no encoder supports 321x181

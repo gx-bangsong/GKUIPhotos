@@ -1,0 +1,6 @@
+mode=three-button root=[0, 0] 720x1520 coordinator=[0, 0] 720x1520 sheet=Rect(40, 1337 - 680, 1520) state=4 peek=183 inset=60 safeBottom=1460 margin=0 contentPadding=60
+action=0 origin=[40, 1337] size=88x80 shown=true visible=Rect(40, 1337 - 128, 1417)
+action=1 origin=[128, 1337] size=88x80 shown=true visible=Rect(128, 1337 - 216, 1417)
+action=2 origin=[216, 1337] size=88x80 shown=true visible=Rect(216, 1337 - 304, 1417)
+action=3 origin=[304, 1337] size=88x93 shown=true visible=Rect(304, 1337 - 392, 1430)
+action=4 origin=[392, 1337] size=88x93 shown=true visible=Rect(392, 1337 - 480, 1430)

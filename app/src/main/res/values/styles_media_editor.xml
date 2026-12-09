@@ -13,7 +13,7 @@
         <item name="android:layout_weight">1</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:scaleType">center</item>
-        <item name="android:tint">@android:color/white</item>
+        <item name="tint">@android:color/white</item>
     </style>
 
     <!-- The 1X button: 0.5X → 1X → 1.5X → 2X → 4X on every tap. -->

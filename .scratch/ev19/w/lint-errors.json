@@ -1,0 +1,7 @@
+[
+  {
+    "id": "UseAppTint",
+    "message": "Must use `app:tint` instead of `android:tint`",
+    "line": "47"
+  }
+]

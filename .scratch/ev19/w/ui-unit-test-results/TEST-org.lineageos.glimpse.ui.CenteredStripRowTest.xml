@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.CenteredStripRowTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:12.279Z" hostname="runnervm5g69j" time="0.413">
+  <properties/>
+  <testcase name="turningCentringOffRestoresTheOriginalRow" classname="org.lineageos.glimpse.ui.CenteredStripRowTest" time="0.086"/>
+  <testcase name="theRealSingleColumnStripsAreCentred" classname="org.lineageos.glimpse.ui.CenteredStripRowTest" time="0.286"/>
+  <testcase name="aPlainRowIsCentredOrScrollsWithSymmetricPadding" classname="org.lineageos.glimpse.ui.CenteredStripRowTest" time="0.041"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

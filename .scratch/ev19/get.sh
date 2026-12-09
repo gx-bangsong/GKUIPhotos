@@ -1,0 +1,25 @@
+test ! -e ui-evidence.zip || { echo "ui-evidence.zip already exists"; exit 1; }
+touch ui-evidence.zip
+git fetch origin 90f86a6dfe964f750e1a4151f23cf26d7828f73b && git cat-file blob 90f86a6dfe964f750e1a4151f23cf26d7828f73b >> ui-evidence.zip
+git fetch origin debf2b41647e8adec09b21fe4da2cc4e32c351d1 && git cat-file blob debf2b41647e8adec09b21fe4da2cc4e32c351d1 >> ui-evidence.zip
+git fetch origin d60d004524d2db52cdb7de7076c92de084a3ca79 && git cat-file blob d60d004524d2db52cdb7de7076c92de084a3ca79 >> ui-evidence.zip
+git fetch origin dd9bd73b4af1101403458681e827b0e1f189a686 && git cat-file blob dd9bd73b4af1101403458681e827b0e1f189a686 >> ui-evidence.zip
+git fetch origin a1ae42ce89dced6eee5d9696a637521088a65d8b && git cat-file blob a1ae42ce89dced6eee5d9696a637521088a65d8b >> ui-evidence.zip
+git fetch origin dbd74f56d99730003717a3a0b3ec4f7037364c05 && git cat-file blob dbd74f56d99730003717a3a0b3ec4f7037364c05 >> ui-evidence.zip
+git fetch origin 34031ecf1733d8d0a3273eb7428878b251b7580b && git cat-file blob 34031ecf1733d8d0a3273eb7428878b251b7580b >> ui-evidence.zip
+git fetch origin 9edeaf1cd7bf9ca5e59fb4cac6a9968923c4f52b && git cat-file blob 9edeaf1cd7bf9ca5e59fb4cac6a9968923c4f52b >> ui-evidence.zip
+git fetch origin 7777009c83433b57f8ff48ee7ee8d0138796ec1d && git cat-file blob 7777009c83433b57f8ff48ee7ee8d0138796ec1d >> ui-evidence.zip
+git fetch origin 2a089ef96a32746d6395bf0921282ef90352fefd && git cat-file blob 2a089ef96a32746d6395bf0921282ef90352fefd >> ui-evidence.zip
+git fetch origin fd5758b9e688c7fb3ab31334abea038aab618a67 && git cat-file blob fd5758b9e688c7fb3ab31334abea038aab618a67 >> ui-evidence.zip
+git fetch origin ef1b3523fe0345df44a9eba29e03c6570093a5ec && git cat-file blob ef1b3523fe0345df44a9eba29e03c6570093a5ec >> ui-evidence.zip
+git fetch origin 67a29a24f00a1433b52c478aec06475ce22c7990 && git cat-file blob 67a29a24f00a1433b52c478aec06475ce22c7990 >> ui-evidence.zip
+git fetch origin 865e0a29ac4e3d5db78ee7fd2dbf2ab598bf51c9 && git cat-file blob 865e0a29ac4e3d5db78ee7fd2dbf2ab598bf51c9 >> ui-evidence.zip
+git fetch origin 1d850c5b97d17ed0fc15a3a509f42de39f061e5e && git cat-file blob 1d850c5b97d17ed0fc15a3a509f42de39f061e5e >> ui-evidence.zip
+git fetch origin f4188e166b721a0429004d0adfce486f857c48b3 && git cat-file blob f4188e166b721a0429004d0adfce486f857c48b3 >> ui-evidence.zip
+git fetch origin c01510e6c84f9e1cfa752428645f715209bca762 && git cat-file blob c01510e6c84f9e1cfa752428645f715209bca762 >> ui-evidence.zip
+git fetch origin b9aeb659f376bc14cbc4e5d576655e25b165b13e && git cat-file blob b9aeb659f376bc14cbc4e5d576655e25b165b13e >> ui-evidence.zip
+git fetch origin e2e60140a9cb23f4899ca276aabed4cd2796094c && git cat-file blob e2e60140a9cb23f4899ca276aabed4cd2796094c >> ui-evidence.zip
+git fetch origin 2b726a122b5338e8f52d7a29293c4751c3a1d7fa && git cat-file blob 2b726a122b5338e8f52d7a29293c4751c3a1d7fa >> ui-evidence.zip
+git fetch origin 5939eace296a6131e51835c7a9a4c310b722176d && git cat-file blob 5939eace296a6131e51835c7a9a4c310b722176d >> ui-evidence.zip
+git fetch origin e7a012dc6d682dd711ff0d1d830028b4eb30fd11 && git cat-file blob e7a012dc6d682dd711ff0d1d830028b4eb30fd11 >> ui-evidence.zip
+echo 'd2270e8149ccae64909136b7e80fed8383c3fad059c9a1eee7adfb6243fcbc28  ui-evidence.zip' | sha256sum -c -

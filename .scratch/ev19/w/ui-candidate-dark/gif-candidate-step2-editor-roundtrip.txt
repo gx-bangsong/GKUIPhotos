@@ -1,0 +1,1 @@
+rt sourceRaw=[10, 7, 2] GIF89a 64x48 frames=3 descriptors=3 gce=3 loopBlock=true loopCount=0 rawDelays=[10, 7, 2] totalCs=19 trailingBytes=0 lzwError=none minCodeSize=[2] maxCodeWidth=7 clearCodes=[1, 1, 1] pixelIssue=null identicalNeighbours=0
