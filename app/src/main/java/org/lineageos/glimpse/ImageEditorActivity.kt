@@ -145,14 +145,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val cropAngleText by lazy { findViewById<TextView>(R.id.cropAngleText) }
     private val cropAngleRuler by lazy { findViewById<AngleRulerView>(R.id.cropAngleRuler) }
     private val cropRatioItem by lazy { findViewById<View>(R.id.cropRatioItem) }
-    private val cropRatioLabel by lazy { findViewById<TextView>(R.id.cropRatioLabel) }
     private val cropRatioGrid by lazy { findViewById<LinearLayout>(R.id.cropRatioGrid) }
     private val cropRatioGridScroll by lazy { findViewById<ScrollView>(R.id.cropRatioGridScroll) }
     private val cropRatioGridTitle by lazy { findViewById<TextView>(R.id.cropRatioGridTitle) }
     private val cropRotateItem by lazy { findViewById<View>(R.id.cropRotateItem) }
     private val cropFlipItem by lazy { findViewById<View>(R.id.cropFlipItem) }
     private val cropFlipIcon by lazy { findViewById<ImageView>(R.id.cropFlipIcon) }
-    private val cropFlipLabel by lazy { findViewById<TextView>(R.id.cropFlipLabel) }
     private val cropResetButton by lazy { findViewById<View>(R.id.cropResetButton) }
 
     // Strip Controls: Adjust
@@ -749,7 +747,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             cropAngleText.text = "0°"
             cropImageView.aspectRatio = 0f
             cropImageView.reset()
-            cropRatioLabel.setText(R.string.editor_crop_free)
+            showCropRatio(getString(R.string.editor_crop_free))
             updateFlipButtonUI()
             refreshBaseBitmap()
         }
@@ -1315,10 +1313,17 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         applySubEditBarStyle()
     }
 
+    /**
+     * Round 18: 比例 is a bare icon (no label, like the video editor), so the
+     * chosen ratio goes into its TalkBack name.
+     */
+    private fun showCropRatio(label: CharSequence) {
+        cropRatioItem.contentDescription = "${getString(R.string.editor_crop_aspect_ratios)}: $label"
+    }
+
+    /** Round 18: 翻转 has no label any more; the icon turns blue while flipped. */
     private fun updateFlipButtonUI() {
-        cropFlipLabel.setTextColor(
-            if (isFlippedHorizontal) Color.parseColor("#A8C7FA") else Color.parseColor("#B0B0B0")
-        )
+        cropFlipItem.isSelected = isFlippedHorizontal
         cropFlipIcon.imageTintList = ColorStateList.valueOf(
             if (isFlippedHorizontal) Color.parseColor("#A8C7FA") else Color.WHITE
         )
@@ -1392,7 +1397,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         } else {
             cropImageView.applyPresetRatio(ratio, old)
         }
-        cropRatioLabel.text = label
+        showCropRatio(label)
     }
 
     /**
@@ -1522,7 +1527,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     setOnClickListener {
                         val old = cropImageView.aspectRatio
                         cropImageView.applyPresetRatio(custom.ratio, old)
-                        cropRatioLabel.text = custom.label
+                        showCropRatio(custom.label)
                         dialog.dismiss()
                     }
                     setOnLongClickListener {
@@ -1564,7 +1569,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     } else {
                         cropImageView.applyPresetRatio(item.ratio, old)
                     }
-                    cropRatioLabel.text = item.label
+                    showCropRatio(item.label)
                     dialog.dismiss()
                 }
             }
@@ -1672,7 +1677,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
                 val old = cropImageView.aspectRatio
                 cropImageView.applyPresetRatio(ratio, old)
-                cropRatioLabel.text = label
+                showCropRatio(label)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

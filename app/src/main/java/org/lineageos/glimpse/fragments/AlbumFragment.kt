@@ -679,7 +679,7 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
                                 AlbumViewModel.AlbumRequest(
                                     albumType = albumType,
                                     albumUri = albumUri,
-                                    mediaType = mediaType,
+                                    mediaType = mediaType ?: it.mediaType,
                                     mimeType = it.mimeType ?: mimeType,
                                 )
                             )
@@ -796,7 +796,9 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
         // The Reels page lives beneath MainFragment's app bar. Remove only the app
         // chrome temporarily, so this fragment's background reaches the status bar.
         if (hideToolbar) {
-            selectionParentAppBar = parentFragment?.view?.findViewById(R.id.appBarLayout)
+            // Round 18: in the picker the title bar belongs to PickerActivity.
+            selectionParentAppBar = activity?.findViewById(R.id.pickerAppBarLayout)
+                ?: parentFragment?.view?.findViewById(R.id.appBarLayout)
             selectionParentAppBar?.let { parentAppBarWasVisible = it.isVisible; it.isVisible = false }
             selectionNavigationBar = activity?.findViewById(R.id.navigationBarView)
             selectionNavigationBar?.let { navigationBarWasVisible = it.isVisible; it.isVisible = false }

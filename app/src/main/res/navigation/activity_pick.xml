@@ -6,7 +6,10 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/activity_pick"
-    app:startDestination="@id/fragment_albums">
+    app:startDestination="@id/fragment_album">
+
+    <!-- Round 18: the picker opens on all photos (PickerStart.arguments);
+         the toolbar's 相册 button goes to fragment_albums. -->
 
     <include app:graph="@navigation/fragment_album" />
     <include app:graph="@navigation/fragment_albums" />

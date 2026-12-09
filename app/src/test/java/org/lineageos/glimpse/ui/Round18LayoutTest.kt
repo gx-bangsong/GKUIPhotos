@@ -109,7 +109,25 @@ class Round18LayoutTest {
     @Test
     fun pickerTitleBarDoesNotPushThePagesOffScreen() {
         val context = ContextThemeWrapper(app, R.style.Theme_Glimpse)
-        val root = LayoutInflater.from(context).inflate(R.layout.activity_picker, null) as ViewGroup
+        // The NavHostFragment container needs a FragmentActivity; a plain frame with
+        // the same id and layout params is enough to check the column's geometry.
+        val inflater = LayoutInflater.from(context).cloneInContext(context).apply {
+            factory2 = object : LayoutInflater.Factory2 {
+                override fun onCreateView(
+                    parent: View?, name: String, ctx: android.content.Context,
+                    attrs: android.util.AttributeSet,
+                ): View? = if (name == "androidx.fragment.app.FragmentContainerView") {
+                    FrameLayout(ctx, attrs)
+                } else {
+                    null
+                }
+
+                override fun onCreateView(
+                    name: String, ctx: android.content.Context, attrs: android.util.AttributeSet,
+                ): View? = onCreateView(null, name, ctx, attrs)
+            }
+        }
+        val root = inflater.inflate(R.layout.activity_picker, null) as ViewGroup
         val appBar = root.findViewById<View>(R.id.pickerAppBarLayout)
         val pages = root.findViewById<FrameLayout>(R.id.navHostFragment)
         assertNotNull(appBar)
