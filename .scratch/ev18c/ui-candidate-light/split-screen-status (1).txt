@@ -1,0 +1,2 @@
+display=720x1520 density=1.0
+video straighten: 262x196 corner brightness=[231, 181, 181, 181]

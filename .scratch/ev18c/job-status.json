@@ -1,0 +1,22 @@
+[
+  {
+    "name": "lint",
+    "status": "success"
+  },
+  {
+    "name": "screenshots (baseline, light)",
+    "status": "success"
+  },
+  {
+    "name": "screenshots (candidate, dark)",
+    "status": "failure"
+  },
+  {
+    "name": "screenshots (baseline, dark)",
+    "status": "success"
+  },
+  {
+    "name": "screenshots (candidate, light)",
+    "status": "failure"
+  }
+]

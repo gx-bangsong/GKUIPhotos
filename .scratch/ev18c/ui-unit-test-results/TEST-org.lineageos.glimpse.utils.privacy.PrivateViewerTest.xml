@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:52Z" hostname="runnervm5g69j" time="0.108">
+  <properties/>
+  <testcase name="resultRoundTripsAndCancelIsIgnored" classname="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" time="0.022"/>
+  <testcase name="vaultIdIsReadBackFromTheProviderUri" classname="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" time="0.02"/>
+  <testcase name="eachSourceOffersOnlyItsOwnActions" classname="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" time="0.018"/>
+  <testcase name="intentOpensTheViewerAtTheTappedItemWithEveryItemSwipeable" classname="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" time="0.028"/>
+  <testcase name="galleryIntentsAreNotPrivate" classname="org.lineageos.glimpse.utils.privacy.PrivateViewerTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

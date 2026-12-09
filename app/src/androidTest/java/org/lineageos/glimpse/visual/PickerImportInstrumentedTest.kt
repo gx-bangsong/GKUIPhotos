@@ -31,7 +31,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.lineageos.glimpse.PickerActivity
 import org.lineageos.glimpse.R
@@ -57,6 +60,18 @@ class PickerImportInstrumentedTest {
     private val pendingCaptures = mutableListOf<Pair<File, String>>()
 
     private fun id(name: String): Int = context.resources.getIdentifier(name, "id", context.packageName)
+
+    /**
+     * Screenshots are published only when a test fails: MediaStore files them as
+     * images, and they would show up in the next test classes' photo grids.
+     */
+    @get:Rule val publishOnFailure = object : TestWatcher() {
+        override fun failed(e: Throwable?, description: Description?) = publishCaptures()
+        override fun succeeded(description: Description?) {
+            pendingCaptures.forEach { (file, _) -> file.delete() }
+            pendingCaptures.clear()
+        }
+    }
 
     @Before fun setUp() {
         assumeTrue("Picker round 18 is candidate-only",
@@ -94,7 +109,6 @@ class PickerImportInstrumentedTest {
         if (!setupStarted) return
         try {
             waitForBoundedUiIdle(instrumentation, device, "picker teardown")
-            publishCaptures()
         } finally {
             images.forEach { context.contentResolver.delete(it, null, null) }
             PreferenceManager.getDefaultSharedPreferences(context).manageMediaPermissionDialogDismissed =
@@ -253,6 +267,7 @@ class PickerImportInstrumentedTest {
             context.contentResolver.update(uri, values, null, null)
             file.delete()
         }
+        pendingCaptures.clear()
     }
 
     private companion object {
