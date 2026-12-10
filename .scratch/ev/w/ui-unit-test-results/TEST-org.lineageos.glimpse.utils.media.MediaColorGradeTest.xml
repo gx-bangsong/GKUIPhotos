@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.MediaColorGradeTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:21.566Z" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="filterArraysAreTheImageEditorFilters" classname="org.lineageos.glimpse.utils.media.MediaColorGradeTest" time="0.001"/>
+  <testcase name="noEditsMeansNoMatrix" classname="org.lineageos.glimpse.utils.media.MediaColorGradeTest" time="0.0"/>
+  <testcase name="theShaderFormGivesTheSameColours" classname="org.lineageos.glimpse.utils.media.MediaColorGradeTest" time="0.0"/>
+  <testcase name="theFilterComesBeforeTheAdjustments" classname="org.lineageos.glimpse.utils.media.MediaColorGradeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

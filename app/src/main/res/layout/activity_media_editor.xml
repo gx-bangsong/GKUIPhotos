@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Round 15 ④⑤: shared shell of the video and GIF editors.
+     Round 16: laid out like the Google Photos video editor: the canvas, then
+     (in the tools panel) the ▷ 0:00 ──●── 1:21 playback bar, the current
+     tab's tools, a divider and the tab pills (round 17: 【视频】/【动图】 hide
+     the bar and show a round ▷ on the canvas instead), with 取消 / 保存副本 docked at
+     the bottom; black, no grey sheet. In the two-column split layout the
+     panel is the right-hand tools column. MediaEditorShell owns the split /
+     inset handling; each editor adds its preview view at index 0 of
+     mediaEditorPreview and inflates its pages into mediaEditorPages. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mediaEditorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <FrameLayout
+        android:id="@+id/mediaEditorPreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="320dp">
+
+        <!-- 裁剪 tab: the current frame with the crop frame. -->
+        <org.lineageos.glimpse.ui.views.CropImageView
+            android:id="@+id/mediaEditorCrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- Round 17: on 【视频】/【动图】 the timeline is the progress bar and
+             play / pause is this round button over the canvas. -->
+        <ImageButton
+            android:id="@+id/mediaEditorCenterPlay"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_media_editor_center_play"
+            android:contentDescription="@string/media_editor_play"
+            android:scaleType="center"
+            android:src="@drawable/ic_play_arrow"
+            android:visibility="gone"
+            app:tint="@android:color/white" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/mediaEditorLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <!-- fillViewport + the weighted spacers keep the tab pills at the bottom
+         of the panel. When the column is short only the tool page scrolls,
+         so the playback bar and the tabs stay on screen (MediaEditorPanelView);
+         in a tiny pane the whole column scrolls. -->
+    <org.lineageos.glimpse.ui.views.MediaEditorPanelView
+        android:id="@+id/mediaEditorPanel"
+        android:layout_width="match_parent"
+        android:layout_height="320dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="?attr/actionBarSize"
+        android:background="@android:color/black"
+        android:fillViewport="true"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/mediaEditorContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- ▷ 0:00 ──●── 1:21 on 【裁剪】【调整】【滤镜】 (round 17: not on
+                 【视频】/【动图】, where the timeline does its job). -->
+            <LinearLayout
+                android:id="@+id/mediaEditorPlaybar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/mediaEditorPlay"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/media_editor_play"
+                    app:icon="@drawable/ic_play_arrow"
+                    app:iconTint="@android:color/white" />
+
+                <TextView
+                    android:id="@+id/mediaEditorPosition"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="0:00"
+                    android:textColor="@android:color/white"
+                    android:textSize="13sp"
+                    tools:ignore="HardcodedText" />
+
+                <SeekBar
+                    android:id="@+id/mediaEditorSeek"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:contentDescription="@string/media_editor_play"
+                    android:progressBackgroundTint="#5F6368"
+                    android:progressTint="@android:color/white"
+                    android:thumbTint="@android:color/white" />
+
+                <TextView
+                    android:id="@+id/mediaEditorDuration"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="0:00"
+                    android:textColor="@android:color/white"
+                    android:textSize="13sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/mediaEditorPagesScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbarStyle="outsideOverlay">
+
+                <FrameLayout
+                    android:id="@+id/mediaEditorPages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </androidx.core.widget.NestedScrollView>
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="8dp" />
+
+            <View
+                android:id="@+id/mediaEditorTabsDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="#444746" />
+
+            <!-- Tab pills; they scroll in a narrow tools column (e.g. a 200dp
+                 split pane) and are centred when they fit. -->
+            <HorizontalScrollView
+                android:id="@+id/mediaEditorTabsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/mediaEditorTabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+        </LinearLayout>
+    </org.lineageos.glimpse.ui.views.MediaEditorPanelView>
+
+    <FrameLayout
+        android:id="@+id/mediaEditorActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom"
+        android:background="@android:color/black"
+        android:paddingHorizontal="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/mediaEditorCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:padding="8dp"
+                android:text="@string/cancel"
+                android:textColor="@android:color/white"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/mediaEditorSave"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_media_editor_save_copy"
+                android:clickable="true"
+                android:enabled="false"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="10dp"
+                android:text="@string/media_editor_save_copy"
+                android:textColor="@color/media_editor_save_copy_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

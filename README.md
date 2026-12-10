@@ -3,166 +3,119 @@ SPDX-FileCopyrightText: The LineageOS Project
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# GKUIPhotos (Glimpse)
+# GKUIPhotos（Glimpse）
+
+GKUIPhotos 是在 LineageOS 图库 Glimpse 基础上改出来的 Android 图库。在原有的浏览和播放之外，它加了照片编辑、证件照制作、图像工具箱、GIF 编辑、拼图、私密相册和证件夹。
+
+GKUIPhotos is an Android gallery based on LineageOS Glimpse. On top of browsing and playback it
+adds a photo editor, an ID photo maker, a batch image toolbox (compress, convert, video to GIF),
+a GIF editor, collages, and a PIN-protected locked album and ID folder. The added features are
+translated into English, Simplified Chinese and Traditional Chinese; screens inherited from
+Glimpse keep its other translations. This README is mainly in Chinese.
 
 > [!CAUTION]
-> **Switching from a `dev`/`debug` version to a `release` version requires an uninstallation and
-> fresh installation, which will result in data loss.** The packages have different application
-> IDs (`org.lineageos.glimpse.dev` vs. `org.lineageos.glimpse`) and Android cannot treat them as an in-place upgrade.
+> **从 `dev`/`debug` 版本换到 `release` 版本必须先卸载再安装，App 里的私有数据会丢失。**
+> 两者包名不同（`org.lineageos.glimpse.dev` 和 `org.lineageos.glimpse`），系统不会把它当成升级。
+> 私有数据包括[私密相册和证件夹](#私密相册与证件夹的数据)里的内容。
 >
-> **从 `dev`/`debug` 版本切换到 `release` 版本需卸载重装，应用内私密数据会丢失。**
-> 包名由 `org.lineageos.glimpse.dev` 变更为 `org.lineageos.glimpse`，系统无法进行原地覆盖更新。
+> **Switching from a `dev`/`debug` build to a `release` build requires uninstalling first, which
+> deletes the app's private data.** The two have different application IDs and Android cannot
+> upgrade one into the other.
 
----
+## 主要功能
 
-## 概述 (Overview)
+### 浏览与播放
 
-GKUIPhotos 基于 LineageOS 原生开源图库 **Glimpse** 构建，深度增强离线图像处理、多图工具箱、动态比例裁剪以及证件照标准化导出功能。
+- 底部有时间轴、相册、库三个页面，另有收藏夹和回收站。相册可以置顶。
+- 多选时可以按日期一次选中当天的全部照片。
+- 查看大图时，点屏幕左右边缘可以切到上一张或下一张（设置里可关闭）。
+- 动态照片可以在照片和视频之间切换。可以给照片写描述、查看信息，或设为主屏、锁屏壁纸。
+- 视频支持双击快进 / 快退（时长可调）、长按倍速播放（速度可调）、默认播放倍速、记住播放位置和画中画。
 
----
+### 照片编辑
 
-## 构建与发布 (Build and Release)
+编辑器分为裁剪、调整、滤镜、标注、工具五页，支持撤销和重做。
 
-### Package and signature behavior
+- **裁剪**：自由、原始比例，以及 1:1、4:3、3:4、16:9、9:16、3:2、2:3、5:7、7:9、11:16。自定义比例可以存成常用预设，也可以从文件批量导入。另有旋转和镜像翻转。
+- **调整**：饱和度、对比度、色温、锐度。
+- **滤镜**：灰度、棕褐色、反色、暖色、冷色，强度可调。
+- **标注**：
+  - 涂鸦：普通笔、荧光笔、霓虹笔、虚线笔，可以导入自己的画笔。
+  - 图形：箭头、矩形、圆形、五角星等，可以导入自己的形状。
+  - 文字：可以导入字体。
+  - 马赛克：模糊、像素化、毛玻璃、纯色遮挡、斑马斜纹、密文噪点等，可以导入遮挡纹理。
+  - 贴纸：可以从相册导入。
+- **隐私水印**：在图片上加“仅供……使用，他用无效”这类文字，带几条常用预设，也能清除。
+- **保存方式**：每次询问、始终覆盖原图、始终另存为新图片，在设置里选。
+- 在平板、横屏和分屏窗口里，编辑器会把画布和工具分成左右两栏。
 
-The production Gradle variant has application ID `org.lineageos.glimpse`. The development build
-keeps the existing `org.lineageos.glimpse.dev` ID and Android debug signing, so
-`./gradlew assembleDebug` remains convenient and can coexist with a production installation.
+### 证件照制作
 
-Every production release must use the same long-lived certificate. Releases signed by that fixed
-certificate can upgrade one another without losing app data. Matching the LineageOS built-in
-package name does **not** guarantee an upgrade over a ROM copy: Android also requires the ROM APK
-and downloaded APK to have the same signing certificate.
+- 32 种规格，分为常用寸照、官方证件、国际签证、各类考试四组。例如标准一寸、第二代居民身份证、中国护照 / 通行证、美国签证（DS-160）、英语四六级。
+- 底色可以保留原底，也可以换成纯白、官方淡蓝、行业天蓝、政法深蓝、国旗红、结婚红、官方浅灰，或自定义颜色。换底只适用于纯色背景的照片；背景不均匀时会提示，并保留原背景生成。
+- 可以按毫米或像素自定义尺寸，DPI 默认 300。
+- 可以导出单张，也可以排版到 6 寸相纸上打印。成品保存在 `Pictures/Glimpse`。
 
-### 1. Generate and protect the production keystore
+### 图像工具箱
 
-Run this once on a trusted offline/admin machine. Choose strong, unique passwords and retain
-multiple encrypted backups; losing this key prevents future in-place upgrades.
+在查看照片时点照片上方的“工具箱 / 压缩 / 转换”进入，也可以多选后对多张照片一起处理。这些处理都在手机上完成。
 
-```bash
-keytool -genkeypair -v \
-  -keystore glimpse-release.jks \
-  -storetype PKCS12 \
-  -alias glimpse \
-  -keyalg RSA \
-  -keysize 4096 \
-  -validity 10000
-```
+- **压缩**：按画质、分辨率、缩放比例，或目标大小（200 KB 到 10 MB）。
+- **格式转换**：JPEG、PNG、WebP、PDF。
+- **批量编辑**：旋转、滤镜。
+- **视频转 GIF**：可设帧率、画质和时长。
 
-Never commit the keystore. `*.jks`, `*.keystore`, and `*.b64` are ignored by Git.
+设置里可以调这几个按钮的不透明度。
 
-### 2. Configure GitHub Actions secrets
+### GIF 编辑与拼图
 
-In **Repository settings → Secrets and variables → Actions**, add exactly these four repository
-secrets:
+- **GIF 编辑**：逐帧查看、加速或减速、裁剪时长，然后重新导出。
+- **拼图**：选 2 到 6 张照片，有多种布局可选。可以拖动构图、双指缩放、长按交换照片、拖动分隔线调比例，还能加文字、贴纸、画笔和图形。
 
-| Secret | Value |
-|---|---|
-| `KEYSTORE_BASE64` | The complete keystore encoded as one base64 line |
-| `KEYSTORE_PASS` | Keystore password |
-| `KEY_ALIAS` | Key alias (for example, `glimpse`) |
-| `KEY_PASS` | Private-key password |
+### 隐私
 
-Create the base64 value on GNU/Linux with:
+- **私密相册**：用 4 到 6 位数字的隐私密码保护。照片和视频移入后会从系统媒体库删除，只存在 App 自己的目录里；移出时会放回公开相册。
+- **证件夹**：保存身份证（人像面和国徽面）、驾驶证（正页和副页）、护照、行驶证和其他证照的照片，同样需要隐私密码。
+- **隐私分享**：分享前可以抹掉照片里的 GPS 位置，以及设备型号和拍摄时间。
 
-```bash
-base64 -w 0 glimpse-release.jks
-```
+### 智能相册
 
-On macOS or other systems without `-w`, use:
+按照片来自哪个应用自动归类，归类规则可以自己改。
 
-```bash
-base64 < glimpse-release.jks | tr -d '\n'
-```
+## 安装
 
-Follow [`docs/WORKFLOW.md`](docs/WORKFLOW.md) and manually copy its workflow into
-`.github/workflows/release.yml`. The repository owner selected `lineage-23.2`, the current default
-branch, as the release trigger because this repository does not currently have a `main` branch.
+每次 Release 里有两个 APK，签名相同，包名不同，可以同时安装：
 
-### 3. Pin the expected signing certificate
+| 文件 | 包名 | 适合 |
+|---|---|---|
+| `Glimpse-<版本>.apk` | `org.lineageos.glimpse` | 替换 LineageOS 自带的图库（GKUI-Pack 用的就是它），可以设为系统默认图库 |
+| `Glimpse-standalone-<版本>.apk` | `io.github.gxbangsong.gkuiphotos` | 不想动系统图库，只想另装一个 |
 
-`release-signer.sha256` is a public certificate fingerprint—not a private key. It prevents a
-changed/replaced Actions keystore from silently publishing an APK under an unexpected identity.
+两个版本的数据互不相通：设置、私密相册、证件夹、自定义的比例、画笔、字体、贴纸和证件照尺寸都不会带过去，也没有导入功能。系统媒体库里的照片和视频两边都能看到。详见 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)。
 
-The pinned production certificate fingerprint is:
-```text
-2eaa964c9eae1ee70e131a6ca5f8f06d7c1c152a037cac33d01f585c758f214a
-```
+### 私密相册与证件夹的数据
 
-On CI builds, `scripts/ci-build.sh` verifies the APK with `apksigner verify --print-certs` and enforces
-that Signer #1 matches `release-signer.sha256` exactly. Changing production keys requires an explicit
-reviewed change to this file and will break in-place upgrades from releases signed by the old key.
+私密相册和证件夹的内容只存在当前这个 App 的私有目录里。**卸载这个 App 或清除它的数据，这些内容会被一起删除，无法恢复。** 卸载前（包括从 dev 换到 release、从一个版本换到另一个版本），先在私密相册里把照片和视频移出到公开相册，把证件夹里需要的证件照另外保存。
 
-### 4. Versioning
+## 权限说明
 
-The Gradle build derives `versionCode` from:
+`android.permission.MANAGE_MEDIA`（媒体管理）：
 
-```bash
-git rev-list --count HEAD
-```
+- **保护级别（已验证）**：在 Android 真机上执行 `pm list permissions -f`，结果是 `signature|appop|preinstalled`。测试机型和系统版本当时没有记录（TODO）。
+- **普通安装**：安装时系统不会自动授予。App 启动时会引导你到系统设置页（`Settings.ACTION_REQUEST_MANAGE_MEDIA`）手动开启；有 root 时也可以执行 `appops set <包名> MANAGE_MEDIA allow`，包名见上方安装表。不开启也能正常使用，只是修改或删除其他应用保存的媒体时，系统会弹出确认框。
+- **预装到系统分区（待验证）**：权限带 `preinstalled` 标志，所以把 App 放进 `/system` 可能会直接获得授权，但还没有实测。
+- 这个权限没有 `privileged` 标志，所以放进 `/system/priv-app` 再加 privapp 白名单的做法对它无效。
 
-The release workflow checks out full history (`fetch-depth: 0`). On the non-rebased release branch,
-the commit count increases monotonically without writing version files or commits back to the
-repository. If Git is unavailable in a local checkout, the fallback is `1`; CI fails instead of
-using that fallback.
+## 构建与发布
 
-By default, `versionName` is `<UTC date yyyyMMdd>.<versionCode>`, for example
-`20261102.1234`. Set the `VERSION_NAME` environment variable to override it for a deliberate
-manual build. The build never edits tracked source files, preventing release-trigger loops.
+完整步骤见 [docs/BUILD.md](docs/BUILD.md)，两个发行版的区别见 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)。要点如下：
 
-### 5. Local builds
+- **本地构建不受影响**：`./gradlew assembleDebug` 照常可用。本地没有签名变量时，`assembleRelease` 输出未签名的 APK，不会改用 debug 证书。加 `-Pdistribution=standalone` 可以构建 standalone 版本。
+- **生成密钥**：用 `keytool` 生成一个长期使用的 release keystore。之后所有正式版都必须用这把密钥签名，丢失后无法再给已安装的用户推送更新。
+- **配置 secrets**：在 GitHub Actions 里设置 `KEYSTORE_BASE64`、`KEYSTORE_PASS`、`KEY_ALIAS`、`KEY_PASS`。CI 构建 release 时缺任何一项都会直接失败。
+- **`release-signer.sha256`**：记录预期签名证书的 SHA-256 指纹。发布脚本会比对两个 APK 的签名证书，不一致就不发布。
+- **版本号**：versionCode 是 `git rev-list --count HEAD`；versionName 是 `<UTC 日期>.<versionCode>`，可以用环境变量 `VERSION_NAME` 覆盖。新版本的 versionCode 必须大于上一个 Release 的。
 
-Development is unchanged:
+## 许可证
 
-```bash
-./gradlew assembleDebug
-```
-
-A local release build with no signing variables emits a warning and creates an **unsigned** APK;
-it never falls back to the debug certificate:
-
-```bash
-./gradlew assembleRelease
-```
-
-To produce a locally signed release, export all four Gradle signing inputs:
-
-```bash
-export KEYSTORE_FILE="$PWD/glimpse-release.jks"
-export KEYSTORE_PASS='...'
-export KEY_ALIAS='glimpse'
-export KEY_PASS='...'
-./gradlew assembleRelease
-```
-
-`scripts/ci-build.sh` is stricter than direct local Gradle use: it requires the four GitHub-style
-secret values, validates package/debuggable/signature/version metadata, compares the prior
-release's `build-info.json`, and writes only ignored deliverables under `dist/`.
-
-### Published files
-
-A successful automated release contains:
-
-- `Glimpse-<versionName>.apk`
-- `Glimpse-<versionName>.apk.sha256`
-- `build-info.json`
-
-`build-info.json` records `applicationId`, `versionCode`, `versionName`, signer and APK SHA-256
-hashes, the exact commit, and its source-code URL for GKUI-Pack and independent verification.
-
----
-
-### 6. 权限规范与真机实测说明 (Permissions Notice)
-
-关于 `android.permission.MANAGE_MEDIA` 权限的实际运行机制说明如下：
-- **保护级别实测**：在真实 Android 设备上执行 `pm list permissions -f`，该权限的保护级别为 **`signature|appop|preinstalled`**。
-- **普通用户应用安装**：作为普通应用安装时，系统不会在安装时自动授予该权限。应用启动时会通过 `PermissionsUtils` 引导用户进入系统设置页（`Settings.ACTION_REQUEST_MANAGE_MEDIA`）主动授权，或通过 root 终端执行 `appops set org.lineageos.glimpse MANAGE_MEDIA allow` 手动授权。未获得该权限时，应用在修改/删除媒体文件时会弹出系统原生确认对话框，全功能正常运行。
-- **系统预装说明**：权限具有 `preinstalled` 标志，意味着将应用安装在 `/system` 系统分区下“可能”满足系统直接授予条件，此项**标记为待真机实测验证**，不作为确定性结论。
-- **特别注意**：该权限**不具备** `privileged` 保护级别标志，因此放置在 `/system/priv-app` 并配置 privapp 白名单 XML 的方案对该权限**不适用**。
-
----
-
-## 许可证 (License)
-
-本项目遵循 Apache-2.0 许可证，衍生自 LineageOS 开源项目。
-详情参阅仓库各源文件头部的 SPDX 声明。
+Apache-2.0，衍生自 LineageOS 项目。版权与许可信息见各源文件开头的 SPDX 声明。

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:14.051Z" hostname="runnervm5g69j" time="0.282">
+  <properties/>
+  <testcase name="hiddenCropRulerGivesTheCanvasTheFullHeight" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.028"/>
+  <testcase name="twoColumnCanvasStopsAboveTheCropRuler" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.025"/>
+  <testcase name="singleColumnPutsTheRulerBackUnderTheCanvas" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.027"/>
+  <testcase name="shortLandscapePanesKeepFullHeightCanvas" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.025"/>
+  <testcase name="twoColumnModeSplitsCanvasAndToolsAtTheGuide" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.063"/>
+  <testcase name="singleColumnModeRestoresFullWidthCanvasOverWrapContentDeck" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.039"/>
+  <testcase name="shortSplitScreenPanesUseScrollableTwoColumnWithFullHeightCanvas" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.049"/>
+  <testcase name="switchingModesKeepsViewInstancesAndMarkupState" classname="org.lineageos.glimpse.ui.EditorLayoutSwitcherTest" time="0.024"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

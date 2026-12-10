@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.SubEditBarStyleTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:20.256Z" hostname="runnervm5g69j" time="0.176">
+  <properties/>
+  <testcase name="wideColumnKeepsTheCloseAndDoneTextButtons" classname="org.lineageos.glimpse.ui.SubEditBarStyleTest" time="0.096"/>
+  <testcase name="narrowToolsColumnShowsFiveEqualIconCells" classname="org.lineageos.glimpse.ui.SubEditBarStyleTest" time="0.08"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

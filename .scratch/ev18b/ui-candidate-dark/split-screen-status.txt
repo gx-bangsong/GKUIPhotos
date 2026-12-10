@@ -1,0 +1,14 @@
+display=720x1520 density=1.0
+viewer fullscreen: text='Image toolbox' stroke=0 alpha=0.5, text='Compress size' stroke=0 alpha=0.5, text='Convert format' stroke=0 alpha=0.5 ok=true
+am start (quarter): Status: ok
+viewer pane=quarter bounds=[0,0][720,380] multiWindow=true window=720x380dp
+viewer quarter: row=0/43 rowBottom=294 sheetTop=302 text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5 ok=true
+am start (half): Status: ok
+viewer pane=half bounds=[0,0][720,760] multiWindow=true window=720x760dp
+viewer half: row=0/43 rowBottom=674 sheetTop=682 text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5 ok=true
+am start (side): Status: ok
+viewer pane=side bounds=[0,0][360,1520] multiWindow=true window=360x1520dp
+viewer side: row=0/43 rowBottom=1434 sheetTop=1442 text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5, text='' h=43 stroke=0 alpha=0.5 ok=true
+am start (oneplus): Status: ok
+viewer pane=oneplus bounds=[0,0][720,471] multiWindow=true window=385x252dp
+toolbox oneplus-phone: title='Compress size' header=null sheet=[0,45][720,515] window=471

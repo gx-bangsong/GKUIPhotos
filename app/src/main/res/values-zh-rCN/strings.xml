@@ -133,6 +133,7 @@
     <string name="editor_filter_invert">反色</string>
     <string name="editor_filter_warm">暖色</string>
     <string name="editor_filter_cool">冷色</string>
+    <string name="editor_filter_intensity">强度</string>
 
     <!-- Generic dialog actions -->
     <string name="close">关闭</string>
@@ -226,6 +227,7 @@
     <string name="editor_markup_add_text">添加文字</string>
     <string name="editor_flip">镜像翻转</string>
     <string name="editor_crop_free">自由</string>
+    <string name="editor_crop_aspect_ratios">比例</string>
     <string name="editor_markup_stroke_width">画笔粗细</string>
     <string name="editor_markup_mosaic_brush">涂抹粗细</string>
     <string name="editor_markup_text_hint">点击编辑文本</string>
@@ -379,6 +381,10 @@
     <string name="toolbox_video_to_gif_estimate">约 %1$d 秒 • %2$d fps • %3$dp • 约 %4$d 帧</string>
     <string name="toolbox_video_to_gif_estimate_reduced">约 %1$d 秒 • %2$s fps（已从 %3$d fps 降低，上限 %5$d 帧）• %4$dp • %5$d 帧</string>
 
+    <!-- 图像工具箱芯片不透明度（设置） -->
+    <string name="toolbox_chip_opacity_title">图像工具箱芯片不透明度</string>
+    <string name="toolbox_chip_opacity_summary">照片上方悬浮的工具箱 / 压缩 / 转换按钮的不透明度</string>
+
     <!-- 分享隐私（模块 2） -->
     <string name="share_privacy_title">隐私分享</string>
     <string name="share_privacy_subtitle">将从用于分享的副本中抹除元数据，不会修改原文件。</string>
@@ -392,11 +398,7 @@
 
     <!-- GIF 编辑器（模块 7） -->
     <string name="gif_editor_title">编辑 GIF</string>
-    <string name="gif_editor_frames">逐帧</string>
-    <string name="gif_editor_speed">倍速</string>
-    <string name="gif_editor_trim">时长裁剪</string>
-    <string name="gif_editor_slower">减速</string>
-    <string name="gif_editor_faster">加速</string>
+    <string name="gif_editor_trim">剪辑</string>
     <string name="gif_editor_export">导出 GIF</string>
     <string name="gif_editor_exporting">正在编码 GIF…</string>
     <string name="gif_editor_exported">GIF 已导出</string>
@@ -441,14 +443,13 @@
     <!-- Oppo ColorOS 风格私密相册与证件夹 -->
     <string name="privacy_security_title">隐私与安全</string>
     <string name="privacy_locked_album">私密相册</string>
-    <string name="privacy_locked_album_desc">需验证隐私密码，安全隔离私密照片与视频</string>
     <string name="privacy_id_licenses_title">证件夹</string>
-    <string name="privacy_id_licenses_desc">安全加密存储并随时查看身份证、驾照等证件照片</string>
     <string name="privacy_pin_create_title">设置隐私密码</string>
     <string name="privacy_pin_create_subtitle">请输入 4 到 6 位数字隐私密码</string>
     <string name="privacy_pin_confirm_title">确认隐私密码</string>
     <string name="privacy_pin_confirm_subtitle">请再次输入密码以确认</string>
     <string name="privacy_pin_enter_title">输入隐私密码</string>
+    <string name="privacy_pin_field_label">隐私密码（4–6 位数字）</string>
     <string name="privacy_pin_enter_subtitle">请输入隐私密码以访问私密空间</string>
     <string name="privacy_pin_next">下一步</string>
     <string name="privacy_pin_done">完成</string>
@@ -468,6 +469,10 @@
     <string name="privacy_locked_unlocked_success">已将 %d 项移出至公开相册</string>
     <string name="privacy_locked_unlocked_toast">已移出到公开相册</string>
     <string name="privacy_locked_deleted_success">已永久删除 %d 项</string>
+    <string name="privacy_viewer_delete_confirm">永久删除此项目？此操作无法撤销。</string>
+    <plurals name="privacy_locked_delete_confirm">
+        <item quantity="other">永久删除 %d 个项目？此操作无法撤销。</item>
+    </plurals>
     <string name="id_license_type_id_card">居民身份证</string>
     <string name="id_license_id_card_desc">支持保存人像面与国徽面</string>
     <string name="id_license_side_portrait">人像面（正面）</string>
@@ -546,10 +551,115 @@
     <string name="markup_font_import">导入字体</string>
     <string name="markup_font_import_failed">无法导入字体。请使用小于 8 MB 且包含基本拉丁字符的有效 TTF 或 OTF。</string>
     <string name="markup_font_option">字体 %1$s</string>
+    <string name="markup_add_shape_label">添加图形…</string>
+    <string name="markup_add_sticker_label">添加贴纸…</string>
+    <string name="markup_add_font_label">添加字体…</string>
+    <string name="markup_add_brush_label">添加画笔…</string>
+    <string name="markup_add_pattern_label">添加图案…</string>
+    <string name="markup_add_color_description">添加自定义颜色</string>
+    <string name="markup_add_background_color_description">添加自定义背景色</string>
+    <string name="markup_add_shape_description">从文件添加图形</string>
+    <string name="markup_add_sticker_description">从相册添加贴纸</string>
+    <string name="markup_add_font_description">从文件添加字体</string>
+    <string name="markup_add_brush_description">从文件添加画笔</string>
+    <string name="markup_add_pattern_description">从相册添加马赛克图案</string>
     <string name="markup_custom_color">自定义颜色</string>
     <string name="markup_no_background">无背景</string>
     <string name="markup_color_red_channel">红色</string>
     <string name="markup_color_green_channel">绿色</string>
     <string name="markup_color_blue_channel">蓝色</string>
     <string name="markup_color_opacity">不透明度</string>
+
+    <!-- Round 11: previously untranslated strings -->
+    <string name="smart_album_header">智能相册</string>
+    <string name="smart_album_enabled_title">启用智能相册</string>
+    <string name="smart_album_enabled_desc">自动识别外卖、社交等应用的照片，并为其生成专属相册</string>
+    <string name="smart_album_manage_title">管理应用规则</string>
+    <string name="smart_album_manage_desc">为任意应用添加、编辑、启用或停用规则</string>
+    <string name="smart_album_import_title">导入规则</string>
+    <string name="smart_album_import_desc">从 JSON 文件导入规则</string>
+    <string name="smart_album_export_title">导出规则</string>
+    <string name="smart_album_export_desc">将当前规则导出为 JSON</string>
+    <string name="smart_album_reset_title">恢复内置规则</string>
+    <string name="smart_album_reset_desc">恢复默认的外卖、社交应用规则</string>
+    <string name="smart_album_exif_limit_title">EXIF 扫描上限</string>
+    <string name="smart_album_exif_limit_desc">扫描 EXIF Software 标签的最大图片数（10–200）</string>
+    <string name="smart_album_rules_title">应用规则</string>
+    <string name="smart_album_add_rule">添加规则</string>
+    <string name="smart_album_edit_rule">编辑规则</string>
+    <string name="smart_album_rule_name">相册名称</string>
+    <string name="smart_album_rule_key">标识（slug）</string>
+    <string name="smart_album_rule_path_keywords">路径关键字</string>
+    <string name="smart_album_rule_sw_keywords">软件关键字（EXIF）</string>
+    <string name="smart_album_rule_path_hint">例如：Meituan, com.tencent.mm, DCIM/Camera</string>
+    <string name="smart_album_rule_sw_hint">例如：Meituan, WeChat, com.taobao</string>
+    <string name="smart_album_save">保存</string>
+    <string name="smart_album_delete">删除</string>
+    <string name="smart_album_delete_confirm">删除这条规则？</string>
+    <string name="smart_album_builtin_cannot_delete">内置规则不能删除，只能停用</string>
+    <string name="smart_album_import_success">已导入 %d 条规则</string>
+    <string name="smart_album_import_failed">导入失败：%s</string>
+    <string name="smart_album_export_failed">导出失败：%s</string>
+    <string name="smart_album_error_unknown">未知错误</string>
+    <string name="smart_album_import_empty_file">文件是空的</string>
+    <string name="smart_album_export_success">已导出到 %s</string>
+    <string name="smart_album_empty">暂无规则。可以添加滴滴、京东、拼多多等应用</string>
+    <string name="smart_album_import_mode_title">导入方式</string>
+    <string name="smart_album_import_mode_merge">合并（标识冲突时覆盖）</string>
+    <string name="smart_album_import_mode_overwrite">全部覆盖</string>
+    <string name="smart_album_rule_keywords_helper">多个关键字用逗号分隔，例如：美团, Meituan, com.tencent.mm</string>
+    <string name="smart_album_name_required">请输入相册名称</string>
+    <string name="smart_album_keyword_required">至少需要一个关键字</string>
+    <string name="smart_album_key_exists">标识已存在：%s</string>
+    <string name="smart_album_builtin_label">%s • 内置</string>
+    <string name="smart_album_rule_path_line">路径：%s</string>
+    <string name="smart_album_rule_sw_line">EXIF：%s</string>
+    <string name="smart_album_reset_confirm">恢复内置的外卖、社交应用规则？自定义规则将被清除。</string>
+    <string name="smart_album_reset_done">已恢复内置规则</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">删除预设“%1$s”？</string>
+    <string name="editor_ratio_name_hint">预设名称（可选，如 21:9、A4）</string>
+    <string name="editor_ratio_apply">应用</string>
+    <string name="editor_sticker_default_name">贴纸</string>
+    <string name="editor_shape_error_empty">输入内容为空</string>
+    <string name="editor_shape_error_too_large">文件超过大小限制（%1$s KB）</string>
+    <string name="editor_shape_error_no_path">未在 SVG 中找到有效的路径数据（d 属性）</string>
+    <string name="editor_shape_error_polygon">多边形顶点数据无效（顶点数不足 3 个或坐标不成对）</string>
+    <string name="editor_shape_error_invalid_path">无效的路径数据</string>
+    <string name="editor_shape_error_start">路径数据未以有效指令开头：“%1$s”</string>
+    <string name="editor_shape_error_arc">暂不支持椭圆弧（A/a）指令</string>
+    <string name="editor_shape_error_command">不支持的路径指令：“%1$s”（仅支持 M、L、H、V、C、Q、Z）</string>
+    <string name="editor_shape_error_too_many">路径指令过多（超过 %1$s 条）</string>
+    <string name="editor_shape_error_coordinates">指令 %1$s 缺少坐标参数</string>
+    <string name="editor_shape_error_arguments">指令 %1$s 缺少参数</string>
+    <string name="editor_shape_error_no_commands">未解析到有效的路径指令</string>
+    <string name="editor_shape_error_degenerate">退化图形：宽度或高度为 0</string>
+    <string name="id_photo_matting_refused_uneven">检测到背景色彩不均匀，当前仅支持纯色背景证件照换底。已为您保留原背景继续生成。</string>
+    <string name="id_photo_matting_refused_separability">人物与背景颜色过于接近，无法安全换底。已为您保留原背景继续生成。</string>
+    <string name="id_photo_print_sheet_suffix">_排版_6寸</string>
+    <!-- Round 15: video editor and shared media editor shell -->
+    <string name="file_action_edit_with_other_app">用其他应用编辑</string>
+    <string name="video_editor_title">编辑视频</string>
+    <string name="video_editor_tab_video">视频</string>
+    <string name="gif_editor_tab_animation">动图</string>
+    <string name="media_editor_tab_crop">裁剪</string>
+    <string name="media_editor_tab_filters">滤镜</string>
+    <string name="media_editor_save_copy">保存副本</string>
+    <string name="media_editor_tab_adjust">调整</string>
+    <string name="media_editor_straighten">拉直</string>
+    <string name="media_editor_play">播放</string>
+    <string name="media_editor_pause">暂停</string>
+    <string name="video_editor_mute">静音</string>
+    <string name="video_editor_unmute">打开声音</string>
+    <string name="video_editor_exporting">正在保存视频…</string>
+    <string name="video_editor_exported">已另存为新视频</string>
+    <string name="video_editor_export_failed">无法保存视频</string>
+    <string name="video_editor_load_failed">无法打开此视频</string>
+    <string name="media_editor_trim_hint">拖动两端的手柄剪辑开头和结尾</string>
+    <string name="media_editor_export_frame">导出帧</string>
+    <string name="media_editor_frame_exported">已把这一帧存到图片</string>
+    <string name="media_editor_frame_export_failed">这一帧没存成功</string>
+    <string name="media_editor_speed">播放速度 %1$s</string>
+    <string name="gif_editor_prev_frame">上一帧</string>
+    <string name="gif_editor_next_frame">下一帧</string>
 </resources>

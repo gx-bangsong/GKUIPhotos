@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.models.idphoto.IdPhotoCatalogTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:08:58.169Z" hostname="runnervm5g69j" time="0.005">
+  <properties/>
+  <testcase name="catalog_dpiValuesMatchSpecification" classname="org.lineageos.glimpse.models.idphoto.IdPhotoCatalogTest" time="0.003"/>
+  <testcase name="catalog_effectivePixelsMatchReviewedTableValues" classname="org.lineageos.glimpse.models.idphoto.IdPhotoCatalogTest" time="0.002"/>
+  <testcase name="catalog_sameRatioGroupsMatchPlan" classname="org.lineageos.glimpse.models.idphoto.IdPhotoCatalogTest" time="0.0"/>
+  <testcase name="catalog_containsExactly32Presets" classname="org.lineageos.glimpse.models.idphoto.IdPhotoCatalogTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

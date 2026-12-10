@@ -141,8 +141,9 @@
             android:theme="@style/Theme.Glimpse" />
 
         <!-- Module 4 & 5: offline image editor (rotate / filter / crop / ID photo) -->
+        <!-- Round 14: pure black workspace like the image editor. -->
         <activity android:name=".collage.CollageActivity" android:exported="false"
-            android:theme="@style/Theme.Glimpse" />
+            android:theme="@style/Theme.Glimpse.MediaViewer" />
 
         <activity
             android:name=".ImageEditorActivity"
@@ -165,6 +166,14 @@
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/gif_editor_title"
+            android:theme="@style/Theme.Glimpse.MediaViewer" />
+
+        <!-- Round 15: video editor (剪辑 / 裁剪 / 静音), saves a new copy -->
+        <activity
+            android:name=".VideoEditorActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/video_editor_title"
             android:theme="@style/Theme.Glimpse.MediaViewer" />
 
         <!-- Oppo ColorOS-style Locked Album (Private Safe) -->
@@ -190,6 +199,18 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Private area (locked album, ID folder) for the in-app viewer only:
+             never exported and never granted to other apps (ADR 0002). -->
+        <provider
+            android:name=".utils.privacy.PrivateMediaProvider"
+            android:authorities="${applicationId}.private_media"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/private_media_paths" />
         </provider>
 
     </application>

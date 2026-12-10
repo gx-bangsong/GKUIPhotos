@@ -4,9 +4,16 @@ on:
     branches: [ arena/**, lineage-*, main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release (tag) that receives app-debug.apk'
+        required: false
+        default: 'v0.3-round3'
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: write
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,7 +30,17 @@ jobs:
           ./gradlew testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee build.log || {
             ERR=$(grep -E '(:[a-zA-Z0-9:]* FAILED|FAILURE:|Caused by:|e: |error:)' build.log -B 2 -A 8 | head -n 35 | tr '\n' ' ' | sed 's/[^a-zA-Z0-9 ._/:=-]/ /g')
             echo "::error::$ERR"
+            # One annotation per failing unit test (name + first lines).
+            grep -E '^[A-Za-z0-9_.]+ > .+ FAILED$' build.log -A 3 | head -n 60 | tr '\n' ' ' | sed 's/[^a-zA-Z0-9 ._/:=<>()-]/ /g' | sed 's/^/::error title=Failing unit tests::/' || true; echo
             exit 1
           }
       - uses: actions/upload-artifact@v7
-        with: { name: glimpse-debug-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error }
+        with: { name: glimpse-debug-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error, retention-days: 1 }
+      - name: Upload to release
+        if: success()
+        run: gh release upload "$RELEASE_TAG" app/build/outputs/apk/debug/app-debug.apk --clobber --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Pushes keep refreshing the rolling v0.3-round3 build; a manual run
+          # can publish into a dedicated release instead.
+          RELEASE_TAG: ${{ inputs.release_tag || 'v0.3-round3' }}

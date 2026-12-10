@@ -9,6 +9,7 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -17,16 +18,19 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -68,6 +72,15 @@ import org.lineageos.glimpse.models.CustomEditorAssetManager
 import org.lineageos.glimpse.models.CustomShape
 import org.lineageos.glimpse.models.MarkupFonts
 import org.lineageos.glimpse.models.CustomShapeParseResult
+import org.lineageos.glimpse.ui.CenteredStripRow
+import org.lineageos.glimpse.ui.DeckPanelOps
+import org.lineageos.glimpse.ui.DeckScrollWrap
+import org.lineageos.glimpse.ui.EditorLayoutSwitcher
+import org.lineageos.glimpse.ui.LargeScreenLayout
+import org.lineageos.glimpse.ui.MarkupPanelLayout
+import org.lineageos.glimpse.ui.SubEditBarStyle
+import org.lineageos.glimpse.ui.ToolsStripSpacing
+import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.views.AngleRulerView
 import org.lineageos.glimpse.ui.views.AnnotationItem
 import org.lineageos.glimpse.ui.views.AnnotationOverlayView
@@ -83,6 +96,7 @@ import org.lineageos.glimpse.utils.media.AdjustParameters
 import org.lineageos.glimpse.utils.media.ImageAdjuster
 import org.lineageos.glimpse.utils.media.ImageFilter
 import org.lineageos.glimpse.utils.media.ImageToolbox
+import org.lineageos.glimpse.utils.media.MediaEdits
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.max
@@ -120,21 +134,23 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
     // Bottom Deck & Strips
     private val editorBottomDeck by lazy { findViewById<View>(R.id.editorBottomDeck) }
-    private val stripCrop by lazy { findViewById<View>(R.id.stripCrop) }
+    private val stripCrop by lazy { findViewById<LinearLayout>(R.id.stripCrop) }
     private val stripAdjust by lazy { findViewById<View>(R.id.stripAdjust) }
     private val stripFilters by lazy { findViewById<View>(R.id.stripFilters) }
     private val stripMarkup by lazy { findViewById<View>(R.id.stripMarkup) }
-    private val stripTools by lazy { findViewById<View>(R.id.stripTools) }
+    private val stripTools by lazy { findViewById<LinearLayout>(R.id.stripTools) }
+    private val contextualStripContainer by lazy { findViewById<FrameLayout>(R.id.contextualStripContainer) }
 
     // Strip Controls: Crop
     private val cropAngleText by lazy { findViewById<TextView>(R.id.cropAngleText) }
     private val cropAngleRuler by lazy { findViewById<AngleRulerView>(R.id.cropAngleRuler) }
     private val cropRatioItem by lazy { findViewById<View>(R.id.cropRatioItem) }
-    private val cropRatioLabel by lazy { findViewById<TextView>(R.id.cropRatioLabel) }
+    private val cropRatioGrid by lazy { findViewById<LinearLayout>(R.id.cropRatioGrid) }
+    private val cropRatioGridScroll by lazy { findViewById<ScrollView>(R.id.cropRatioGridScroll) }
+    private val cropRatioGridTitle by lazy { findViewById<TextView>(R.id.cropRatioGridTitle) }
     private val cropRotateItem by lazy { findViewById<View>(R.id.cropRotateItem) }
     private val cropFlipItem by lazy { findViewById<View>(R.id.cropFlipItem) }
     private val cropFlipIcon by lazy { findViewById<ImageView>(R.id.cropFlipIcon) }
-    private val cropFlipLabel by lazy { findViewById<TextView>(R.id.cropFlipLabel) }
     private val cropResetButton by lazy { findViewById<View>(R.id.cropResetButton) }
 
     // Strip Controls: Adjust
@@ -153,7 +169,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val markupToolsScroll by lazy { findViewById<HorizontalScrollView>(R.id.markupToolsScroll) }
     private enum class MarkupSubtool {
         BRUSH, WIDTH, COLOR, ADVANCED, SHAPE, STYLE, TEXT, FONT, ALIGNMENT, BACKGROUND,
-        EFFECT, STICKER_PRESET, STICKER_CUSTOM, STICKER_IMPORT
+        EFFECT, STICKER_PRESET, STICKER_CUSTOM
     }
     private val markupSubtoolByTool = mutableMapOf<MarkupTool, MarkupSubtool>()
     private val markupSubtoolsScroll by lazy { findViewById<View>(R.id.markupSubtoolsScroll) }
@@ -177,6 +193,24 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val categoryTabsTopDivider by lazy { findViewById<View>(R.id.categoryTabsTopDivider) }
     private val categoryTabsBottomDivider by lazy { findViewById<View>(R.id.categoryTabsBottomDivider) }
     private val categoryTabsContainer by lazy { findViewById<LinearLayout>(R.id.categoryTabsContainer) }
+
+    // Deck: two-column right panel (ruling ⑥ round 2)
+    private val iconTabBar by lazy { findViewById<LinearLayout>(R.id.iconTabBar) }
+    private val cropToolsScroll by lazy { findViewById<View>(R.id.cropToolsScroll) }
+    private val cropRulerAnchor by lazy { findViewById<LinearLayout>(R.id.cropRulerAnchor) }
+    private val adjustVerticalScroll by lazy { findViewById<View>(R.id.adjustVerticalScroll) }
+    private val adjustVerticalList by lazy { findViewById<LinearLayout>(R.id.adjustVerticalList) }
+    private val filtersSingleColumn by lazy { findViewById<View>(R.id.filtersSingleColumn) }
+    private val filtersIntensityHost by lazy { findViewById<FrameLayout>(R.id.filtersIntensityHost) }
+    private val filtersVerticalScroll by lazy { findViewById<View>(R.id.filtersVerticalScroll) }
+    private val filtersVerticalList by lazy { findViewById<LinearLayout>(R.id.filtersVerticalList) }
+    private val markupVerticalScroll by lazy { findViewById<ScrollView>(R.id.markupVerticalScroll) }
+
+    /** Last state handed to setCategoryTabsVisible; re-applied when the deck presentation changes. */
+    private var categoryTabsShown = true
+
+    /** Latest status-bar inset; keeps the two-column icon tab row tappable below it. */
+    private var statusTopInset = 0
     private val regularActionBar by lazy { findViewById<View>(R.id.regularActionBar) }
     private val cancelButton by lazy { findViewById<View>(R.id.cancelButton) }
     private val saveButton by lazy { findViewById<View>(R.id.saveButton) }
@@ -188,6 +222,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private val subEditRedoButton by lazy { findViewById<ImageView>(R.id.subEditRedoButton) }
     private val subEditClearButton by lazy { findViewById<ImageView>(R.id.subEditClearButton) }
     private val subEditDoneButton by lazy { findViewById<View>(R.id.subEditDoneButton) }
+    private val subEditCloseIcon by lazy { findViewById<View>(R.id.subEditCloseIcon) }
+    private val subEditDoneIcon by lazy { findViewById<View>(R.id.subEditDoneIcon) }
 
     private var sourceUri: Uri? = null
     private var sourceMimeType: String? = null
@@ -217,6 +253,18 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private var rotation: Int = 0
     private var fineRotation: Float = 0f
     private var currentFilter: ImageFilter = ImageFilter.NONE
+
+    /** Filter strength 0..100 for the grid's intensity slider (ruling ⑥ round 3). */
+    private var filterIntensity: Int = 100
+
+    private val filterEntries = listOf(
+        ImageFilter.NONE to R.string.editor_filter_none,
+        ImageFilter.WARM to R.string.editor_filter_warm,
+        ImageFilter.COOL to R.string.editor_filter_cool,
+        ImageFilter.GRAYSCALE to R.string.editor_filter_grayscale,
+        ImageFilter.SEPIA to R.string.editor_filter_sepia,
+        ImageFilter.INVERT to R.string.editor_filter_invert,
+    )
     private var filterThumbnails: Map<ImageFilter, Bitmap>? = null
     private var adjustParameters = AdjustParameters()
     private var activeAdjustParam: AdjustParam? = null
@@ -328,7 +376,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         }
                     }
                     is CustomShapeParseResult.Error -> {
-                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, shapeErrorMessage(result), Toast.LENGTH_LONG).show()
                     }
                 }
             } else {
@@ -382,19 +430,257 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         super.onDestroy()
     }
 
+    /** Last applied editor split mode; guards against redundant constraint re-application. */
+    private var appliedEditorMode: LargeScreenLayout.EditorLayoutMode? = null
+    /** Last applied two-column canvas share (see [LargeScreenLayout.canvasFraction]). */
+    private var appliedCanvasFraction = LargeScreenLayout.CANVAS_FRACTION
+
+    /** Short-window deck compaction state (ruling ⑥ short-window fix). */
+    private var appliedCompactDeck: Boolean? = null
+    private var appliedDeckWindowPx: Int = 0
+    private var appliedDeckPaddingPx: Int = 0
+    /** Two-column scrollable-tools state for short panes (ruling ⑥). */
+    private var appliedScrollColumn: Boolean? = null
+    /**
+     * Natural (uncapped) height of the flat single-column deck in dp;
+     * drives the dynamic half-window compact trigger (round 6). Recorded
+     * only while the deck is laid out flat, so an applied cap never
+     * overwrites the real content height with the capped one.
+     */
+    private var appliedDeckNaturalDp: Float = 0f
+    /** One-shot install flag for the icon-tab re-fit listener (round 7). */
+    private var iconTabBarFitInstalled = false
+
+    /**
+     * Apply the single/two-column editor split for the given available
+     * window size in dp (ruling ⑥). No-op while the mode is unchanged, so
+     * the root layout listener can call this on every layout pass.
+     */
+    private fun updateEditorLayoutMode(widthDp: Int, heightDp: Int) {
+        // Image editor: width-only split gate — 25%/50% full-width panes
+        // borrow the large-screen/landscape two-column interface instead of
+        // falling back (GIF/ID editors keep the 230dp height fallback).
+        // Round 10: any split-screen pane — landscape top/bottom, landscape
+        // left/right or portrait top/bottom, 25% or 50% — is two-column even
+        // below the 800dp width gate.
+        val multiWindow = isInMultiWindowMode
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+            inMultiWindow = multiWindow,
+        )
+        // Compact when the pane is below the fixed gate, or (round 6) when
+        // the flat deck's natural height would eat more than half the window
+        // — portrait split panes clear the 230dp gate yet still collapse the
+        // canvas to a sliver without the dynamic trigger.
+        val compactDeck = LargeScreenLayout.needsCompactDeck(mode, heightDp) ||
+            (mode == LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN &&
+                LargeScreenLayout.deckExceedsHalfWindow(appliedDeckNaturalDp, heightDp))
+        val scrollColumn = LargeScreenLayout.needsScrollableColumn(mode, heightDp, multiWindow)
+        val windowPx = findViewById<View>(R.id.editorRootLayout).height
+        val deckPaddingPx = (editorBottomDeck as? LinearLayout)?.paddingBottom ?: 0
+        // Re-run when the mode flips, when compaction starts/stops, when the
+        // two-column tools column starts/stops scrolling, or (while
+        // compacting) when the actual window height or the deck's inset
+        // padding changes — the deck cap must track the real split-pane size.
+        // Round 10 follow-up: narrow split panes keep a >= 200dp tools column.
+        val canvasFraction = LargeScreenLayout.canvasFraction(widthDp)
+        val fractionChanged = mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN &&
+            canvasFraction != appliedCanvasFraction
+        if (mode == appliedEditorMode &&
+            !fractionChanged &&
+            compactDeck == appliedCompactDeck &&
+            scrollColumn == appliedScrollColumn &&
+            (!compactDeck ||
+                (windowPx == appliedDeckWindowPx && deckPaddingPx == appliedDeckPaddingPx))
+        ) {
+            return
+        }
+        if (mode != appliedEditorMode || fractionChanged) {
+            appliedEditorMode = mode
+            appliedCanvasFraction = canvasFraction
+            EditorLayoutSwitcher.apply(findViewById(R.id.editorRootLayout), mode, canvasFraction)
+        }
+        appliedCompactDeck = compactDeck
+        appliedScrollColumn = scrollColumn
+        appliedDeckWindowPx = windowPx
+        appliedDeckPaddingPx = deckPaddingPx
+        applyDeckPresentation(mode, compactDeck, scrollColumn, windowPx)
+    }
+
+    /**
+     * Re-arrange the bottom deck for the current split mode (ruling ⑥ round 2).
+     *
+     * The activity handles configChanges itself, so one inflated view tree
+     * serves both single- and two-column layouts: the right column swaps the
+     * text pill tabs for icon tabs, switches Adjust/Filters to their vertical
+     * presentations, stacks markup/tools rows, moves the 0° ruler below the
+     * free/rotate/flip row, and lets the strip container flex between the tab
+     * row and the fixed Cancel/Save bar. Edit state lives in
+     * [adjustParameters] / `currentFilter` / CropImageView /
+     * AnnotationOverlayView, so nothing is lost across the switch.
+     */
+    private fun applyDeckPresentation(
+        mode: LargeScreenLayout.EditorLayoutMode,
+        compactDeck: Boolean,
+        scrollColumn: Boolean,
+        windowPx: Int,
+    ) {
+        val twoColumn = mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+
+        // Short-window guards (ruling ⑥ short-window fix): a wide 25%/50%
+        // split pane borrows the two-column interface with a scrollable
+        // tools column; a narrow short pane compacts the bottom deck so the
+        // canvas keeps half the window. Round 11: Cancel/Save stay docked
+        // under the scrolling column instead of scrolling out of view.
+        DeckScrollWrap.apply(
+            editorBottomDeck as LinearLayout,
+            mode,
+            compactDeck,
+            windowPx,
+            scrollColumn,
+            pinned = findViewById(R.id.actionBarContainer),
+        )
+
+        // Crop (ruling ⑥ round 3): the right column keeps only the
+        // free/rotate/flip/reset tool row; the 0° angle text + ruler are
+        // pinned under the photo display area. DeckPanelOps detaches first
+        // and clamps the insertion index, so rapid rotation re-entry (the
+        // old index=3 count=2 IndexOutOfBoundsException) is impossible.
+        DeckPanelOps.applyCropOrder(
+            stripCrop, cropToolsScroll, cropAngleText, cropAngleRuler, twoColumn, cropRulerAnchor,
+        )
+        updateCropRulerVisibility()
+        // Round 9: fit the crop row into the right column on both layout
+        // trees (a portrait-opened activity keeps the default tree after
+        // rotating to landscape) and clear any stale scroll offset.
+        DeckPanelOps.applyCropRowSpacing(
+            cropToolsScroll, twoColumn, resources.displayMetrics.density,
+        )
+        // Round 15 ⑥: single-column tool rows are centred when they fit and
+        // scroll with symmetric side padding when they do not.
+        CenteredStripRow.apply(
+            cropToolsScroll as HorizontalScrollView, findViewById(R.id.cropToolsRow), centred = !twoColumn,
+        )
+        CenteredStripRow.apply(
+            adjustCarouselScroll as HorizontalScrollView, adjustToolItemsLayout, centred = !twoColumn,
+        )
+
+        // Aspect-ratio grid (ruling ⑥ round 4, google-fotos-tablet-design-2):
+        // ratios are a peer section of rotate/flip in the right column —
+        // never a horizontally scrolled row item. Single-column keeps the
+        // row item + bottom-sheet flow.
+        cropRatioItem.isVisible = !twoColumn
+        cropRatioGridTitle.isVisible = twoColumn
+        cropRatioGridScroll.isVisible = twoColumn
+        if (twoColumn) buildCropRatioGrid()
+
+        // Adjust: a vertical slider list replaces the carousel + dial sub-edit.
+        if (twoColumn) {
+            if (activeAdjustParam != null) closeAdjustSlider()
+            adjustCarouselScroll.isVisible = false
+            adjustSliderLayout.isVisible = false
+            adjustVerticalScroll.isVisible = true
+            buildAdjustVerticalList()
+        } else {
+            adjustVerticalScroll.isVisible = false
+            adjustCarouselScroll.isVisible = activeAdjustParam == null
+            adjustSliderLayout.isVisible = activeAdjustParam != null
+        }
+
+        // Filters: vertical preview + name chip list in the right column.
+        filtersSingleColumn.isVisible = !twoColumn
+        filtersVerticalScroll.isVisible = twoColumn
+        setupFilterCards()
+
+        // Markup tools flow vertically inside a scrollable list in the right
+        // column; single-column keeps the original horizontal row.
+        // Round 12: MarkupPanelLayout owns the grid / switcher / pill / options
+        // arrangement for both layouts.
+        applyMarkupPanelOrder()
+        // Rebuild so the two-column markup grid applies right away when
+        // rotating mid-session.
+        if (activeCategory == EditorCategory.MARKUP) updateMarkupToolButtons()
+        applySubEditBarStyle()
+
+        // Tools strip stacks vertically in the right column.
+        stripTools.orientation =
+            if (twoColumn) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        // Round 16 ②: 证件照 / 水印 sit in the same cells as the 调整 row.
+        ToolsStripSpacing.apply(stripTools, toolsItemWidth(), twoColumn)
+
+        // The strip container flexes between the tab row and the fixed action
+        // bar; single-column keeps its original wrap_content behavior.
+        val containerLp = contextualStripContainer.layoutParams as LinearLayout.LayoutParams
+        if (twoColumn) {
+            containerLp.height = 0
+            containerLp.weight = 1f
+        } else {
+            containerLp.height = LinearLayout.LayoutParams.WRAP_CONTENT
+            containerLp.weight = 0f
+        }
+        contextualStripContainer.layoutParams = containerLp
+
+        // Strips fill the flexed container so their lists can scroll.
+        listOf(stripCrop, stripAdjust, stripFilters, stripMarkup, stripTools).forEach { strip ->
+            val lp = strip.layoutParams as FrameLayout.LayoutParams
+            lp.height = if (twoColumn) {
+                FrameLayout.LayoutParams.MATCH_PARENT
+            } else {
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            }
+            strip.layoutParams = lp
+        }
+
+        applyIconTabBarInset()
+        applyCategoryTabBars()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         MarkupFonts.initialize(this)
         swapMarkupToolbarGroups()
+        // Round 12: the icon-only ✕ / ✓ of a narrow tools column act exactly
+        // like the text buttons they replace.
+        subEditCloseIcon.setOnClickListener { subEditCancelButton.performClick() }
+        subEditDoneIcon.setOnClickListener { subEditDoneButton.performClick() }
+        // Round 12 follow-up: re-pick the markup grid cell style whenever the
+        // tools column is laid out (pane resize, tab switch, rotation).
+        // Posted: the docked bottom bar may be laid out after the grid host.
+        markupVerticalScroll.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            view.post { refreshMarkupGridCell() }
+        }
+
+        val configuration = resources.configuration
+        updateEditorLayoutMode(configuration.screenWidthDp, configuration.screenHeightDp)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.editorRootLayout)) { _, insets ->
             val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             cropImageView.updatePadding(top = status.top)
             annotationOverlayView.updatePadding(top = status.top)
+            statusTopInset = status.top
+            applyIconTabBarInset()
             insets
         }
-        findViewById<View>(R.id.editorRootLayout).addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+        findViewById<View>(R.id.editorRootLayout).addOnLayoutChangeListener { rootView, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            // Re-evaluate the split whenever the root is laid out; the view
+            // width is the authoritative available width for the mode.
+            val density = rootView.resources.displayMetrics.density
+            // Round 6: a flat single-column deck's laid-out height is its
+            // natural height — record it (in dp) before the mode pass so the
+            // dynamic half-window compact check below sees fresh content.
+            if (appliedEditorMode == LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN &&
+                appliedCompactDeck != true &&
+                editorBottomDeck.height > 0
+            ) {
+                appliedDeckNaturalDp = editorBottomDeck.height / density
+            }
+            updateEditorLayoutMode(
+                (rootView.width / density).roundToInt(),
+                (rootView.height / density).roundToInt(),
+            )
             if (bottom - top != oldBottom - oldTop && activeCategory == EditorCategory.MARKUP) {
                 updateMarkupPanelHeight()
             }
@@ -461,7 +747,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             cropAngleText.text = "0°"
             cropImageView.aspectRatio = 0f
             cropImageView.reset()
-            cropRatioLabel.setText(R.string.editor_crop_free)
+            showCropRatio(getString(R.string.editor_crop_free))
             updateFlipButtonUI()
             refreshBaseBitmap()
         }
@@ -546,6 +832,18 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateEditorLayoutMode(newConfig.screenWidthDp, newConfig.screenHeightDp)
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // Entering/leaving split-screen flips the two-column gate even when
+        // the pane size happens to stay the same (round 10).
+        updateEditorLayoutMode(newConfig.screenWidthDp, newConfig.screenHeightDp)
+    }
+
     private fun setupCategoryTabs() {
         categoryTabsContainer.removeAllViews()
         val density = resources.displayMetrics.density
@@ -580,12 +878,387 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             }
             categoryTabsContainer.addView(tv, lp)
         }
+        setupIconTabBar()
+    }
+
+    /**
+     * Icon-only tab row shown at the top of the two-column right panel
+     * (ruling ⑥ round 2); the text pills stay for single-column layouts.
+     */
+    private fun setupIconTabBar() {
+        iconTabBar.removeAllViews()
+        val density = resources.displayMetrics.density
+
+        EditorCategory.values().forEach { category ->
+            val selected = category == activeCategory
+            val item = FrameLayout(this).apply {
+                val touch = (48 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(touch, touch).apply {
+                    setMargins((2 * density).toInt(), 0, (2 * density).toInt(), 0)
+                }
+                isClickable = true
+                isFocusable = true
+                if (selected) setBackgroundResource(R.drawable.bg_circle_tool_selected)
+                contentDescription = getString(category.titleRes)
+                setOnClickListener { switchCategory(category) }
+
+                addView(ImageView(this@ImageEditorActivity).apply {
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                    )
+                    setPadding(
+                        (12 * density).toInt(),
+                        (12 * density).toInt(),
+                        (12 * density).toInt(),
+                        (12 * density).toInt(),
+                    )
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setImageResource(categoryTabIcon(category))
+                    imageTintList = ColorStateList.valueOf(
+                        if (selected) Color.WHITE else Color.parseColor("#A0A0A0"),
+                    )
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+            }
+            iconTabBar.addView(item)
+        }
+        // Round 7: shrink the tabs to fit the right column so no circle is
+        // ever clipped at the screen edge (208dp column on the 832dp
+        // reference); re-fit whenever the row is re-laid out (split resize,
+        // rotation, tab rebuild).
+        if (!iconTabBarFitInstalled) {
+            iconTabBarFitInstalled = true
+            iconTabBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                fitIconTabBarItems()
+            }
+        }
+        iconTabBar.post { fitIconTabBarItems() }
+    }
+
+    /**
+     * Round 7: fit the five category tabs into the available row width —
+     * at the 0.75 guide on the 832dp reference the column is 208dp while
+     * 5 x (48dp + 4dp margins) + 16dp padding needs 276dp, so the markup
+     * circle used to be clipped by the screen edge and the tools tab was
+     * pushed off-screen entirely. The item (and its circular background)
+     * shrinks only when the row would overflow; the icon padding tracks
+     * the item size so the glyph stays centered.
+     */
+    private fun fitIconTabBarItems() {
+        val bar = iconTabBar
+        val count = bar.childCount
+        if (count == 0) return
+        val density = resources.displayMetrics.density
+        val hostWidth = (bar.parent as? View)?.width?.takeIf { it > 0 } ?: bar.width
+        if (hostWidth <= 0) return
+        val margin = (2 * density).toInt()
+        val available = hostWidth - bar.paddingLeft - bar.paddingRight
+        val size = minOf((48 * density).toInt(), available / count - 2 * margin)
+        if (size <= 0) return
+        for (i in 0 until count) {
+            val item = bar.getChildAt(i)
+            val lp = item.layoutParams as LinearLayout.LayoutParams
+            if (lp.width != size || lp.height != size) {
+                lp.width = size
+                lp.height = size
+                item.layoutParams = lp
+            }
+            val icon = (item as? ViewGroup)?.getChildAt(0) as? ImageView ?: continue
+            val iconSize = minOf((24 * density).toInt(), size - (8 * density).toInt())
+            val pad = ((size - iconSize) / 2).coerceAtLeast(0)
+            if (icon.paddingLeft != pad) icon.setPadding(pad, pad, pad, pad)
+        }
+    }
+
+    private fun categoryTabIcon(category: EditorCategory): Int = when (category) {
+        EditorCategory.CROP -> R.drawable.ic_crop_ratio
+        EditorCategory.ADJUST -> R.drawable.ic_tune
+        EditorCategory.FILTERS -> R.drawable.ic_filters
+        EditorCategory.MARKUP -> R.drawable.ic_markup_brush
+        EditorCategory.TOOLS -> R.drawable.ic_toolbox
     }
 
     private fun setCategoryTabsVisible(visible: Boolean) {
-        categoryTabsScroll.isVisible = visible
-        categoryTabsTopDivider.isVisible = visible
-        categoryTabsBottomDivider.isVisible = visible
+        categoryTabsShown = visible
+        applyCategoryTabBars()
+    }
+
+    /**
+     * Show either the text pill tabs (single-column) or the icon tab bar
+     * (two-column right panel); both are hidden during sub-editing.
+     */
+    private fun applyCategoryTabBars() {
+        val twoColumn =
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+        val showPills = categoryTabsShown && !twoColumn
+        categoryTabsScroll.isVisible = showPills
+        categoryTabsTopDivider.isVisible = showPills
+        categoryTabsBottomDivider.isVisible = showPills
+        iconTabBar.isVisible = categoryTabsShown && twoColumn
+    }
+
+    /**
+     * Edge-to-edge (ruling ⑥ round 3): the icon tab row is the topmost deck
+     * content in the right column, so push it below the status bar — content
+     * under the status bar loses its touches there.
+     */
+    private fun applyIconTabBarInset() {
+        val baseTabPadding = (4 * resources.displayMetrics.density).toInt()
+        // Round 12: the inset goes on the whole tools column, so an open
+        // markup tool (icon row hidden) no longer slides under the status bar.
+        MarkupPanelLayout.applyStatusInset(
+            editorBottomDeck,
+            iconTabBar,
+            statusTopInset,
+            baseTabPadding,
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+        )
+        fitIconTabBarItems()
+    }
+
+    private fun isMarkupSubEditing(): Boolean =
+        activeCategory == EditorCategory.MARKUP && annotationOverlayView.activeTool != MarkupTool.NONE
+
+    /** Single-column options viewport (see [updateMarkupPanelHeight]). */
+    private var markupOptionsFixedHeightPx = 0
+
+    private val markupPanelViews by lazy {
+        MarkupPanelLayout.Views(
+            strip = stripMarkup as LinearLayout,
+            toolsScroll = markupToolsScroll,
+            toolsRow = markupToolsRow,
+            verticalScroll = markupVerticalScroll,
+            subtoolsScroll = markupSubtoolsScroll,
+            optionsScroll = markupOptionsScroll,
+            historyBar = markupHistoryBar as LinearLayout,
+        )
+    }
+
+    private fun applyMarkupPanelOrder() {
+        if (markupOptionsFixedHeightPx <= 0) {
+            markupOptionsFixedHeightPx = (96 * resources.displayMetrics.density).toInt()
+        }
+        MarkupPanelLayout.applyOrder(
+            markupPanelViews,
+            twoColumn = appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            subEditing = isMarkupSubEditing(),
+            fixedOptionsHeightPx = markupOptionsFixedHeightPx,
+            subtoolsHeightPx = (48 * resources.displayMetrics.density).toInt(),
+        )
+        CenteredStripRow.apply(
+            markupToolsScroll,
+            markupToolsRow,
+            centred = appliedEditorMode != LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+        )
+    }
+
+    /** Main markup panel cell style, see [refreshMarkupGridCell]. */
+    private var markupGridCell = MarkupPanelLayout.GridCell.REGULAR
+
+    /**
+     * Pick regular or compact markup grid cells from the height the tools
+     * column leaves for the grid (between its top and the docked bottom bar),
+     * so all five tools fit a short split pane without scrolling. Neither
+     * input depends on the cells, so the choice cannot oscillate.
+     */
+    private fun refreshMarkupGridCell() {
+        if (appliedEditorMode != LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) return
+        if (!markupVerticalScroll.isShown || isMarkupSubEditing()) return
+        val cell = MarkupPanelLayout.gridCell(
+            markupGridAvailableHeightPx(),
+            MARKUP_TOOL_COUNT,
+            regularMarkupCellHeightPx(),
+        )
+        if (cell == markupGridCell) return
+        markupGridCell = cell
+        if (activeCategory == EditorCategory.MARKUP) updateMarkupToolButtons()
+    }
+
+    /** Grid height left above the bottom bar, as if the tools column were not scrolled. */
+    private fun markupGridAvailableHeightPx(): Int {
+        val bar = findViewById<View>(R.id.actionBarContainer)
+        if (bar == null || !bar.isShown) return 0
+        val hostTop = IntArray(2).also { markupVerticalScroll.getLocationInWindow(it) }[1]
+        val barTop = IntArray(2).also { bar.getLocationInWindow(it) }[1]
+        val deck = editorBottomDeck as LinearLayout
+        val scrolled = if (DeckScrollWrap.isWrapped(deck)) (deck.getChildAt(0) as ScrollView).scrollY else 0
+        return barTop - (hostTop + scrolled) - markupVerticalScroll.paddingTop - markupVerticalScroll.paddingBottom
+    }
+
+    /** Height of a regular grid cell: 48dp circle, 4dp gap and one 11sp label line. */
+    private fun regularMarkupCellHeightPx(): Int {
+        val density = resources.displayMetrics.density
+        val label = TextView(this).apply { textSize = 11f }
+        return maxOf(
+            resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size),
+            ((48 + 4) * density).roundToInt() + label.lineHeight,
+        )
+    }
+
+    /** Tools-column width in dp for the current two-column split. */
+    private fun toolsColumnWidthDp(): Int =
+        (resources.configuration.screenWidthDp * (1f - appliedCanvasFraction)).roundToInt()
+
+    private fun applySubEditBarStyle() {
+        SubEditBarStyle.apply(
+            container = findViewById(R.id.actionBarContainer),
+            closeText = subEditCancelButton,
+            closeIcon = subEditCloseIcon,
+            history = markupHistoryControls as? LinearLayout,
+            doneText = subEditDoneButton,
+            doneIcon = subEditDoneIcon,
+            compact = isMarkupSubEditing() && LargeScreenLayout.compactSubEditBar(
+                appliedEditorMode ?: LargeScreenLayout.EditorLayoutMode.SINGLE_COLUMN,
+                toolsColumnWidthDp(),
+            ),
+            density = resources.displayMetrics.density,
+        )
+    }
+
+    /**
+     * Two-column Adjust tab, matching the Google Photos tablet reference
+     * (google-fotos-tablet-design-4): one stacked row per parameter with the
+     * icon chip on the left and a label-over-slider column that eats the
+     * rest of the row width; every parameter stays visible and live at once.
+     * The last-touched row's label turns yellow. Rows read and write the
+     * shared [adjustParameters], so values survive split and tab switches.
+     */
+    private val adjustRowLabels = mutableMapOf<AdjustParam, TextView>()
+    private var selectedAdjustRow: AdjustParam? = null
+
+    private fun refreshAdjustRowSelection() {
+        adjustRowLabels.forEach { (param, label) ->
+            label.setTextColor(
+                if (param == selectedAdjustRow) Color.parseColor("#FDD663")
+                else Color.parseColor("#E0E0E0")
+            )
+        }
+    }
+
+    private fun buildAdjustVerticalList() {
+        adjustVerticalList.removeAllViews()
+        adjustRowLabels.clear()
+        val density = resources.displayMetrics.density
+
+        AdjustParam.values().forEach { param ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
+                setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+            }
+
+            // Icon chip with the circular background, as in design-4.
+            val icon = ImageView(this).apply {
+                val size = (36 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (12 * density).toInt()
+                }
+                setBackgroundResource(R.drawable.bg_circle_tool)
+                val pad = (8 * density).toInt()
+                setPadding(pad, pad, pad, pad)
+                setImageResource(param.iconRes)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                imageTintList = ColorStateList.valueOf(Color.WHITE)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+
+            // Label sits above the slider; the column takes all the width the
+            // icon leaves over so the slider eats every remaining pixel.
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                )
+            }
+
+            val name = TextView(this).apply {
+                text = getString(param.labelRes)
+                textSize = 13f
+                setTextColor(Color.parseColor("#E0E0E0"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                gravity = Gravity.START
+                isSingleLine = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+
+            val slider = Slider(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                if (param.isBipolar) {
+                    valueFrom = -100f
+                    valueTo = 100f
+                } else {
+                    valueFrom = 0f
+                    valueTo = 100f
+                }
+                stepSize = 1f
+                value = getAdjustParamValue(param).toFloat()
+                // Match the single-column dial slider chrome (activity XML attrs).
+                thumbTintList = ColorStateList.valueOf(Color.parseColor("#A8C7FA"))
+                setTrackActiveTintList(ColorStateList.valueOf(Color.parseColor("#A8C7FA")))
+                setTrackInactiveTintList(ColorStateList.valueOf(Color.parseColor("#383838")))
+                addOnChangeListener { _, v, fromUser ->
+                    if (!fromUser) return@addOnChangeListener
+                    setAdjustParamValue(param, v.toInt())
+                    if (selectedAdjustRow != param) {
+                        selectedAdjustRow = param
+                        refreshAdjustRowSelection()
+                    }
+                    refreshBaseBitmap(debounceMs = 32)
+                }
+            }
+
+            column.addView(name)
+            column.addView(slider)
+            row.addView(icon)
+            row.addView(column)
+            adjustRowLabels[param] = name
+            adjustVerticalList.addView(row)
+        }
+        refreshAdjustRowSelection()
+    }
+
+    /** Localized text for a custom-shape import failure (round 11). */
+    private fun shapeErrorMessage(error: CustomShapeParseResult.Error): String {
+        val res = when (error.reason) {
+            CustomShapeParseResult.Reason.EMPTY -> R.string.editor_shape_error_empty
+            CustomShapeParseResult.Reason.TOO_LARGE -> R.string.editor_shape_error_too_large
+            CustomShapeParseResult.Reason.NO_PATH_DATA -> R.string.editor_shape_error_no_path
+            CustomShapeParseResult.Reason.INVALID_POLYGON -> R.string.editor_shape_error_polygon
+            CustomShapeParseResult.Reason.INVALID_PATH -> R.string.editor_shape_error_invalid_path
+            CustomShapeParseResult.Reason.INVALID_START -> R.string.editor_shape_error_start
+            CustomShapeParseResult.Reason.ARC_UNSUPPORTED -> R.string.editor_shape_error_arc
+            CustomShapeParseResult.Reason.UNSUPPORTED_COMMAND -> R.string.editor_shape_error_command
+            CustomShapeParseResult.Reason.TOO_MANY_COMMANDS -> R.string.editor_shape_error_too_many
+            CustomShapeParseResult.Reason.MISSING_COORDINATES -> R.string.editor_shape_error_coordinates
+            CustomShapeParseResult.Reason.MISSING_ARGUMENTS -> R.string.editor_shape_error_arguments
+            CustomShapeParseResult.Reason.NO_COMMANDS -> R.string.editor_shape_error_no_commands
+            CustomShapeParseResult.Reason.DEGENERATE -> R.string.editor_shape_error_degenerate
+        }
+        // Extra format arguments are ignored by strings without placeholders.
+        return getString(res, error.detail)
+    }
+
+    /**
+     * Two-column keeps the 0° angle ruler under the photo, but only while
+     * cropping (round 11): it used to stay there in every category, and the
+     * canvas now stops above it, so other tools get the full height back.
+     */
+    private fun updateCropRulerVisibility() {
+        cropRulerAnchor.isVisible =
+            appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN &&
+                activeCategory == EditorCategory.CROP
     }
 
     private fun switchCategory(category: EditorCategory) {
@@ -604,6 +1277,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         setupCategoryTabs()
 
         stripCrop.isVisible = category == EditorCategory.CROP
+        updateCropRulerVisibility()
         stripAdjust.isVisible = category == EditorCategory.ADJUST
         stripFilters.isVisible = category == EditorCategory.FILTERS
         stripMarkup.isVisible = category == EditorCategory.MARKUP
@@ -636,12 +1310,20 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         markupHistoryBar.isVisible = false
         markupHistoryControls?.isVisible = false
         subEditSpacer.isVisible = true
+        applySubEditBarStyle()
     }
 
+    /**
+     * Round 18: 比例 is a bare icon (no label, like the video editor), so the
+     * chosen ratio goes into its TalkBack name.
+     */
+    private fun showCropRatio(label: CharSequence) {
+        cropRatioItem.contentDescription = "${getString(R.string.editor_crop_aspect_ratios)}: $label"
+    }
+
+    /** Round 18: 翻转 has no label any more; the icon turns blue while flipped. */
     private fun updateFlipButtonUI() {
-        cropFlipLabel.setTextColor(
-            if (isFlippedHorizontal) Color.parseColor("#A8C7FA") else Color.parseColor("#B0B0B0")
-        )
+        cropFlipItem.isSelected = isFlippedHorizontal
         cropFlipIcon.imageTintList = ColorStateList.valueOf(
             if (isFlippedHorizontal) Color.parseColor("#A8C7FA") else Color.WHITE
         )
@@ -677,6 +1359,123 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             .setPositiveButton(R.string.editor_discard_confirm) { _, _ -> finish() }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private class RatioEntry(val label: String, val ratio: Float)
+
+    private fun ratioEntries(): List<RatioEntry> {
+        val entries = mutableListOf<RatioEntry>()
+        entries.add(RatioEntry(getString(R.string.editor_crop_free), 0f))
+        val originalRatio = baseBitmap?.let { bmp ->
+            if (bmp.height > 0) bmp.width.toFloat() / bmp.height.toFloat() else null
+        }
+        if (originalRatio != null && originalRatio > 0.01f) {
+            entries.add(RatioEntry(getString(R.string.ratio_original), originalRatio))
+        }
+        entries.add(RatioEntry(getString(R.string.ratio_square), 1f))
+        entries.add(RatioEntry(getString(R.string.ratio_4_3), 4f / 3f))
+        entries.add(RatioEntry(getString(R.string.ratio_3_4), 3f / 4f))
+        entries.add(RatioEntry(getString(R.string.ratio_16_9), 16f / 9f))
+        entries.add(RatioEntry(getString(R.string.ratio_9_16), 9f / 16f))
+        entries.add(RatioEntry(getString(R.string.ratio_3_2), 3f / 2f))
+        entries.add(RatioEntry(getString(R.string.ratio_2_3), 2f / 3f))
+        entries.add(RatioEntry(getString(R.string.ratio_5_7), 5f / 7f))
+        return entries
+    }
+
+    private fun applyRatioEntry(label: String, ratio: Float) {
+        val old = cropImageView.aspectRatio
+        if (ratio == 0f) {
+            cropImageView.aspectRatio = 0f
+            cropImageView.computeCropRect()
+            cropImageView.invalidate()
+            // Choosing Free must never hide or swap the angle
+            // ruler (ruling ⑥ round 3) — it lives in
+            // cropRulerAnchor under the photo display area.
+            cropAngleText.isVisible = true
+            cropAngleRuler.isVisible = true
+        } else {
+            cropImageView.applyPresetRatio(ratio, old)
+        }
+        showCropRatio(label)
+    }
+
+    /**
+     * Two-column aspect-ratio grid (ruling ⑥ round 4, design-2): three
+     * chips per row, selected chip in the yellow pill. Row 1 mirrors the
+     * reference (Free / Original / Square), presets and custom entries
+     * follow; the "+ custom" chip opens the same custom-ratio dialog as the
+     * single-column bottom sheet.
+     */
+    private fun buildCropRatioGrid() {
+        cropRatioGrid.removeAllViews()
+        val density = resources.displayMetrics.density
+        val chipHeight = (48 * density).toInt()
+        val cornerRadius = 12 * density
+
+        val entries = mutableListOf<RatioEntry>()
+        entries.addAll(ratioEntries())
+        CustomCropRatioManager.getSavedRatios(this).forEach { custom ->
+            entries.add(RatioEntry(custom.label, custom.ratio))
+        }
+        entries.add(RatioEntry("+ " + getString(R.string.ratio_custom), -1f))
+
+        entries.chunked(3).forEach { chunk ->
+            val rowLayout = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+            }
+            chunk.forEach { item ->
+                val selected = when {
+                    item.ratio == -1f -> false
+                    item.ratio == 0f -> cropImageView.aspectRatio == 0f
+                    else -> abs(cropImageView.aspectRatio - item.ratio) < 0.01f
+                }
+                val chip = TextView(this).apply {
+                    text = item.label
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setTextColor(
+                        if (selected) Color.parseColor("#1C1B1F")
+                        else Color.parseColor("#B0B0B0")
+                    )
+                    background = if (selected) {
+                        GradientDrawable().apply {
+                            setColor(Color.parseColor("#FDD663"))
+                            this.cornerRadius = cornerRadius
+                        }
+                    } else {
+                        GradientDrawable().apply {
+                            setColor(Color.TRANSPARENT)
+                            this.cornerRadius = cornerRadius
+                        }
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, chipHeight, 1f,
+                    ).apply {
+                        setMargins(
+                            (4 * density).toInt(), (4 * density).toInt(),
+                            (4 * density).toInt(), (4 * density).toInt(),
+                        )
+                    }
+                    setOnClickListener {
+                        if (item.ratio == -1f) {
+                            showCustomRatioDialog()
+                        } else {
+                            applyRatioEntry(item.label, item.ratio)
+                            buildCropRatioGrid()
+                        }
+                    }
+                }
+                rowLayout.addView(chip)
+            }
+            cropRatioGrid.addView(rowLayout)
+        }
     }
 
     private fun showRatioBottomSheet() {
@@ -728,13 +1527,13 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                     setOnClickListener {
                         val old = cropImageView.aspectRatio
                         cropImageView.applyPresetRatio(custom.ratio, old)
-                        cropRatioLabel.text = custom.label
+                        showCropRatio(custom.label)
                         dialog.dismiss()
                     }
                     setOnLongClickListener {
                         MaterialAlertDialogBuilder(this@ImageEditorActivity)
-                            .setMessage("删除预设 \"${custom.label}\"？")
-                            .setPositiveButton("删除") { _, _ ->
+                            .setMessage(getString(R.string.editor_ratio_delete_confirm, custom.label))
+                            .setPositiveButton(R.string.delete) { _, _ ->
                                 CustomCropRatioManager.deleteRatio(this@ImageEditorActivity, custom.ratio)
                                 dialog.dismiss()
                                 showRatioBottomSheet()
@@ -762,10 +1561,15 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         cropImageView.aspectRatio = 0f
                         cropImageView.computeCropRect()
                         cropImageView.invalidate()
+                        // Choosing Free must never hide or swap the angle
+                        // ruler (ruling ⑥ round 3) — it lives in
+                        // cropRulerAnchor under the photo display area.
+                        cropAngleText.isVisible = true
+                        cropAngleRuler.isVisible = true
                     } else {
                         cropImageView.applyPresetRatio(item.ratio, old)
                     }
-                    cropRatioLabel.text = item.label
+                    showCropRatio(item.label)
                     dialog.dismiss()
                 }
             }
@@ -787,6 +1591,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         scrollView.addView(list)
         dialog.setContentView(scrollView)
+        dialog.applyWideScreenCap()
         dialog.show()
     }
 
@@ -829,7 +1634,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         container.addView(row)
 
         val labelInput = TextInputEditText(this).apply {
-            hint = "预设名称（可选，如 21:9、A4）"
+            hint = getString(R.string.editor_ratio_name_hint)
             setPadding(0, (16 * density).toInt(), 0, (8 * density).toInt())
         }
         container.addView(labelInput)
@@ -855,7 +1660,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.ratio_custom_title)
             .setView(container)
-            .setPositiveButton("应用") { _, _ ->
+            .setPositiveButton(R.string.editor_ratio_apply) { _, _ ->
                 val w = widthInput.text?.toString()?.toFloatOrNull()
                 val h = heightInput.text?.toString()?.toFloatOrNull()
                 if (w == null || h == null || !CustomCropRatioManager.validate(w, h)) {
@@ -872,7 +1677,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
                 val old = cropImageView.aspectRatio
                 cropImageView.applyPresetRatio(ratio, old)
-                cropRatioLabel.text = label
+                showCropRatio(label)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -946,6 +1751,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         return maxOf(resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width),
             kotlin.math.ceil(textWidth).toInt() + 2 * horizontalPadding)
     }
+
+    /** 调整 row cell width, wide enough for the 【工具】 labels too (round 16 ②). */
+    private fun toolsItemWidth(): Int = editorToolItemWidth(
+        AdjustParam.values().map { it.labelRes } + listOf(R.string.id_photo_title, R.string.editor_watermark),
+        (12 * resources.displayMetrics.density).toInt(),
+    )
 
     private fun updateAdjustToolItems() {
         adjustToolItemsLayout.removeAllViews()
@@ -1085,90 +1896,221 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
     private fun setupFilterCards() {
         filtersContainer.removeAllViews()
+        filtersVerticalList.removeAllViews()
+        filtersIntensityHost.removeAllViews()
+        filtersIntensityHost.isVisible = false
         val density = resources.displayMetrics.density
 
-        val filters = listOf(
-            ImageFilter.NONE to R.string.editor_filter_none,
-            ImageFilter.WARM to R.string.editor_filter_warm,
-            ImageFilter.COOL to R.string.editor_filter_cool,
-            ImageFilter.GRAYSCALE to R.string.editor_filter_grayscale,
-            ImageFilter.SEPIA to R.string.editor_filter_sepia,
-            ImageFilter.INVERT to R.string.editor_filter_invert,
-        )
+        // Right column (ruling ⑥ round 3): one row of three square preview
+        // cells, with the intensity slider under the selected row.
+        if (filtersVerticalScroll.isVisible) {
+            buildFilterGrid(density)
+            return
+        }
 
-        val itemWidth = editorToolItemWidth(filters.map { it.second })
-        filters.forEach { (filter, labelRes) ->
-            val isSelected = currentFilter == filter
-            val itemLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT)
-                minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    currentFilter = filter
-                    setupFilterCards()
-                    refreshBaseBitmap()
-                }
-            }
-
-            val card = MaterialCardView(this).apply {
-                radius = 8 * density
-                val cardSize = (56 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(cardSize, cardSize)
-                cardElevation = 0f
-                strokeWidth = if (isSelected) (2.5f * density).toInt() else 0
-                strokeColor = Color.parseColor("#A8C7FA")
-                setCardBackgroundColor(Color.parseColor("#222222"))
-
-                val thumb = filterThumbnails?.get(filter)
-                if (thumb != null) {
-                    val iv = ImageView(this@ImageEditorActivity).apply {
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                        scaleType = ImageView.ScaleType.CENTER_CROP
-                        setImageBitmap(thumb)
-                    }
-                    addView(iv)
-
-                    if (isSelected) {
-                        val checkBadge = ImageView(this@ImageEditorActivity).apply {
-                            val badgeSize = (20 * density).toInt()
-                            layoutParams = FrameLayout.LayoutParams(badgeSize, badgeSize).apply {
-                                gravity = Gravity.BOTTOM or Gravity.END
-                                setMargins(0, 0, (4 * density).toInt(), (4 * density).toInt())
-                            }
-                            setBackgroundResource(R.drawable.bg_circle_tool_selected)
-                            setImageResource(R.drawable.ic_check)
-                            imageTintList = ColorStateList.valueOf(Color.parseColor("#001D35"))
-                            setPadding((2 * density).toInt(), (2 * density).toInt(), (2 * density).toInt(), (2 * density).toInt())
-                        }
-                        addView(checkBadge)
-                    }
-                } else {
-                    val iv = ImageView(this@ImageEditorActivity).apply {
-                        val iconSize = (24 * density).toInt()
-                        layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
-                            gravity = Gravity.CENTER
-                        }
-                        setImageResource(if (isSelected) R.drawable.ic_check else R.drawable.ic_image)
-                        imageTintList = ColorStateList.valueOf(Color.WHITE)
-                    }
-                    addView(iv)
-                }
-            }
-
-            val label = editorToolCaption(labelRes,
-                if (isSelected) Color.WHITE else Color.parseColor("#A0A0A0"))
-
-            itemLayout.addView(card)
-            itemLayout.addView(label)
-            filtersContainer.addView(itemLayout)
+        val itemWidth = editorToolItemWidth(filterEntries.map { it.second })
+        filterEntries.forEach { (filter, labelRes) ->
+            val cell = buildFilterCell(filter, labelRes, density, 56)
+            cell.layoutParams = LinearLayout.LayoutParams(
+                itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            filtersContainer.addView(cell)
+        }
+        // Single column (portrait phones): the same strength slider the grid shows
+        // under the selected row, placed above the chips; "None" has no strength.
+        if (currentFilter != ImageFilter.NONE) {
+            filtersIntensityHost.addView(buildFilterIntensityRow(density))
+            filtersIntensityHost.isVisible = true
         }
     }
+
+    /** Three-column grid of square previews (Google Photos tablet style). */
+    private fun buildFilterGrid(density: Float) {
+        // Round 6: fixed 64dp previews touched each other in the narrow
+        // two-column pane (~59dp cells at the 0.75 guide). Size the card to
+        // the real cell share minus a 14dp gap, and space the cells/rows.
+        val gapDp = 14
+        val listWdp = filtersVerticalList.width / density
+        if (listWdp <= 0f) {
+            // The first build can run from onCreate before the first layout
+            // pass; a fixed 64dp fallback overflows the real ~52dp cells
+            // (neighbouring borders touch and the card radius is clipped)
+            // until something rebuilds the grid. Size the cards from the
+            // real width as soon as the list has been laid out (round 9).
+            filtersVerticalList.addOnLayoutChangeListener(
+                object : View.OnLayoutChangeListener {
+                    override fun onLayoutChange(
+                        v: View, l: Int, t: Int, r: Int, b: Int,
+                        ol: Int, ot: Int, or_: Int, ob: Int,
+                    ) {
+                        v.removeOnLayoutChangeListener(this)
+                        setupFilterCards()
+                    }
+                },
+            )
+            return
+        }
+        val cardSizeDp = minOf(64, (listWdp / 3 - gapDp).toInt().coerceAtLeast(40))
+        val marginPx = (6 * density).toInt()
+        val rowMarginPx = (8 * density).toInt()
+        var row: LinearLayout? = null
+        filterEntries.forEachIndexed { index, (filter, labelRes) ->
+            if (index % 3 == 0) {
+                val created = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply {
+                        bottomMargin = rowMarginPx
+                    }
+                }
+                filtersVerticalList.addView(created)
+                row = created
+            }
+            val currentRow = row ?: return@forEachIndexed
+            val cell = buildFilterCell(filter, labelRes, density, cardSizeDp)
+            cell.layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+            ).apply {
+                setMargins(marginPx, 0, marginPx, 0)
+            }
+            currentRow.addView(cell)
+        }
+
+        // The strength slider sits directly under the selected filter's row.
+        if (currentFilter != ImageFilter.NONE) {
+            val selectedIndex = filterEntries.indexOfFirst { it.first == currentFilter }
+            if (selectedIndex >= 0) {
+                filtersVerticalList.addView(
+                    buildFilterIntensityRow(density),
+                    (selectedIndex / 3) + 1,
+                )
+            }
+        }
+    }
+
+    /** Square preview + caption cell shared by the chips row and the grid. */
+    private fun buildFilterCell(
+        filter: ImageFilter,
+        labelRes: Int,
+        density: Float,
+        cardSizeDp: Int,
+    ): LinearLayout {
+        val isSelected = currentFilter == filter
+        val itemLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                currentFilter = filter
+                setupFilterCards()
+                refreshBaseBitmap()
+            }
+        }
+
+        val card = MaterialCardView(this).apply {
+            radius = 8 * density
+            val cardSize = (cardSizeDp * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(cardSize, cardSize)
+            cardElevation = 0f
+            strokeWidth = if (isSelected) (2.5f * density).toInt() else 0
+            strokeColor = Color.parseColor("#A8C7FA")
+            setCardBackgroundColor(Color.parseColor("#222222"))
+
+            val thumb = filterThumbnails?.get(filter)
+            if (thumb != null) {
+                val iv = ImageView(this@ImageEditorActivity).apply {
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageBitmap(thumb)
+                }
+                addView(iv)
+
+                if (isSelected) {
+                    val checkBadge = ImageView(this@ImageEditorActivity).apply {
+                        val badgeSize = (20 * density).toInt()
+                        layoutParams = FrameLayout.LayoutParams(badgeSize, badgeSize).apply {
+                            gravity = Gravity.BOTTOM or Gravity.END
+                            setMargins(0, 0, (4 * density).toInt(), (4 * density).toInt())
+                        }
+                        setBackgroundResource(R.drawable.bg_circle_tool_selected)
+                        setImageResource(R.drawable.ic_check)
+                        imageTintList = ColorStateList.valueOf(Color.parseColor("#001D35"))
+                        setPadding((2 * density).toInt(), (2 * density).toInt(), (2 * density).toInt(), (2 * density).toInt())
+                    }
+                    addView(checkBadge)
+                }
+            } else {
+                val iv = ImageView(this@ImageEditorActivity).apply {
+                    val iconSize = (24 * density).toInt()
+                    layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
+                        gravity = Gravity.CENTER
+                    }
+                    setImageResource(if (isSelected) R.drawable.ic_check else R.drawable.ic_image)
+                    imageTintList = ColorStateList.valueOf(Color.WHITE)
+                }
+                addView(iv)
+            }
+        }
+
+        val label = editorToolCaption(labelRes,
+            if (isSelected) Color.WHITE else Color.parseColor("#A0A0A0"))
+
+        itemLayout.addView(card)
+        itemLayout.addView(label)
+        return itemLayout
+    }
+
+    /** Strength slider rendered under the selected filter's grid row. */
+    private fun buildFilterIntensityRow(density: Float): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            setPadding(
+                (4 * density).toInt(), 0,
+                (4 * density).toInt(), (4 * density).toInt(),
+            )
+
+            addView(TextView(this@ImageEditorActivity).apply {
+                text = getString(R.string.editor_filter_intensity)
+                textSize = 12f
+                setTextColor(Color.parseColor("#A0A0A0"))
+                layoutParams = LinearLayout.LayoutParams(
+                    (52 * density).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+
+            addView(Slider(this@ImageEditorActivity).apply {
+                contentDescription = getString(R.string.editor_filter_intensity)
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                ).apply { marginStart = (4 * density).toInt() }
+                valueFrom = 0f
+                valueTo = 100f
+                stepSize = 1f
+                value = filterIntensity.toFloat()
+                thumbTintList = ColorStateList.valueOf(Color.parseColor("#A8C7FA"))
+                setTrackActiveTintList(ColorStateList.valueOf(Color.parseColor("#A8C7FA")))
+                setTrackInactiveTintList(ColorStateList.valueOf(Color.parseColor("#383838")))
+                addOnChangeListener { _, v, fromUser ->
+                    if (!fromUser) return@addOnChangeListener
+                    filterIntensity = v.toInt()
+                    refreshBaseBitmap(debounceMs = 32)
+                }
+            })
+        }
 
     private fun setupMarkupControls() {
         updateMarkupToolButtons()
@@ -1183,6 +2125,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         }
 
     private fun updateMarkupToolButtons() {
+        // Host the row first (grid vs. one scrolling row, round 12).
+        applyMarkupPanelOrder()
         markupToolsRow.removeAllViews()
         val density = resources.displayMetrics.density
 
@@ -1205,18 +2149,45 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             kotlin.math.ceil(tools.maxOf { measuringLabel.paint.measureText(getString(it.second.first)) }).toInt() +
                 2 * resources.getDimensionPixelSize(R.dimen.editor_tool_horizontal_padding))
 
+        // Two-column (ruling ⑥ round 4, google-fotos-tablet-design-6): the
+        // sub-tools flow as a grid, three per row (Pen/Highlighter/Text…);
+        // the option rows below (mosaic strength, palettes) are untouched.
+        val twoColumn = appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+        // Round 12: grid only for the main panel; an open tool switches in one row.
+        val grid = MarkupPanelLayout.usesGrid(twoColumn, compact)
+        // Short split pane: circle with the label beside it, so all rows fit.
+        val compactCells = grid && markupGridCell == MarkupPanelLayout.GridCell.COMPACT
+        val builtItems = mutableListOf<LinearLayout>()
+
         tools.forEach { (tool, pair) ->
             val (labelRes, iconRes) = pair
             val selected = annotationOverlayView.activeTool == tool
             val itemLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                orientation = if (compactCells) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                // Compact cells start-align so the circles line up in columns.
+                gravity = if (compactCells) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     itemWidth, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                minimumWidth = resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
-                minimumHeight = resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
-                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                // Grid cells are equal shares of the strip (round 12: halves
+                // of a >= 200dp tools column): keep the floor and the side
+                // padding below that share so minimumWidth can never re-inflate
+                // the row past the viewport and clip a cell.
+                minimumWidth = if (grid) {
+                    (56 * density).toInt()
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.editor_tool_item_min_width)
+                }
+                minimumHeight = if (compactCells) {
+                    (MarkupPanelLayout.COMPACT_CELL_HEIGHT_DP * density).toInt()
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.editor_tool_touch_size)
+                }
+                val cellPadH = if (grid) 4 else 8
+                // Compact cells keep only the start padding: the label needs
+                // the width (84dp half of a 200dp tools column).
+                val cellPadEnd = if (compactCells) 0 else cellPadH
+                setPadding((cellPadH * density).toInt(), 0, (cellPadEnd * density).toInt(), 0)
                 isClickable = true
                 isFocusable = true
                 isSelected = selected
@@ -1231,12 +2202,12 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             }
 
             val circle = FrameLayout(this).apply {
-                val size = ((if (compact) 24 else 48) * density).toInt()
+                val size = ((if (compact) 24 else if (compactCells) 28 else 48) * density).toInt()
                 layoutParams = LinearLayout.LayoutParams(size, size)
                 background = markupBackground(selected, circle = true)
 
                 val iv = ImageView(this@ImageEditorActivity).apply {
-                    val iconSize = ((if (compact) 20 else 24) * density).toInt()
+                    val iconSize = ((if (compact) 20 else if (compactCells) 18 else 24) * density).toInt()
                     layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
                         gravity = Gravity.CENTER
                     }
@@ -1250,22 +2221,37 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
             val label = TextView(this).apply {
                 text = getString(labelRes)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                layoutParams = if (compactCells) {
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginStart = (4 * density).toInt() }
+                } else {
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                }
                 gravity = Gravity.CENTER
                 setSingleLine(true)
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 textSize = if (compact) 14f else 11f
                 setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
                 setTextColor(if (selected) Color.WHITE else Color.parseColor(if (compact) "#A0A0A0" else "#B0B0B0"))
-                setPadding(0, if (compact) 0 else (4 * density).toInt(), 0, 0)
+                setPadding(0, if (compact || compactCells) 0 else (4 * density).toInt(), 0, 0)
             }
 
             if (!compact) itemLayout.addView(circle)
             itemLayout.addView(label)
-            markupToolsRow.addView(itemLayout)
-            if (selected) markupToolsScroll.post {
+            builtItems += itemLayout
+        }
+
+        if (grid) {
+            MarkupPanelLayout.fillGrid(markupToolsRow, builtItems)
+        } else {
+            builtItems.forEach { markupToolsRow.addView(it) }
+            val selectedItem = builtItems.firstOrNull { it.isSelected }
+            if (selectedItem != null) markupToolsScroll.post {
                 markupToolsScroll.smoothScrollTo(
-                    itemLayout.left - (markupToolsScroll.width - itemLayout.width) / 2, 0
+                    selectedItem.left - (markupToolsScroll.width - selectedItem.width) / 2, 0
                 )
             }
         }
@@ -1316,7 +2302,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             setCategoryTabsVisible(false)
             regularActionBar.isVisible = false
             subEditActionBar.isVisible = true
-            markupHistoryBar.isVisible = true
+            // markupHistoryBar visibility: MarkupPanelLayout.applyOrder.
             markupHistoryControls?.isVisible = true
             subEditSpacer.isVisible = false
 
@@ -1328,6 +2314,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             subEditUndoButton.isVisible = true
             subEditRedoButton.isVisible = true
             subEditClearButton.isVisible = true
+            applySubEditBarStyle()
             updateMarkupHistoryButtons()
             subEditUndoButton.setOnClickListener {
                 if (annotationOverlayView.undo()) showMarkupToolOptions(annotationOverlayView.activeTool)
@@ -1354,6 +2341,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         markupHistoryBar.isVisible = false
         markupHistoryControls?.isVisible = false
         subEditSpacer.isVisible = true
+        applySubEditBarStyle()
     }
 
     /** Each section owns its own scroll direction; sliders never live in a horizontal scroller. */
@@ -1390,17 +2378,24 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             }
             section.addView(scroller, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            if (title == R.string.markup_effect_section) scroller.post {
-                val group = children.filterIsInstance<ChipGroup>().firstOrNull()
-                val selected = group?.let { g ->
-                    (0 until g.childCount).map { g.getChildAt(it) }
-                        .filterIsInstance<Chip>().firstOrNull { it.isChecked }
+            scroller.post {
+                fun selectedIn(view: View): View? {
+                    if ((view is Chip && view.isChecked) || (view is MaterialCardView && view.isSelected)) return view
+                    if (view is android.view.ViewGroup) {
+                        for (i in 0 until view.childCount) selectedIn(view.getChildAt(i))?.let { return it }
+                    }
+                    return null
                 }
+                val selected = selectedIn(row)
                 if (selected != null) {
                     val bounds = android.graphics.Rect()
                     selected.getDrawingRect(bounds)
                     row.offsetDescendantRectToMyCoords(selected, bounds)
-                    scroller.smoothScrollTo((bounds.centerX() - scroller.width / 2).coerceAtLeast(0), 0)
+                    val left = scroller.scrollX
+                    val right = left + scroller.width
+                    if (bounds.left < left || bounds.right > right) {
+                        scroller.scrollTo((bounds.centerX() - scroller.width / 2).coerceAtLeast(0), 0)
+                    }
                 }
             }
         } else {
@@ -1417,12 +2412,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         // Otherwise the deck resizes the image and its annotation coordinate mapping.
         // A compact fixed viewport avoids a large empty gap for single-row pages.
         // Longer pages remain internally scrollable, including at larger font scales.
-        val height = minOf((96 * resources.displayMetrics.density).toInt(), (screenHeight * 0.16f).toInt())
-        val params = markupOptionsScroll.layoutParams
-        if (params.height != height) {
-            params.height = height
-            markupOptionsScroll.layoutParams = params
-        }
+        // Round 12: two-column lets the options flow in the scrolling tools
+        // column instead (MarkupPanelLayout.applyOrder).
+        markupOptionsFixedHeightPx =
+            minOf((96 * resources.displayMetrics.density).toInt(), (screenHeight * 0.16f).toInt())
+        applyMarkupPanelOrder()
     }
 
     private data class MarkupSubtoolItem(val key: MarkupSubtool, val label: Int, val icon: Int)
@@ -1455,7 +2449,6 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         MarkupTool.STICKER -> listOf(
             MarkupSubtoolItem(MarkupSubtool.STICKER_PRESET, R.string.markup_preset_stickers, R.drawable.ic_markup_sticker),
             MarkupSubtoolItem(MarkupSubtool.STICKER_CUSTOM, R.string.markup_custom_stickers, R.drawable.ic_image),
-            MarkupSubtoolItem(MarkupSubtool.STICKER_IMPORT, R.string.markup_import_section, R.drawable.ic_markup_import),
         )
         MarkupTool.NONE -> emptyList()
     }
@@ -1476,12 +2469,20 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
 
         markupSubtoolsRow.background = markupBackground(false)
         val density = resources.displayMetrics.density
+        // Round 12: in the tools column the pill shrinks its cells (down to
+        // 40dp) to fit inside the strip padding instead of running edge to edge.
+        val sizeDp = if (appliedEditorMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) {
+            ((toolsColumnWidthDp() - 32) / items.size).coerceIn(40, 48)
+        } else {
+            48
+        }
+        val pad = (sizeDp - 24) / 2
         items.forEach { item ->
             val selected = item.key == current
             markupSubtoolsRow.addView(ImageView(this).apply {
-                val size = (48 * density).toInt()
+                val size = (sizeDp * density).toInt()
                 layoutParams = LinearLayout.LayoutParams(size, size)
-                setPadding((12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt(), (12 * density).toInt())
+                setPadding((pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt(), (pad * density).toInt())
                 setImageResource(item.icon)
                 imageTintList = ColorStateList.valueOf(
                     if (selected) Color.WHITE else Color.parseColor("#B0B0B0"))
@@ -1547,9 +2548,13 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         isSingleLine = true
                         chipSpacingHorizontal = (8 * density).toInt()
                     }
+                    group.addView(markupImportChip(R.id.markup_add_font, R.string.markup_add_font_label,
+                        R.string.markup_add_font_description) {
+                        pickMarkupFontLauncher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream"))
+                    })
                     (listOf("sans", "serif", "mono") + MarkupFonts.ids()).forEach { id ->
                         val face = MarkupFonts.resolve(id)
-                        group.addView(Chip(this).apply {
+                        group.addView(markupChip().apply {
                             text = getString(R.string.markup_font_sample)
                             contentDescription = getString(R.string.markup_font_option, id.take(12))
                             typeface = face
@@ -1570,20 +2575,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         })
                     }
                     markupOptionsContent.addView(group)
-                    markupOptionsContent.addView(TextView(this).apply {
-                        minimumWidth = (48 * density).toInt()
-                        minimumHeight = (48 * density).toInt()
-                        gravity = Gravity.CENTER
-                        isFocusable = true
-                        text = getString(R.string.markup_font_import)
-                        background = markupBackground(false)
-                        setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-                        textSize = 12f
-                        setPadding((14 * density).toInt(), (8 * density).toInt(),
-                            (14 * density).toInt(), (8 * density).toInt())
-                        setOnClickListener { pickMarkupFontLauncher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
-                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * density).toInt() })
+
                 }
                 MarkupSubtool.ALIGNMENT -> addMarkupSection(R.string.markup_alignment, true, false) {
                     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1631,12 +2623,72 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             MarkupTool.STICKER -> when (current) {
                 MarkupSubtool.STICKER_PRESET -> addMarkupSection(R.string.markup_preset_stickers, true, false) { addStickerSelector(0) }
                 MarkupSubtool.STICKER_CUSTOM -> addMarkupSection(R.string.markup_custom_stickers, true, false) { addStickerSelector(1) }
-                MarkupSubtool.STICKER_IMPORT -> addMarkupSection(R.string.markup_import_section, true, false) { addStickerSelector(2) }
                 else -> Unit
             }
             MarkupTool.NONE -> Unit
         }
         updateMarkupPanelHeight()
+    }
+
+    /** Shared visual style for ordinary selector chips and their fixed import entry. */
+    private fun markupChip(): Chip = Chip(this).apply {
+        val density = resources.displayMetrics.density
+        minWidth = (48 * density).toInt()
+        minHeight = (48 * density).toInt()
+        textSize = 14f
+        chipCornerRadius = 8f * density
+        chipStartPadding = 8f * density
+        chipEndPadding = 8f * density
+        textStartPadding = 8f * density
+        textEndPadding = 8f * density
+    }
+
+    private fun markupImportChip(id: Int, label: Int, description: Int, click: () -> Unit): Chip =
+        markupChip().apply {
+            this.id = id
+            text = getString(label)
+            contentDescription = getString(description)
+            tooltipText = contentDescription
+            chipIcon = getDrawable(R.drawable.ic_add)
+            chipIconTint = ColorStateList.valueOf(currentTextColor)
+            chipIconSize = 24f * resources.displayMetrics.density
+            isChipIconVisible = true
+            setOnClickListener { click() }
+        }
+
+    /** Shared geometry and selection styling for palette swatches and fixed circular controls. */
+    private fun markupCircle(backgroundColor: Int, selected: Boolean, gapDp: Int): MaterialCardView {
+        val density = resources.displayMetrics.density
+        val size = (48 * density).toInt()
+        return MaterialCardView(this).apply {
+            radius = 24f * density
+            cardElevation = 0f
+            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (gapDp * density).toInt() }
+            setCardBackgroundColor(backgroundColor)
+            strokeWidth = if (selected) (3f * density).toInt() else if (backgroundColor == Color.BLACK) (1.5f * density).toInt().coerceAtLeast(1) else 0
+            strokeColor = if (selected) MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary) else Color.WHITE
+            isSelected = selected
+        }
+    }
+
+    private fun markupCircleControl(id: Int, description: Int, icon: Int, selected: Boolean,
+        gapDp: Int, sticker: Boolean = false, click: () -> Unit): MaterialCardView {
+        val density = resources.displayMetrics.density
+        val backgroundColor = if (sticker) Color.parseColor("#282A2C") else
+            MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant, Color.DKGRAY)
+        return markupCircle(backgroundColor, selected, gapDp).apply {
+            this.id = id
+            contentDescription = getString(description)
+            tooltipText = contentDescription
+            isFocusable = true
+            isClickable = true
+            addView(ImageView(this@ImageEditorActivity).apply {
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams((24 * density).toInt(), (24 * density).toInt(), Gravity.CENTER))
+            setOnClickListener { click() }
+        }
     }
 
     private fun addDoodleBrushTypeSelector() {
@@ -1652,8 +2704,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             isSingleLine = true
             isSelectionRequired = true
         }
+        typeGroup.chipSpacingHorizontal = (8f * density).toInt()
+        typeGroup.addView(markupImportChip(R.id.markup_add_brush, R.string.markup_add_brush_label,
+            R.string.markup_add_brush_description) { pickBrushTextureLauncher.launch(brushImportMimeTypes()) })
         brushTypes.forEachIndexed { index, (bt, labelRes) ->
-            val chip = Chip(this).apply {
+            val chip = markupChip().apply {
                 text = getString(labelRes)
                 isCheckable = true
                 id = index
@@ -1676,7 +2731,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 isSingleLine = true
             }
             customBrushes.forEach { brush ->
-                val chip = Chip(this).apply {
+                val chip = markupChip().apply {
                     text = brush.name
                     isCheckable = true
                     isChecked = annotationOverlayView.activeCustomBrush?.id == brush.id
@@ -1710,27 +2765,6 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             markupOptionsContent.addView(cGroup)
         }
 
-        val importBrushBtn = TextView(this).apply {
-            minimumHeight = (48 * density).toInt()
-            gravity = Gravity.CENTER
-            isFocusable = true
-            text = getString(R.string.editor_brush_import)
-            background = markupBackground(false)
-            setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            textSize = 12f
-            setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
-            setOnClickListener {
-                // SAF filters by provider MIME metadata; the importer still validates file contents.
-                pickBrushTextureLauncher.launch(brushImportMimeTypes())
-            }
-        }
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            marginStart = (8 * density).toInt()
-        }
-        markupOptionsContent.addView(importBrushBtn, lp)
     }
 
     private fun addCustomBrushControls(brush: CustomBrush) {
@@ -1844,8 +2878,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             isSingleLine = true
             isSelectionRequired = true
         }
+        chipGroup.chipSpacingHorizontal = (8f * density).toInt()
+        chipGroup.addView(markupImportChip(R.id.markup_add_shape, R.string.markup_add_shape_label,
+            R.string.markup_add_shape_description) { pickCustomShapeLauncher.launch("*/*") })
         shapeTypes.forEachIndexed { index, (st, labelRes) ->
-            val chip = Chip(this).apply {
+            val chip = markupChip().apply {
                 text = getString(labelRes)
                 val preview = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
                 AnnotationItem.Shape(st, 7f, 7f, 41f, 41f,
@@ -1874,7 +2911,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 isSingleLine = true
             }
             customShapes.forEach { shape ->
-                val chip = Chip(this).apply {
+                val chip = markupChip().apply {
                     text = shape.name
                     isCheckable = true
                     isChecked = annotationOverlayView.activeCustomShape?.id == shape.id
@@ -1905,26 +2942,6 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             markupOptionsContent.addView(sGroup)
         }
 
-        val importShapeBtn = TextView(this).apply {
-            minimumHeight = (48 * density).toInt()
-            gravity = Gravity.CENTER
-            isFocusable = true
-            text = getString(R.string.editor_shape_import)
-            background = markupBackground(false)
-            setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            textSize = 12f
-            setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
-            setOnClickListener {
-                pickCustomShapeLauncher.launch("*/*")
-            }
-        }
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            marginStart = (8 * density).toInt()
-        }
-        markupOptionsContent.addView(importShapeBtn, lp)
     }
 
     private fun addShapeStyleSelector() {
@@ -1990,8 +3007,11 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             MosaicEffect.NOISE to R.string.editor_mosaic_noise,
         )
         val group = ChipGroup(this).apply { isSingleSelection = true; isSingleLine = true }
+        group.chipSpacingHorizontal = (8f * density).toInt()
+        group.addView(markupImportChip(R.id.markup_add_pattern, R.string.markup_add_pattern_label,
+            R.string.markup_add_pattern_description) { pickMosaicTextureLauncher.launch("image/*") })
         effects.forEach { (effect, label) ->
-            val chip = Chip(this).apply {
+            val chip = markupChip().apply {
                 text = getString(label)
                 chipIcon = mosaicEffectIcon(effect)
                 chipIconSize = 24f * density
@@ -2010,7 +3030,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             group.addView(chip)
         }
         CustomEditorAssetManager.getCustomMosaics(this).forEach { asset ->
-            group.addView(Chip(this).apply {
+            group.addView(markupChip().apply {
                 text = asset.name
                 isCheckable = true
                 isChecked = annotationOverlayView.activeMosaicEffect == MosaicEffect.CUSTOM_PATTERN &&
@@ -2026,40 +3046,15 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             })
         }
         markupOptionsContent.addView(group)
-        markupOptionsContent.addView(TextView(this).apply {
-            minimumHeight = (48 * density).toInt()
-            gravity = Gravity.CENTER
-            isFocusable = true
-            text = getString(R.string.editor_mosaic_import)
-            background = markupBackground(false)
-            setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            textSize = 12f
-            setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
-            setOnClickListener { pickMosaicTextureLauncher.launch("image/*") }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * density).toInt() })
     }
 
     private fun addStickerSelector(section: Int) {
         val density = resources.displayMetrics.density
-        if (section == 2) {
-            val importBtn = TextView(this).apply {
-                minimumHeight = (48 * density).toInt()
-                gravity = Gravity.CENTER
-                isFocusable = true
-                text = getString(R.string.editor_sticker_import)
-                background = markupBackground(false)
-                setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
-                setOnClickListener { pickCustomStickerLauncher.launch("image/*") }
-            }
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (8 * density).toInt() }
-            markupOptionsContent.addView(importBtn, lp)
-            return
+        if (section == 0) {
+            markupOptionsContent.addView(markupCircleControl(R.id.markup_add_sticker,
+                R.string.markup_add_sticker_description, R.drawable.ic_add, false, 8, sticker = true) {
+                pickCustomStickerLauncher.launch("image/*")
+            })
         }
 
         if (section == 1) {
@@ -2268,42 +3263,46 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             else -> null
         } ?: if (isTextBackground) null else annotationOverlayView.activeColor
 
+        val addColor = markupCircleControl(
+            if (isTextBackground) R.id.markup_add_background_color else R.id.markup_add_color,
+            if (isTextBackground) R.string.markup_add_background_color_description else R.string.markup_add_color_description,
+            R.drawable.ic_add,
+            selectedColor != null && colors.none { it.first == selectedColor } &&
+                (!isTextBackground || (annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill)),
+            2) {
+            val initial = selectedColor ?: Color.WHITE
+            val allowOpacity = isTextBackground || annotationOverlayView.activeTool != MarkupTool.TEXT
+            showCustomMarkupColor(initial, allowOpacity, isTextBackground) { color ->
+                if (!isTextBackground) annotationOverlayView.activeColor = color
+                onColorChanged?.invoke(color)
+                showMarkupToolOptions(annotationOverlayView.activeTool)
+            }
+        }
+        paletteContainer.addView(addColor)
         if (isTextBackground) {
-            paletteContainer.addView(MaterialButton(this).apply {
-                text = "⊘"
-                contentDescription = getString(R.string.markup_no_background)
-                isSelected = !(annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill)
-                strokeWidth = if (isSelected) (2 * density).toInt() else 0
-                minWidth = (48 * density).toInt(); minHeight = (48 * density).toInt()
-                setOnClickListener {
-                    annotationOverlayView.editAnnotation {
-                        annotationOverlayView.hasTextBackgroundPill = false
-                        annotationOverlayView.activeText?.hasBackgroundPill = false
-                    }
-                    showMarkupToolOptions(MarkupTool.TEXT)
+            paletteContainer.addView(markupCircleControl(R.id.markup_no_background_control,
+                R.string.markup_no_background, R.drawable.ic_markup_no_background,
+                !(annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill), 2) {
+                annotationOverlayView.editAnnotation {
+                    annotationOverlayView.hasTextBackgroundPill = false
+                    annotationOverlayView.activeText?.hasBackgroundPill = false
                 }
+                showMarkupToolOptions(MarkupTool.TEXT)
             })
         }
         colors.forEach { (c, label) ->
-            val card = MaterialCardView(this).apply {
-                radius = 24f * density
-                cardElevation = 0f
-                val chosen = c == selectedColor && (!isTextBackground ||
-                    (annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill))
-                strokeWidth = if (chosen) (3f * density).toInt() else if (c == Color.BLACK) (1.5f * density).toInt().coerceAtLeast(1) else 0
-                strokeColor = if (chosen) MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary) else Color.WHITE
-                setCardBackgroundColor(c)
-                val size = (48f * density).toInt()
-                val lp = LinearLayout.LayoutParams(size, size).apply {
-                    marginEnd = (2 * density).toInt()
-                }
-                layoutParams = lp
+            val chosen = c == selectedColor && (!isTextBackground ||
+                (annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill))
+            val card = markupCircle(c, chosen, 2).apply {
                 isClickable = true
                 isFocusable = true
-                isSelected = chosen
                 contentDescription = getString(label)
                 setOnClickListener {
-                    if (!isTextBackground) annotationOverlayView.activeColor = c
+                    if (!isTextBackground) {
+                        annotationOverlayView.activeColor = c
+                        addColor.isSelected = false
+                        addColor.strokeWidth = 0
+                    }
                     onColorChanged?.invoke(c)
                     // Update selection borders on existing cards in place without duplicating palette
                     cards.forEach { (cardColor, cardView) ->
@@ -2317,23 +3316,6 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
             cards.add(c to card)
             paletteContainer.addView(card)
         }
-        paletteContainer.addView(MaterialButton(this).apply {
-            text = "+"
-            contentDescription = getString(R.string.markup_custom_color)
-            isSelected = selectedColor != null && colors.none { it.first == selectedColor } &&
-                (!isTextBackground || (annotationOverlayView.activeText?.hasBackgroundPill ?: annotationOverlayView.hasTextBackgroundPill))
-            strokeWidth = if (isSelected) (2 * density).toInt() else 0
-            minWidth = (48 * density).toInt(); minHeight = (48 * density).toInt()
-            setOnClickListener {
-                val initial = selectedColor ?: Color.WHITE
-                val allowOpacity = isTextBackground || annotationOverlayView.activeTool != MarkupTool.TEXT
-                showCustomMarkupColor(initial, allowOpacity, isTextBackground) { color ->
-                    if (!isTextBackground) annotationOverlayView.activeColor = color
-                    onColorChanged?.invoke(color)
-                    showMarkupToolOptions(annotationOverlayView.activeTool)
-                }
-            }
-        }, 0)
         markupOptionsContent.addView(paletteContainer)
     }
 
@@ -2419,6 +3401,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 val degrees = rotation.toFloat() + fineRotation
                 val flipped = isFlippedHorizontal
                 val filter = currentFilter
+                val filterStrength = filterIntensity
                 val adjustments = adjustParameters
                 val display = withContext(Dispatchers.Default) {
                     // bmp is borrowed; every distinct working bitmap is owned here
@@ -2429,7 +3412,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                         val (transformed, matrix) = transformBitmapAndMatrix(bmp, degrees, flipped)
                         working = transformed
                         ensureActive()
-                        val filtered = applyFilter(working, filter)
+                        val filtered = applyFilter(working, filter, filterStrength)
                         if (filtered !== working) {
                             if (working !== bmp) working.recycle()
                             working = filtered
@@ -2547,6 +3530,7 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     private fun showPrivacyWatermarkDialog() {
         val dialog = BottomSheetDialog(this)
         dialog.setContentView(R.layout.dialog_privacy_watermark)
+        dialog.applyWideScreenCap()
 
         val editText = dialog.findViewById<TextInputEditText>(R.id.watermarkEditText)!!
         val chipGroup = dialog.findViewById<ChipGroup>(R.id.watermarkShortcutChipGroup)!!
@@ -2683,6 +3667,8 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
                 }.getOrDefault(false)
             }
             if (written) {
+                // Same Uri, new pixels: invalidate cached bitmaps of this file.
+                MediaEdits.markOverwritten(uri)
                 finishWithSaved(uri)
             } else if (requestPermission) {
                 pendingOverwrite = bytes
@@ -2814,14 +3800,21 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
         return bitmap to matrix
     }
 
-    private fun applyFilter(src: Bitmap, filter: ImageFilter): Bitmap {
-        if (filter == ImageFilter.NONE) return src
+    private fun applyFilter(src: Bitmap, filter: ImageFilter, intensity: Int = 100): Bitmap {
+        if (filter == ImageFilter.NONE || intensity <= 0) return src
         val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = ColorMatrixColorFilter(filter.colorMatrix())
         }
         canvas.drawBitmap(src, 0f, 0f, paint)
+        if (intensity >= 100) return out
+        // Blend the original back over the filtered copy: intensity 100 = pure
+        // filter, intensity 0 = untouched original (ruling ⑥ round 3).
+        val restore = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (255 * (100 - intensity)) / 100
+        }
+        canvas.drawBitmap(src, 0f, 0f, restore)
         return out
     }
 
@@ -2840,6 +3833,9 @@ class ImageEditorActivity : AppCompatActivity(R.layout.activity_image_editor) {
     companion object {
         const val EXTRA_MEDIA_URI = "media_uri"
         const val EXTRA_MIME_TYPE = "mime_type"
+
+        /** 涂鸦, 图形, 文本, 马赛克, 贴纸. */
+        private const val MARKUP_TOOL_COUNT = 5
 
         fun createIntent(context: android.content.Context, uri: Uri, mimeType: String?) =
             Intent(context, ImageEditorActivity::class.java).apply {

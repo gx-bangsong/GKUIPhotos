@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:15.346Z" hostname="runnervm5g69j" time="0.261">
+  <properties/>
+  <testcase name="layoutsDoNotHardcodeChineseText" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.017"/>
+  <testcase name="simplifiedChineseIsComplete" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.043"/>
+  <testcase name="kotlinDoesNotHardcodeChineseUiText" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.07"/>
+  <testcase name="kotlinToastsAndFailureTextUseStringResources" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.1"/>
+  <testcase name="traditionalChineseIsComplete" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.017"/>
+  <testcase name="traditionalChineseHasNoSimplifiedCharacters" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.01"/>
+  <testcase name="noBrandComparisonInDefaultStrings" classname="org.lineageos.glimpse.resources.ChineseTranslationCoverageTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

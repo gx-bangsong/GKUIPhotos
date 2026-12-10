@@ -53,13 +53,23 @@ class CropImageView @JvmOverloads constructor(
             onPreviewGeometryChanged?.invoke()
         }
 
+    /**
+     * Round 16: shape of the free (unlocked, [aspectRatio] = 0) crop frame;
+     * 0 = the bitmap's shape. The video / GIF 裁剪 tab keeps the frame's own
+     * shape while the bitmap is the larger box around a 拉直 frame.
+     */
+    var freeCropAspect: Float = 0f
+
     /** When true the face-alignment oval is drawn inside the crop rectangle. Default is false. */
     var showFaceGuide: Boolean = false
 
     /** When true (default), the dimming scrim, rule-of-thirds grid, and crop borders are drawn. */
     var showCropGuides: Boolean = true
         set(value) {
+            val changed = field != value
             field = value
+            // Entering or leaving CROP starts from the fitted output again.
+            if (changed) resetPreviewZoom()
             invalidate()
         }
 
@@ -105,9 +115,61 @@ class CropImageView @JvmOverloads constructor(
     // Once a second finger participates, do not resume a crop-handle drag or pan
     // until a fresh DOWN. The scale detector still receives the entire stream.
     private var hadMultiplePointers = false
+    private var lastFocusX = 0f
+    private var lastFocusY = 0f
+
+    /**
+     * Round 14: view-only magnification (view space -> view space) applied
+     * on top of the crop framing outside the CROP category. It never
+     * changes the crop source, so the export is unaffected; the magnified
+     * output frame may grow past the old crop-ratio box to fill the canvas.
+     */
+    private var zoomScale = 1f
+    private var zoomTx = 0f
+    private var zoomTy = 0f
+
+    private fun clearPreviewZoom() {
+        zoomScale = 1f
+        zoomTx = 0f
+        zoomTy = 0f
+    }
+
+    /** view' = zoomScale * view + (zoomTx, zoomTy), composed after [base]. */
+    private fun withPreviewZoom(base: Matrix): Matrix {
+        val v = FloatArray(9)
+        base.getValues(v)
+        for (column in 0..2) {
+            v[column] = zoomScale * v[column] + zoomTx * v[6 + column]
+            v[3 + column] = zoomScale * v[3 + column] + zoomTy * v[6 + column]
+        }
+        return Matrix().apply { setValues(v) }
+    }
+
+    private fun applyPreviewZoom(rect: RectF) {
+        rect.set(
+            rect.left * zoomScale + zoomTx, rect.top * zoomScale + zoomTy,
+            rect.right * zoomScale + zoomTx, rect.bottom * zoomScale + zoomTy,
+        )
+    }
+
+    /** Editor categories other than CROP: gestures only magnify the preview. */
+    private val isPreviewOnlyViewport: Boolean
+        get() = clipToOutputBounds && !showCropGuides
 
     private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+            lastFocusX = detector.focusX
+            lastFocusY = detector.focusY
+            return true
+        }
+
         override fun onScale(detector: ScaleGestureDetector): Boolean {
+            if (isPreviewOnlyViewport) {
+                zoomPreview(lastFocusX, lastFocusY, detector.focusX, detector.focusY, detector.scaleFactor)
+                lastFocusX = detector.focusX
+                lastFocusY = detector.focusY
+                return true
+            }
             scaleFactor = (scaleFactor * detector.scaleFactor).coerceIn(0.3f, 8f)
             hasUserModifiedCrop = true
             onFramingModified?.invoke()
@@ -180,7 +242,7 @@ class CropImageView @JvmOverloads constructor(
     }
 
     private data class CropKey(val bitmap: Bitmap, val matrix: Matrix, val requested: RectF,
-        val cropped: Boolean)
+        val cropped: Boolean, val zoomScale: Float, val zoomTx: Float, val zoomTy: Float)
     private var cachedCropKey: CropKey? = null
     private var cachedCropSnapshot: CropSnapshot? = null
     private val cropRect = RectF()
@@ -198,6 +260,7 @@ class CropImageView @JvmOverloads constructor(
             initialized = false
         }
         cropRect.setEmpty()
+        clearPreviewZoom()
         requestLayout()
         invalidate()
         onPreviewGeometryChanged?.invoke()
@@ -216,6 +279,10 @@ class CropImageView @JvmOverloads constructor(
     /** A complete externally coordinated two-pointer gesture; coordinates are in this view. */
     fun updatePreviewGesture(previousX: Float, previousY: Float, x: Float, y: Float, factor: Float) {
         if (!factor.isFinite() || factor <= 0f) return
+        if (isPreviewOnlyViewport) {
+            zoomPreview(previousX, previousY, x, y, factor)
+            return
+        }
         val old = scaleFactor
         val next = (old * factor).coerceIn(0.3f, 8f)
         val ratio = next / old
@@ -229,6 +296,72 @@ class CropImageView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun resetPreviewZoom() {
+        if (zoomScale == 1f && zoomTx == 0f && zoomTy == 0f) return
+        clearPreviewZoom()
+        invalidate()
+        onPreviewGeometryChanged?.invoke()
+    }
+
+    /** Magnify the preview about the gesture, from the fitted frame up to [MAX_PREVIEW_ZOOM]. */
+    private fun zoomPreview(previousX: Float, previousY: Float, x: Float, y: Float, factor: Float) {
+        if (!factor.isFinite() || factor <= 0f) return
+        val current = zoomScale
+        val next = (current * factor).coerceIn(1f, MAX_PREVIEW_ZOOM)
+        if (next <= 1f + ZOOM_EPSILON) {
+            resetPreviewZoom()
+            return
+        }
+        // The point under the previous gesture centre ends up under the new one.
+        val ratio = next / current
+        zoomTx = x + (zoomTx - previousX) * ratio
+        zoomTy = y + (zoomTy - previousY) * ratio
+        zoomScale = next
+        clampPreviewZoom()
+        invalidate()
+        onPreviewGeometryChanged?.invoke()
+    }
+
+    /** Pan the magnified preview; an unmagnified preview stays fitted. */
+    private fun panPreview(dx: Float, dy: Float) {
+        if (zoomScale <= 1f + ZOOM_EPSILON || (dx == 0f && dy == 0f)) return
+        zoomTx += dx
+        zoomTy += dy
+        clampPreviewZoom()
+        invalidate()
+        onPreviewGeometryChanged?.invoke()
+    }
+
+    /**
+     * Keep the magnified output on screen: along an axis where it is larger
+     * than the canvas it leaves no empty edge; where it is still smaller it
+     * stays centred on its fitted position.
+     */
+    private fun clampPreviewZoom() {
+        val base = baseOutputBounds() ?: return
+        val frame = RectF(base).also { applyPreviewZoom(it) }
+        val dx = when {
+            frame.width() < width -> base.centerX() - frame.centerX()
+            frame.left > 0f -> -frame.left
+            frame.right < width -> width - frame.right
+            else -> 0f
+        }
+        val dy = when {
+            frame.height() < height -> base.centerY() - frame.centerY()
+            frame.top > 0f -> -frame.top
+            frame.bottom < height -> height - frame.bottom
+            else -> 0f
+        }
+        zoomTx += dx
+        zoomTy += dy
+    }
+
+    /** View-space output bounds without the preview magnification. */
+    private fun baseOutputBounds(): RectF? {
+        val source = cropSnapshot()?.source ?: return null
+        return RectF(source).also { getImageMatrix().mapRect(it) }
+    }
+
     fun getTransformState(): Triple<Float, Float, Float> = Triple(scaleFactor, translateX, translateY)
 
     fun setTransformState(scale: Float, tx: Float, ty: Float) {
@@ -236,11 +369,13 @@ class CropImageView @JvmOverloads constructor(
         translateX = tx
         translateY = ty
         initialized = true
+        clearPreviewZoom()
         invalidate()
         onPreviewGeometryChanged?.invoke()
     }
 
     fun reset() {
+        clearPreviewZoom()
         scaleFactor = fitScale()
         translateX = 0f
         translateY = 0f
@@ -305,7 +440,44 @@ class CropImageView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        clearPreviewZoom()
+        // ID photo (round 14 ②): split-screen panes resize the canvas after
+        // the first layout (single column -> two columns, 25% <-> 50%).
+        // Re-fit the frame to the new canvas, keeping the user's framing.
+        if (!clipToOutputBounds && initialized && bitmap != null && w > 0 && h > 0) {
+            refitAfterResize(w, h, oldw, oldh)
+        }
         onPreviewGeometryChanged?.invoke()
+    }
+
+    private fun refitAfterResize(w: Int, h: Int, oldw: Int, oldh: Int) {
+        val old = RectF(cropRect)
+        val minCrop = 1f
+        if (!hasUserModifiedCrop || oldw <= 0 || oldh <= 0 || old.width() <= minCrop || old.height() <= minCrop) {
+            scaleFactor = fitScale()
+            translateX = 0f
+            translateY = 0f
+            computeCropRect()
+            invalidate()
+            return
+        }
+        if (aspectRatio > 0.01f) {
+            computeCropRect()
+        } else {
+            val padding = 24f * resources.displayMetrics.density
+            val fit = min((w - 2 * padding) / old.width(), (h - 2 * padding) / old.height())
+                .coerceAtLeast(0.01f)
+            val cw = old.width() * fit
+            val ch = old.height() * fit
+            cropRect.set((w - cw) / 2f, (h - ch) / 2f, (w + cw) / 2f, (h + ch) / 2f)
+        }
+        // Same image content under the frame: scale by the frame's growth and
+        // move the old frame centre onto the new one.
+        val k = cropRect.width() / old.width()
+        translateX = cropRect.centerX() - w / 2f - (old.centerX() - oldw / 2f - translateX) * k
+        translateY = cropRect.centerY() - h / 2f - (old.centerY() - oldh / 2f - translateY) * k
+        scaleFactor = (scaleFactor * k).coerceIn(0.01f, 64f)
+        invalidate()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -447,6 +619,8 @@ class CropImageView @JvmOverloads constructor(
         val bmp = bitmap
         val ratio = if (aspectRatio > 0.01f) {
             aspectRatio
+        } else if (freeCropAspect > 0.01f) {
+            freeCropAspect
         } else if (bmp != null && bmp.height > 0) {
             bmp.width.toFloat() / bmp.height.toFloat()
         } else {
@@ -503,7 +677,33 @@ class CropImageView @JvmOverloads constructor(
         }
     }
 
+    /** Outside CROP: pinch magnifies and a drag pans the preview, never the crop. */
+    private fun handlePreviewTouch(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                hadMultiplePointers = false
+                activeDragHandle = DragHandle.NONE
+                handleStartBounds = null
+                lastTouchX = event.x
+                lastTouchY = event.y
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> hadMultiplePointers = true
+            MotionEvent.ACTION_MOVE -> {
+                if (hadMultiplePointers) return true
+                val dx = event.x - lastTouchX
+                val dy = event.y - lastTouchY
+                lastTouchX = event.x
+                lastTouchY = event.y
+                if (!scaleDetector.isInProgress) panPreview(dx, dy)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> hadMultiplePointers = false
+        }
+        return true
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (isPreviewOnlyViewport) return handlePreviewTouch(event)
         scaleDetector.onTouchEvent(event)
         val density = resources.displayMetrics.density
         val handleRadius = 36f * density
@@ -654,7 +854,7 @@ class CropImageView @JvmOverloads constructor(
         val matrix = getImageMatrix()
         val cropped = hasUserModifiedCrop || force
         val requested = if (cropped) RectF(cropRect) else RectF()
-        val key = CropKey(bmp, Matrix(matrix), requested, cropped)
+        val key = CropKey(bmp, Matrix(matrix), requested, cropped, zoomScale, zoomTx, zoomTy)
         if (key == cachedCropKey) return cachedCropSnapshot
         val source = if (!cropped) Rect(0, 0, bmp.width, bmp.height) else {
             val inverse = Matrix()
@@ -674,7 +874,10 @@ class CropImageView @JvmOverloads constructor(
             val bottom = max(corners[1], corners[3]).toInt().coerceIn(top + 1, bmp.height)
             Rect(left, top, right, bottom)
         }
-        return CropSnapshot(bmp, source, matrix, cropped).also {
+        // The source comes from the crop framing alone; the preview
+        // magnification only changes where that output is drawn.
+        val displayToView = withPreviewZoom(matrix)
+        return CropSnapshot(bmp, source, displayToView, cropped).also {
             cachedCropKey = key
             cachedCropSnapshot = it
         }
@@ -710,5 +913,11 @@ class CropImageView @JvmOverloads constructor(
         val maxY = max(srcCorners[1], srcCorners[3]).coerceIn(0f, bmp.height.toFloat())
         if (maxX <= minX || maxY <= minY) return null
         return RectF(minX / bmp.width, minY / bmp.height, maxX / bmp.width, maxY / bmp.height)
+    }
+
+    private companion object {
+        /** Largest preview magnification outside CROP, relative to the fitted output. */
+        const val MAX_PREVIEW_ZOOM = 8f
+        const val ZOOM_EPSILON = 0.001f
     }
 }

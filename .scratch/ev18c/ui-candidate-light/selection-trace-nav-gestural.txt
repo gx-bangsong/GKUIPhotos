@@ -1,0 +1,6 @@
+mode=gestural root=[0, 0] 720x1520 coordinator=[0, 0] 720x1520 sheet=Rect(40, 1397 - 680, 1520) state=4 peek=123 inset=0 safeBottom=1520 margin=0 contentPadding=0
+action=0 origin=[40, 1397] size=88x80 shown=true visible=Rect(40, 1397 - 128, 1477)
+action=1 origin=[128, 1397] size=88x80 shown=true visible=Rect(128, 1397 - 216, 1477)
+action=2 origin=[216, 1397] size=88x80 shown=true visible=Rect(216, 1397 - 304, 1477)
+action=3 origin=[304, 1397] size=88x93 shown=true visible=Rect(304, 1397 - 392, 1490)
+action=4 origin=[392, 1397] size=88x93 shown=true visible=Rect(392, 1397 - 480, 1490)

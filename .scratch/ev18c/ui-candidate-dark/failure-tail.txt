@@ -1,0 +1,7 @@
+java.lang.AssertionError: Last photo is covered by collapsed sheet
+java.lang.AssertionError: java.lang.AssertionError: Last photo is covered by collapsed sheet
+java.lang.AssertionError: Last photo is covered by collapsed sheet
+> Task :app:connectedDebugAndroidTest FAILED
+FAILURE: Build failed with an exception.
+* What went wrong:
+Caused by: org.gradle.api.GradleException: There were failing tests. See the report at: [url]

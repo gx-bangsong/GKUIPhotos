@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:21.691Z" hostname="runnervm5g69j" time="0.032">
+  <properties/>
+  <testcase name="testAlphaMonotonicityAcrossTransitionBand" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.001"/>
+  <testcase name="testGradientLitBackgroundAccepted" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.01"/>
+  <testcase name="testCheckerboardNoisyBackgroundRefused" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.003"/>
+  <testcase name="testEnclosedWhitePatchSurvivesMatting" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.008"/>
+  <testcase name="testWhiteDominantCentralRegionRefused" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.002"/>
+  <testcase name="testPureColorBackgroundKeyedCorrectly" classname="org.lineageos.glimpse.utils.media.SolidColorMattingEngineTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

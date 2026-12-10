@@ -23,6 +23,7 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Rational
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -40,11 +41,13 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.preference.PreferenceManager
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -57,23 +60,31 @@ import org.lineageos.glimpse.ext.createFavoriteRequest
 import org.lineageos.glimpse.ext.createTrashRequest
 import org.lineageos.glimpse.ext.fade
 import org.lineageos.glimpse.ext.setBarsVisibility
+import org.lineageos.glimpse.ext.toolboxChipOpacity
 import org.lineageos.glimpse.models.Album
 import org.lineageos.glimpse.models.AlbumType
 import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.MotionPhoto
 import org.lineageos.glimpse.models.RequestStatus
+import org.lineageos.glimpse.ui.LargeScreenLayout
+import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.dialogs.ImageToolboxBottomSheet
+import org.lineageos.glimpse.utils.media.EditRoute
 import org.lineageos.glimpse.ui.dialogs.MediaInfoBottomSheetDialog
 import org.lineageos.glimpse.ui.dialogs.SharePrivacyBottomSheet
 import org.lineageos.glimpse.ui.recyclerview.MediaViewerAdapter
 import org.lineageos.glimpse.utils.MediaDialogsUtils
 import org.lineageos.glimpse.utils.PermissionsChecker
 import org.lineageos.glimpse.utils.PermissionsUtils
+import org.lineageos.glimpse.utils.media.MediaEdits
+import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
+import org.lineageos.glimpse.utils.privacy.PrivateViewer
 import org.lineageos.glimpse.viewmodels.IntentsViewModel
 import org.lineageos.glimpse.viewmodels.IntentsViewModel.ParsedIntent
 import org.lineageos.glimpse.viewmodels.LocalPlayerViewModel
 import java.text.SimpleDateFormat
+import kotlin.math.roundToInt
 
 /**
  * An activity used to view one or mode medias.
@@ -92,8 +103,39 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private val infoButton by lazy { toolbar.menu.findItem(R.id.info) }
     private val motionPhotoToggleButton by lazy { findViewById<MaterialButton>(R.id.motionPhotoToggleButton) }
     private val shareButton by lazy { findViewById<MaterialButton>(R.id.shareButton) }
+    private val privateActionButton by lazy { findViewById<MaterialButton>(R.id.privateActionButton) }
+
+    /** Set when a private screen opened this viewer (ADR 0002); null for gallery use. */
+    private val privateSource by lazy { PrivateViewer.sourceOf(intent) }
     private val toolbar by lazy { findViewById<MaterialToolbar>(R.id.toolbar) }
     private val toolboxButton by lazy { findViewById<MaterialButton>(R.id.toolboxButton) }
+    private val toolboxActions by lazy { findViewById<View>(R.id.toolboxActions) }
+    private val toolboxCapsules by lazy {
+        listOf(R.id.toolboxButton, R.id.toolboxCompressButton, R.id.toolboxConvertButton)
+            .map { findViewById<MaterialButton>(it) }
+    }
+
+    /** Full-size capsule geometry captured from the inflated layout (round 10). */
+    private class CapsuleGeometry(
+        val text: CharSequence?,
+        val paddingStart: Int,
+        val paddingTop: Int,
+        val paddingEnd: Int,
+        val paddingBottom: Int,
+        val iconPadding: Int,
+        val iconGravity: Int,
+        val minWidth: Int,
+        val minHeight: Int,
+        val insetTop: Int,
+        val insetBottom: Int,
+    )
+    private val capsuleGeometry = mutableMapOf<Int, CapsuleGeometry>()
+    private var toolboxActionsBaseBottomMargin = -1
+    private var toolboxCapsulesCompact = false
+    private var toolboxCapsulesFit = true
+    private var toolboxPlacementListenerInstalled = false
+    /** [MediaEdits.version] at the last bind; a change means a file was overwritten. */
+    private var boundEditsVersion = MediaEdits.version
     private val useAsButton by lazy { toolbar.menu.findItem(R.id.useAs) }
     private val viewPager by lazy { findViewById<ViewPager2>(R.id.viewPager) }
 
@@ -284,12 +326,22 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                     true
                 }
 
+                R.id.editWithOtherApp -> {
+                    viewModel.displayedMedia.value?.let {
+                        dismissKeyguardAndRun {
+                            startActivity(Intent.createChooser(buildEditIntent(it), null))
+                        }
+                    }
+                    true
+                }
+
                 R.id.toolbox -> {
                     // Overflow-menu entry point for the toolbox; for videos this is
                     // the only entry, since the floating capsule is hidden for
                     // videos so it can't cover the progress bar.
                     viewModel.displayedMedia.value?.let {
-                        ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it).show()
+                        ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it)
+                            .also { it.applyWideScreenCap() }.show()
                     }
                     true
                 }
@@ -337,20 +389,22 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         adjustButton.setOnClickListener {
             viewModel.displayedMedia.value?.let {
                 dismissKeyguardAndRun {
-                    // Modules 4/5/7: route editing through Glimpse's own offline
-                    // editors — the full GIF editor for animated GIFs, the image
-                    // editor (rotate/filter/crop/ID-photo) for still images, and
-                    // the legacy external chooser for videos.
-                    when {
-                        it.mediaType == MediaType.IMAGE && it.mimeType.equals(
-                            "image/gif", ignoreCase = true
-                        ) -> startActivity(GifEditorActivity.createIntent(this@ViewActivity, it.uri))
+                    // Modules 4/5/7 + round 15 ④: route editing through Glimpse's
+                    // own offline editors — GIF editor, image editor, and the
+                    // video editor; other apps are in the overflow menu.
+                    when (EditRoute.forMedia(it.mediaType, it.mimeType)) {
+                        EditRoute.GIF_EDITOR ->
+                            startActivity(GifEditorActivity.createIntent(this@ViewActivity, it.uri))
 
-                        it.mediaType == MediaType.IMAGE -> startActivity(
+                        EditRoute.IMAGE_EDITOR -> startActivity(
                             ImageEditorActivity.createIntent(this@ViewActivity, it.uri, it.mimeType)
                         )
 
-                        else -> startActivity(Intent.createChooser(buildEditIntent(it), null))
+                        EditRoute.VIDEO_EDITOR ->
+                            startActivity(VideoEditorActivity.createIntent(this@ViewActivity, it.uri))
+
+                        EditRoute.EXTERNAL ->
+                            startActivity(Intent.createChooser(buildEditIntent(it), null))
                     }
                 }
             }
@@ -359,7 +413,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         // Module 6: offline image/video toolbox.
         toolboxButton.setOnClickListener {
             viewModel.displayedMedia.value?.let {
-                ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it).show()
+                ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity, it)
+                    .also { it.applyWideScreenCap() }.show()
             }
         }
 
@@ -368,12 +423,17 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
             findViewById<View>(button).setOnClickListener {
                 viewModel.displayedMedia.value?.let { media ->
                     ImageToolboxBottomSheet(this@ViewActivity, this@ViewActivity,
-                        listOf(media), section = section).show()
+                        listOf(media), section = section)
+                        .also { it.applyWideScreenCap() }.show()
                 }
             }
         }
 
         deleteButton.setOnClickListener {
+            if (privateSource != null) {
+                confirmPrivateDelete()
+                return@setOnClickListener
+            }
             viewModel.displayedMedia.value?.let { media ->
                 if (media.isTrashed) {
                     dismissKeyguardAndRun { trashMedia(media, false) }
@@ -385,7 +445,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
         deleteButton.setOnLongClickListener {
             val media = viewModel.displayedMedia.value
-            if (media == null) false else {
+            if (privateSource != null) false else if (media == null) false else {
                 MediaDialogsUtils.openDeleteForeverDialog(this, media.uri) { uris ->
                     deleteUriContract.launch(contentResolver.createDeleteRequest(*uris))
                 }
@@ -396,6 +456,15 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         motionPhotoToggleButton.setOnClickListener {
             viewModel.toggleMotionPhotoEnabled()
         }
+
+        privateActionButton.setOnClickListener {
+            when (privateSource) {
+                PrivateViewer.Source.LOCKED_ALBUM -> finishWithPrivateAction(PrivateViewer.Action.MOVE_OUT)
+                PrivateViewer.Source.ID_FOLDER -> finishWithPrivateAction(PrivateViewer.Action.REPLACE)
+                null -> Unit
+            }
+        }
+        applyPrivateMode()
 
         viewPager.offscreenPageLimit = 2
         viewPager.registerOnPageChangeCallback(onPageChangeCallback)
@@ -415,6 +484,14 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     override fun onResume() {
         super.onResume()
         viewModel.play()
+        // Round 10: the Settings opacity slider may have changed meanwhile.
+        applyToolboxCapsuleStyle()
+        // Back from an in-place overwrite: the Uri is unchanged, so re-bind the pages
+        // to load them with the new Glide signature instead of the cached bitmap.
+        if (boundEditsVersion != MediaEdits.version) {
+            boundEditsVersion = MediaEdits.version
+            mediaViewerAdapter.notifyItemRangeChanged(0, mediaViewerAdapter.itemCount)
+        }
     }
 
     override fun onPause() {
@@ -467,6 +544,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
      * actively playing on a supported Android version).
      */
     private fun shouldEnterPip(): Boolean {
+        // Private files must not keep playing in a floating window outside the app.
+        if (privateSource != null) return false
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!packageManager.hasSystemFeature(
                 android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
@@ -597,6 +676,16 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app from a private viewer ends the private session: relock
+        // and drop the viewer so returning lands on the PIN prompt of the list.
+        if (privateSource != null && !isChangingConfigurations && !isFinishing) {
+            PrivacyLockManager.lockSession()
+            finish()
+        }
+    }
+
     override fun onDestroy() {
         saveCurrentVideoPosition()
         removeOnNewIntentListener(intentListener)
@@ -607,6 +696,14 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        applyToolboxCapsuleStyle()
+        updateSheetsHeight()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // Every split-screen pane uses the compact capsules (round 10).
+        applyToolboxCapsuleStyle()
         updateSheetsHeight()
     }
 
@@ -752,6 +849,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                         0,
                         0
                     )
+                    applyPrivateMode()
 
                     viewModel.toggleMotionPhotoEnabled(false)
                 }
@@ -784,7 +882,7 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
 
             launch {
                 viewModel.secure.collectLatest { secure ->
-                    useAsButton.isVisible = !secure
+                    useAsButton.isVisible = !secure && privateSource == null
                 }
             }
 
@@ -792,7 +890,9 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                 viewModel.readOnly.collectLatest { readOnly ->
                     favoriteButton.isVisible = !readOnly
                     adjustButton.isVisible = !readOnly
+                    toolbar.menu.findItem(R.id.editWithOtherApp)?.isVisible = !readOnly
                     deleteButton.isVisible = !readOnly
+                    applyPrivateMode()
                     updateToolboxVisibility()
                 }
             }
@@ -873,6 +973,140 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
             appBarLayout.measuredHeight,
             bottomSheetLinearLayout.measuredHeight,
         )
+        updateToolboxCapsulePlacement()
+    }
+
+    /**
+     * Round 10: the floating toolbox capsules (工具箱/压缩/转换) over the photo.
+     *
+     * - no outline (the layout's 1dp white stroke is gone),
+     * - the Settings "toolbox chip opacity" applies to every capsule,
+     * - compact icon-only capsules on every split-screen pane and on short or
+     *   narrow windows ([LargeScreenLayout.compactToolboxCapsules]); the label
+     *   moves to the content description / tooltip.
+     */
+    private fun applyToolboxCapsuleStyle() {
+        val configuration = resources.configuration
+        val compact = LargeScreenLayout.compactToolboxCapsules(
+            configuration.screenWidthDp,
+            configuration.screenHeightDp,
+            isInMultiWindowMode,
+        )
+        val opacity = PreferenceManager.getDefaultSharedPreferences(this).toolboxChipOpacity
+        val density = resources.displayMetrics.density
+        val compactPad = (8 * density).roundToInt()
+        val compactMinSize = (40 * density).roundToInt()
+        toolboxCapsules.forEach { button ->
+            val original = capsuleGeometry.getOrPut(button.id) {
+                CapsuleGeometry(
+                    text = button.text,
+                    paddingStart = button.paddingStart,
+                    paddingTop = button.paddingTop,
+                    paddingEnd = button.paddingEnd,
+                    paddingBottom = button.paddingBottom,
+                    iconPadding = button.iconPadding,
+                    iconGravity = button.iconGravity,
+                    minWidth = button.minWidth,
+                    minHeight = button.minHeight,
+                    insetTop = button.insetTop,
+                    insetBottom = button.insetBottom,
+                )
+            }
+            button.strokeWidth = 0
+            button.alpha = opacity
+            if (compact) {
+                button.text = null
+                button.contentDescription = original.text
+                button.tooltipText = original.text
+                button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                button.iconPadding = 0
+                button.setPaddingRelative(compactPad, compactPad, compactPad, compactPad)
+                button.minWidth = compactMinSize
+                button.minimumWidth = compactMinSize
+                button.minHeight = compactMinSize
+                button.minimumHeight = compactMinSize
+                button.insetTop = 0
+                button.insetBottom = 0
+            } else {
+                button.text = original.text
+                button.contentDescription = null
+                button.tooltipText = null
+                button.iconGravity = original.iconGravity
+                button.iconPadding = original.iconPadding
+                button.setPaddingRelative(
+                    original.paddingStart, original.paddingTop,
+                    original.paddingEnd, original.paddingBottom,
+                )
+                button.minWidth = original.minWidth
+                button.minimumWidth = original.minWidth
+                button.minHeight = original.minHeight
+                button.minimumHeight = original.minHeight
+                button.insetTop = original.insetTop
+                button.insetBottom = original.insetBottom
+            }
+        }
+        if (!toolboxPlacementListenerInstalled) {
+            toolboxPlacementListenerInstalled = true
+            // Re-place when the action sheet's real height changes (labels
+            // wrap in narrow panes) or the window is resized.
+            bottomSheetLinearLayout.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) updateToolboxCapsulePlacement()
+            }
+            findViewById<View>(android.R.id.content).addOnLayoutChangeListener {
+                    _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) updateToolboxCapsulePlacement()
+            }
+        }
+        if (compact != toolboxCapsulesCompact) {
+            toolboxCapsulesCompact = compact
+            updateToolboxCapsulePlacement()
+        }
+    }
+
+    /**
+     * Compact capsules sit just above the measured bottom action sheet
+     * instead of the fixed 124dp, and hide when the pane has no room between
+     * the top bar and the bottom sheet (e.g. a 25% landscape pane); the
+     * overflow menu keeps the toolbox entry there.
+     */
+    private fun updateToolboxCapsulePlacement() {
+        val params = toolboxActions.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (toolboxActionsBaseBottomMargin < 0) {
+            toolboxActionsBaseBottomMargin = params.bottomMargin
+        }
+        val density = resources.displayMetrics.density
+        val gap = (8 * density).roundToInt()
+        // Prefer the laid-out height: the UNSPECIFIED-width measurement in
+        // updateSheetsHeight ignores label wrapping in narrow panes.
+        val sheetH = bottomSheetLinearLayout.height.takeIf { it > 0 }
+            ?: bottomSheetLinearLayout.measuredHeight
+        val wantMargin = if (toolboxCapsulesCompact && sheetH > 0) {
+            sheetH + gap
+        } else {
+            toolboxActionsBaseBottomMargin
+        }
+        if (params.bottomMargin != wantMargin) {
+            params.bottomMargin = wantMargin
+            toolboxActions.layoutParams = params
+        }
+        val fit = if (toolboxCapsulesCompact) {
+            toolboxActions.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            val contentH = findViewById<View>(android.R.id.content).height.takeIf { it > 0 }
+                ?: (resources.configuration.screenHeightDp * density).roundToInt()
+            LargeScreenLayout.toolboxCapsulesFit(
+                windowHeightPx = contentH,
+                topBarPx = appBarLayout.height.takeIf { it > 0 } ?: appBarLayout.measuredHeight,
+                bottomSheetPx = sheetH,
+                rowHeightPx = toolboxActions.measuredHeight,
+                gapPx = gap,
+            )
+        } else {
+            true
+        }
+        if (fit != toolboxCapsulesFit) {
+            toolboxCapsulesFit = fit
+            updateToolboxVisibility()
+        }
     }
 
     /**
@@ -887,11 +1121,12 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         val media = viewModel.displayedMedia.value
         // Keep the latest multi-select/editor action container and its layout;
         // retain the PiP-specific visibility guard from the video changes.
-        findViewById<View>(R.id.toolboxActions).isVisible = media != null &&
+        toolboxActions.isVisible = media != null &&
             media.mediaType != MediaType.VIDEO &&
             !viewModel.readOnly.value &&
             !viewModel.fullscreenMode.value &&
-            !viewModel.isInPictureInPictureMode.value
+            !viewModel.isInPictureInPictureMode.value &&
+            toolboxCapsulesFit
     }
 
     private fun dismissKeyguardAndRun(runnable: () -> Unit) {
@@ -909,6 +1144,57 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                 }
             }
         )
+    }
+
+    /**
+     * Private viewer (ADR 0002): only the source's own actions are offered; share,
+     * edit, favourite, use as, info (location) and the toolbox stay hidden.
+     */
+    private fun applyPrivateMode() {
+        val source = privateSource ?: return
+        shareButton.isVisible = false
+        favoriteButton.isVisible = false
+        adjustButton.isVisible = false
+        toolbar.menu.findItem(R.id.editWithOtherApp)?.isVisible = false
+        useAsButton.isVisible = false
+        infoButton.isVisible = false
+        toolbar.menu.findItem(R.id.toolbox)?.isVisible = false
+        toolboxActions.isVisible = false
+
+        privateActionButton.isVisible = true
+        when (source) {
+            PrivateViewer.Source.LOCKED_ALBUM -> {
+                privateActionButton.setText(R.string.privacy_locked_unlock_public)
+                privateActionButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_lock_open, 0, 0)
+                deleteButton.setText(R.string.privacy_locked_delete)
+            }
+
+            PrivateViewer.Source.ID_FOLDER -> {
+                privateActionButton.setText(R.string.id_license_replace)
+                privateActionButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_add_photo_alternate, 0, 0)
+                deleteButton.setText(R.string.id_license_delete)
+            }
+        }
+        privateActionButton.contentDescription = privateActionButton.text
+        deleteButton.contentDescription = deleteButton.text
+        deleteButton.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_delete, 0, 0)
+        deleteButton.isVisible = true
+    }
+
+    private fun confirmPrivateDelete() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(deleteButton.text)
+            .setMessage(R.string.privacy_viewer_delete_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -> finishWithPrivateAction(PrivateViewer.Action.DELETE) }
+            .show()
+    }
+
+    /** Hands the action back to the private screen, which owns the files. */
+    private fun finishWithPrivateAction(action: PrivateViewer.Action) {
+        val media = viewModel.displayedMedia.value ?: return
+        setResult(RESULT_OK, PrivateViewer.resultIntent(PrivateViewer.Result(action, media.uri)))
+        finish()
     }
 
     private fun handleBackNavigation() {

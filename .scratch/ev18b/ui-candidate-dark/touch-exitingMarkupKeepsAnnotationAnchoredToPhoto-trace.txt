@@ -1,0 +1,19 @@
+sourceSha=d1bdc5219c47f72857546f3f35c2d277721a4883
+System UiAutomation events; screen pixels and image-base pixels
+preview left=0 top=0 width=720 height=1196
+initial viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+stroke image=(225,230)-(255,230); cyan feature=(286,256)
+event action=0 down=283703 time=283703 pointers=[(319.3125, 563.875)]
+event action=2 down=283703 time=283755 pointers=[(339.0, 563.875)]
+event action=1 down=283703 time=283801 pointers=[(358.6875, 563.875)]
+before exit viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 262.0, 0.0, 0.0, 1.0]
+annotation[0]=RectF(224.99925, 230.0, 254.99925, 230.0)
+after exit viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 285.0, 0.0, 0.0, 1.0]
+annotation[0]=RectF(224.99925, 230.0, 254.99925, 230.0)
+event action=0 down=286273 time=286273 pointers=[(360.0, 621.0)]
+event action=2 down=286273 time=286322 pointers=[(380.0, 636.0)]
+event action=1 down=286273 time=286367 pointers=[(380.0, 636.0)]
+after post-exit pan viewport=(1.3125, 0.0, 0.0) baseToView=[1.3125, 0.0, 24.0, 0.0, 1.3125, 285.0, 0.0, 0.0, 1.0]
+annotation[0]=RectF(224.99925, 230.0, 254.99925, 230.0)
+save viewBounds=RectF(24.0, 285.0, 696.0, 957.0)
+saved=512x512 mark=[240.0, 230.0] feature=[286.0, 256.0]

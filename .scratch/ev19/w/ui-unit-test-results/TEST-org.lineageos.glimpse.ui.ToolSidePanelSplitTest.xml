@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.ToolSidePanelSplitTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:16.704Z" hostname="runnervm5g69j" time="0.1">
+  <properties/>
+  <testcase name="twoColumnSplitsCanvasAt70PercentWithFullHeightPanel" classname="org.lineageos.glimpse.ui.ToolSidePanelSplitTest" time="0.031"/>
+  <testcase name="applyBeforeFirstLayoutIsRefused" classname="org.lineageos.glimpse.ui.ToolSidePanelSplitTest" time="0.033"/>
+  <testcase name="singleColumnRestoresOriginalBottomPanelGeometry" classname="org.lineageos.glimpse.ui.ToolSidePanelSplitTest" time="0.036"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

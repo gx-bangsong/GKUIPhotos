@@ -1,0 +1,1 @@
+drawable=com.bumptech.glide.load.resource.gif.GifDrawable running=true frameCount=3 framesSeen=[-1, 1] animated=true

@@ -23,7 +23,6 @@ import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -94,11 +93,11 @@ class CollageActivity : AppCompatActivity(R.layout.activity_collage) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val root = findViewById<View>(R.id.collageRoot)
-        // The edge-to-edge status bar overlays the actual surface, not the system theme.
-        val surface = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurface)
+        // Round 14: the workspace is pure black in every system theme, so
+        // the edge-to-edge bars always use light icons.
         WindowInsetsControllerCompat(window, root).apply {
-            isAppearanceLightStatusBars = ColorUtils.calculateLuminance(surface) > 0.5
-            isAppearanceLightNavigationBars = ColorUtils.calculateLuminance(surface) > 0.5
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())

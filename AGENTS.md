@@ -13,6 +13,7 @@
 | 上游 | LineageOS/android_packages_apps_Glimpse |
 | 生产 applicationId | org.lineageos.glimpse（与 LineageOS 内置版本一致；见 §3） |
 | debug applicationId | org.lineageos.glimpse.dev（保持现状，不改） |
+| 附加发行版 | standalone：`-Pdistribution=standalone`，release `io.github.gxbangsong.gkuiphotos`、debug `.dev`，同一签名；默认仍为 legacy。见 `docs/DISTRIBUTION.md` |
 | 许可证 | 跟随上游（Apache-2.0 或 GPL-3.0），不得更改 |
 | 参考实现 | gx-bangsong/GKUICalculator（已由 CI 实测可用） |
 
@@ -48,6 +49,8 @@
 - 生产（release）变体的 applicationId 必须等于 LineageOS 内置版本的包名，使下游 GKUI-Pack 能以 replace 模式替换。
 - debug 变体保留 `.dev` / `.debug` 后缀，用于本地开发与 AOSP 树共存。
 - release 变体必须：`applicationIdSuffix = null`、`versionNameSuffix = null`、`isDebuggable = false`。
+- 上述规则针对默认的 legacy 发行版。standalone 是额外的安装身份，不替代 legacy，不得改变 legacy 的 applicationId、
+  产物名或 `build-info.json`（`docs/adr/0001-standalone-distribution.md`）。
 - `namespace` 可与 applicationId 不同（R 类包名跟随上游 `--custom-package`），不要为对齐 applicationId 而改 namespace。
 - 如需改 applicationId：先 grep 全部 manifest / res / 源码中的硬编码旧包名（`targetPackage`、`android:authorities`、
   AppSearch 库名、快捷方式等），逐处列出并处理；provider authority 改为 `${applicationId}` 形式；单独提交。
@@ -163,3 +166,4 @@
 | 日期 | 变更 | 依据 |
 |---|---|---|
 | 2026-10-31 | 首版：由 GKUICalculator 首次成功发布实测得出的全部约定 | CI run（keyPassword 遮蔽、badging 贪婪匹配、setup-android tools 下架三处故障） |
+| 2026-12-05 | 新增 standalone 发行版（附加安装身份，同签名）；legacy 不变 | 用户需求 + grill-with-docs 共识；`docs/adr/0001-standalone-distribution.md` |

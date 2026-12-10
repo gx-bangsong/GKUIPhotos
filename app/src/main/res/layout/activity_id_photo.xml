@@ -64,6 +64,25 @@
         android:background="@android:color/black"
         android:orientation="vertical">
 
+        <!-- Two-column (split screen): one-line spec at the top of the tools
+             column instead of the floating badge over the crop frame. -->
+        <TextView
+            android:id="@+id/specCaptionText"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="gone" />
+
         <!-- CONTENT LAYER 1: Specs Mode (规格) -->
         <LinearLayout
             android:id="@+id/specsContainer"

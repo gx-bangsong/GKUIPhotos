@@ -104,7 +104,7 @@ object SourceAlbumAggregator {
     )
 
     /**
-     * OPPO 式智能相册扩展：支持自定义 AppRule
+     * 智能相册扩展：支持自定义 AppRule
      */
     fun aggregateWithRules(
         context: Context,

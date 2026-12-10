@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Round 17: the small icons under the 【视频】/【动图】 timeline. They share
+         the row equally, so four still fit the narrowest (200dp) tools column;
+         each keeps a 48dp-tall touch target. -->
+    <style name="MediaEditorIconTool">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/editor_tool_touch_size</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">@android:color/white</item>
+    </style>
+
+    <!-- The 1X button: 0.5X → 1X → 1.5X → 2X → 4X on every tap. -->
+    <style name="MediaEditorSpeedTool">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/editor_tool_touch_size</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.MediaSignatureTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:36:51.598Z" hostname="runnervm5g69j" time="0.064">
+  <properties/>
+  <testcase name="mediaStoreRescanChangesKey" classname="org.lineageos.glimpse.utils.media.MediaSignatureTest" time="0.031"/>
+  <testcase name="sameFileStateGivesSameKey" classname="org.lineageos.glimpse.utils.media.MediaSignatureTest" time="0.016"/>
+  <testcase name="overwriteChangesKeyOfThatUriOnly" classname="org.lineageos.glimpse.utils.media.MediaSignatureTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

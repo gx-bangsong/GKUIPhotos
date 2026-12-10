@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.IdPhotoSpecBadgeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:17.786Z" hostname="runnervm5g69j" time="0.098">
+  <properties/>
+  <testcase name="twoColumnMovesTheSpecToAOneLineCaption" classname="org.lineageos.glimpse.ui.IdPhotoSpecBadgeTest" time="0.045"/>
+  <testcase name="singleColumnKeepsTheBadgeAndStartsTheCropBelowIt" classname="org.lineageos.glimpse.ui.IdPhotoSpecBadgeTest" time="0.027"/>
+  <testcase name="compactTextIsNameAndMillimetres" classname="org.lineageos.glimpse.ui.IdPhotoSpecBadgeTest" time="0.025"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

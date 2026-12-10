@@ -206,6 +206,7 @@
     <string name="editor_filter_invert">Invert</string>
     <string name="editor_filter_warm">Warm</string>
     <string name="editor_filter_cool">Cool</string>
+    <string name="editor_filter_intensity">Intensity</string>
 
     <!-- Generic dialog actions -->
     <string name="close">Close</string>
@@ -299,6 +300,7 @@
     <string name="editor_markup_add_text">Add text</string>
     <string name="editor_flip">Flip</string>
     <string name="editor_crop_free">Free</string>
+    <string name="editor_crop_aspect_ratios">Aspect ratios</string>
     <string name="editor_markup_stroke_width">Stroke width</string>
     <string name="editor_markup_mosaic_brush">Brush size</string>
     <string name="editor_markup_text_hint">Tap to edit text</string>
@@ -454,16 +456,12 @@
 
     <!-- GIF editor (module 7) -->
     <string name="gif_editor_title">Edit GIF</string>
-    <string name="gif_editor_speed">Speed</string>
     <string name="gif_editor_trim">Trim</string>
-    <string name="gif_editor_frames">Frames</string>
     <string name="gif_editor_export">Export GIF</string>
     <string name="gif_editor_exporting">Encoding GIF…</string>
     <string name="gif_editor_exported">GIF exported</string>
     <string name="gif_editor_export_failed">Could not encode the GIF</string>
     <string name="gif_editor_not_a_gif">Not an animated GIF</string>
-    <string name="gif_editor_slower">Slower</string>
-    <string name="gif_editor_faster">Faster</string>
 
     <!-- Multi-image toolbox & date quick-select -->
     <string name="quick_select_date_title">Quick select by date</string>
@@ -474,6 +472,10 @@
     <string name="toolbox_no_images_selected">No photos selected</string>
     <string name="toolbox_edit_section">Batch edit</string>
     <string name="toolbox_edit_run">Apply edit</string>
+
+    <!-- Image toolbox chip opacity (settings) -->
+    <string name="toolbox_chip_opacity_title">Image toolbox chip opacity</string>
+    <string name="toolbox_chip_opacity_summary">Transparency of the floating Toolbox / Compress / Convert buttons over the photo</string>
 
     <!-- Privacy watermark in image editor -->
     <string name="editor_watermark">Privacy watermark</string>
@@ -496,14 +498,13 @@
     <!-- Oppo ColorOS-style Locked Album & ID Licenses -->
     <string name="privacy_security_title">Privacy &amp; Security</string>
     <string name="privacy_locked_album">Locked album</string>
-    <string name="privacy_locked_album_desc">Requires PIN to view private photos and videos</string>
     <string name="privacy_id_licenses_title">ID cards &amp; licenses</string>
-    <string name="privacy_id_licenses_desc">Securely view your ID card, driver\'s license, and other credentials</string>
     <string name="privacy_pin_create_title">Set Privacy PIN</string>
     <string name="privacy_pin_create_subtitle">Enter a 4 to 6-digit numeric PIN</string>
     <string name="privacy_pin_confirm_title">Confirm Privacy PIN</string>
     <string name="privacy_pin_confirm_subtitle">Re-enter your PIN to confirm</string>
     <string name="privacy_pin_enter_title">Enter Privacy PIN</string>
+    <string name="privacy_pin_field_label">PIN (4–6 digits)</string>
     <string name="privacy_pin_enter_subtitle">Enter your PIN to access private safe</string>
     <string name="privacy_pin_next">Next</string>
     <string name="privacy_pin_done">Done</string>
@@ -523,6 +524,11 @@
     <string name="privacy_locked_unlocked_success">Restored %d items to Pictures/Glimpse</string>
     <string name="privacy_locked_unlocked_toast">Restored to Pictures/Glimpse</string>
     <string name="privacy_locked_deleted_success">Permanently deleted %d items</string>
+    <string name="privacy_viewer_delete_confirm">Permanently delete this item? This cannot be undone.</string>
+    <plurals name="privacy_locked_delete_confirm">
+        <item quantity="one">Permanently delete %d item? This cannot be undone.</item>
+        <item quantity="other">Permanently delete %d items? This cannot be undone.</item>
+    </plurals>
     <string name="id_license_type_id_card">Resident ID Card</string>
     <string name="id_license_id_card_desc">Supports portrait side and emblem side</string>
     <string name="id_license_side_portrait">Portrait side (Front)</string>
@@ -601,16 +607,28 @@
     <string name="markup_font_import">Import font</string>
     <string name="markup_font_import_failed">Unable to import this font. Use a valid TTF or OTF under 8 MB with basic Latin characters.</string>
     <string name="markup_font_option">Font %1$s</string>
+    <string name="markup_add_shape_label">Add shape…</string>
+    <string name="markup_add_sticker_label">Add sticker…</string>
+    <string name="markup_add_font_label">Add font…</string>
+    <string name="markup_add_brush_label">Add brush…</string>
+    <string name="markup_add_pattern_label">Add pattern…</string>
+    <string name="markup_add_color_description">Add custom color</string>
+    <string name="markup_add_background_color_description">Add custom background color</string>
+    <string name="markup_add_shape_description">Add shape from file</string>
+    <string name="markup_add_sticker_description">Add sticker from gallery</string>
+    <string name="markup_add_font_description">Add font from file</string>
+    <string name="markup_add_brush_description">Add brush from file</string>
+    <string name="markup_add_pattern_description">Add mosaic pattern from gallery</string>
     <string name="markup_custom_color">Custom color</string>
     <string name="markup_no_background">No background</string>
     <string name="markup_color_red_channel">Red</string>
     <string name="markup_color_green_channel">Green</string>
     <string name="markup_color_blue_channel">Blue</string>
     <string name="markup_color_opacity">Opacity</string>
-    <!-- Smart albums (OPPO style) -->
+    <!-- Smart albums -->
     <string name="smart_album_header">Smart albums</string>
     <string name="smart_album_enabled_title">Enable smart albums</string>
-    <string name="smart_album_enabled_desc">Auto-recognize photos from delivery/social apps and generate dedicated albums, like OPPO\'s delivery album</string>
+    <string name="smart_album_enabled_desc">Automatically recognize photos from delivery and social apps and group them into dedicated albums</string>
     <string name="smart_album_manage_title">Manage app rules</string>
     <string name="smart_album_manage_desc">Add, edit, enable/disable rules for any app</string>
     <string name="smart_album_import_title">Import rules</string>
@@ -637,9 +655,67 @@
     <string name="smart_album_builtin_cannot_delete">Built-in rules cannot be deleted, only disabled</string>
     <string name="smart_album_import_success">Imported %d rules</string>
     <string name="smart_album_import_failed">Import failed: %s</string>
+    <string name="smart_album_export_failed">Export failed: %s</string>
+    <string name="smart_album_error_unknown">Unknown error</string>
+    <string name="smart_album_import_empty_file">The file is empty</string>
     <string name="smart_album_export_success">Exported to %s</string>
     <string name="smart_album_empty">No rules. Add apps like Didi, JD, PDD, etc.</string>
     <string name="smart_album_import_mode_title">Import mode</string>
     <string name="smart_album_import_mode_merge">Merge (key conflict overwrites)</string>
     <string name="smart_album_import_mode_overwrite">Overwrite all</string>
+    <string name="smart_album_rule_keywords_helper">Separate keywords with commas, e.g. Meituan, com.tencent.mm</string>
+    <string name="smart_album_name_required">Enter an album name</string>
+    <string name="smart_album_keyword_required">Add at least one keyword</string>
+    <string name="smart_album_key_exists">Key already exists: %s</string>
+    <string name="smart_album_builtin_label">%s • Built-in</string>
+    <string name="smart_album_rule_path_line">Path: %s</string>
+    <string name="smart_album_rule_sw_line">EXIF: %s</string>
+    <string name="smart_album_reset_confirm">Restore the built-in delivery and social app rules? Custom rules will be removed.</string>
+    <string name="smart_album_reset_done">Rules restored</string>
+    <!-- Round 11: UI text moved out of Kotlin -->
+    <string name="editor_ratio_delete_confirm">Delete preset \"%1$s\"?</string>
+    <string name="editor_ratio_name_hint">Preset name (optional, e.g. 21:9, A4)</string>
+    <string name="editor_ratio_apply">Apply</string>
+    <string name="editor_sticker_default_name">Sticker</string>
+    <string name="editor_shape_error_empty">The file is empty</string>
+    <string name="editor_shape_error_too_large">The file is larger than %1$s KB</string>
+    <string name="editor_shape_error_no_path">No path data (d attribute) found in the SVG</string>
+    <string name="editor_shape_error_polygon">Invalid polygon points (fewer than 3 points or unpaired coordinates)</string>
+    <string name="editor_shape_error_invalid_path">Invalid path data</string>
+    <string name="editor_shape_error_start">Path data does not start with a valid command: \'%1$s\'</string>
+    <string name="editor_shape_error_arc">Elliptical arc (A/a) commands are not supported yet</string>
+    <string name="editor_shape_error_command">Unsupported path command \'%1$s\' (only M, L, H, V, C, Q and Z)</string>
+    <string name="editor_shape_error_too_many">Too many path commands (more than %1$s)</string>
+    <string name="editor_shape_error_coordinates">Command %1$s is missing coordinates</string>
+    <string name="editor_shape_error_arguments">Command %1$s is missing arguments</string>
+    <string name="editor_shape_error_no_commands">No valid path commands found</string>
+    <string name="editor_shape_error_degenerate">The shape has zero width or height</string>
+    <string name="id_photo_matting_refused_uneven">The background is not a single even color. Only plain backgrounds can be swapped, so the original background was kept.</string>
+    <string name="id_photo_matting_refused_separability">The person and the background are too close in color to swap safely, so the original background was kept.</string>
+    <string name="id_photo_print_sheet_suffix">_print_sheet_6in</string>
+    <!-- Round 15: video editor and shared media editor shell -->
+    <string name="file_action_edit_with_other_app">Edit with another app</string>
+    <string name="video_editor_title">Edit video</string>
+    <string name="video_editor_tab_video">Video</string>
+    <string name="gif_editor_tab_animation">Animation</string>
+    <string name="media_editor_tab_crop">Crop</string>
+    <string name="media_editor_tab_filters">Filters</string>
+    <string name="media_editor_save_copy">Save copy</string>
+    <string name="media_editor_tab_adjust">Adjust</string>
+    <string name="media_editor_straighten">Straighten</string>
+    <string name="media_editor_play">Play</string>
+    <string name="media_editor_pause">Pause</string>
+    <string name="video_editor_mute">Mute</string>
+    <string name="video_editor_unmute">Turn sound on</string>
+    <string name="video_editor_exporting">Saving video…</string>
+    <string name="video_editor_exported">Saved as a new video</string>
+    <string name="video_editor_export_failed">Could not save the video</string>
+    <string name="video_editor_load_failed">Could not open this video</string>
+    <string name="media_editor_trim_hint">Drag the handles to trim the start and end</string>
+    <string name="media_editor_export_frame">Export frame</string>
+    <string name="media_editor_frame_exported">Frame saved to Pictures</string>
+    <string name="media_editor_frame_export_failed">Couldn\'t save the frame</string>
+    <string name="media_editor_speed">Playback speed %1$s</string>
+    <string name="gif_editor_prev_frame">Previous frame</string>
+    <string name="gif_editor_next_frame">Next frame</string>
 </resources>

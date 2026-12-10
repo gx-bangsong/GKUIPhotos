@@ -1,0 +1,16 @@
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1.
+Caused by: org.gradle.api.resources.ResourceException: Could not get resource '[url]
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET '[url] Received status code 429 from server: Too Many Requests
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Repository MavenRepo is disabled due to earlier error below:
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1.
+Caused by: org.gradle.api.resources.ResourceException: Could not get resource '[url]
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET '[url] Received status code 429 from server: Too Many Requests
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Repository MavenRepo is disabled due to earlier error below:
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1.
+Caused by: org.gradle.api.resources.ResourceException: Could not get resource '[url]
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET '[url] Received status code 429 from server: Too Many Requests
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Repository MavenRepo is disabled due to earlier error below:
+Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1.
+Caused by: org.gradle.api.resources.ResourceException: Could not get resource '[url]
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET '[url] Received status code 429 from server: Too Many Requests
+Screenshot collection from emulator failed.

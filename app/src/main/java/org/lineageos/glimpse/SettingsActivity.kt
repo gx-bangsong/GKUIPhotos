@@ -155,7 +155,11 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
                     Toast.LENGTH_LONG
                 ).show()
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Export failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.smart_album_export_failed, failureText(e)),
+                    Toast.LENGTH_LONG,
+                ).show()
             }
         }
 
@@ -165,7 +169,7 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
             if (uri == null) return@registerForActivityResult
             try {
                 val json = requireContext().contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                    ?: throw IllegalStateException("Empty file")
+                    ?: throw IllegalStateException(getString(R.string.smart_album_import_empty_file))
 
                 // 选择导入模式
                 MaterialAlertDialogBuilder(requireContext())
@@ -188,7 +192,7 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
                         }.onFailure { err ->
                             Toast.makeText(
                                 requireContext(),
-                                getString(R.string.smart_album_import_failed, err.message ?: "unknown"),
+                                getString(R.string.smart_album_import_failed, failureText(err)),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -196,9 +200,17 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
                     .show()
 
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Import failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.smart_album_import_failed, failureText(e)),
+                    Toast.LENGTH_LONG,
+                ).show()
             }
         }
+
+        /** Failure detail for the import / export toasts, never an empty or English placeholder. */
+        private fun failureText(error: Throwable): String =
+            error.message?.takeIf { it.isNotBlank() } ?: getString(R.string.smart_album_error_unknown)
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             super.onCreatePreferences(savedInstanceState, rootKey)
@@ -222,10 +234,10 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
             findPreference<Preference>("smart_album_reset")?.setOnPreferenceClickListener {
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.smart_album_reset_title)
-                    .setMessage("重置为内置的外卖/社交规则？自定义规则将被清除。")
+                    .setMessage(R.string.smart_album_reset_confirm)
                     .setPositiveButton(android.R.string.ok) { _, _ ->
                         repository.resetToBuiltIn()
-                        Toast.makeText(requireContext(), "已重置", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.smart_album_reset_done, Toast.LENGTH_SHORT).show()
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()

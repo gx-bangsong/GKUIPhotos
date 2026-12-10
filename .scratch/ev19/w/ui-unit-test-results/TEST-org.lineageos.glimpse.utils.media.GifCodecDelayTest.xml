@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.utils.media.GifCodecDelayTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:17.635Z" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="runsOfTenMillisecondFramesUseTheTwoCentisecondFloorAndThenCatchUp" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.001"/>
+  <testcase name="fifteenFramesAt15FpsKeepTheTotalWithinOneCentisecond" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.001"/>
+  <testcase name="knownSequencesMatchTheEncoderTest" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.0"/>
+  <testcase name="editorRoundTripKeepsRawDelays" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.0"/>
+  <testcase name="negativeAndOversizedDelaysStayInTheFieldRange" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.0"/>
+  <testcase name="editorFloorOf20msBecomesExactlyTwoCentiseconds" classname="org.lineageos.glimpse.utils.media.GifCodecDelayTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

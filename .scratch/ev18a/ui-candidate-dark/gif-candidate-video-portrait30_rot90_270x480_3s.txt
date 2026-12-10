@@ -1,0 +1,4 @@
+spec=VideoSpec(name=portrait30_rot90_270x480_3s, codedWidth=480, codedHeight=270, fps=30, frameCount=90, rotation=90, mime=video/avc, encoderName=null)
+encoder=c2.android.avc.encoder
+encodeMs=682
+facts=VideoFacts(mime=video/avc, width=480, height=270, rotation=90, samples=90, firstPtsUs=0, lastPtsUs=2966666, durationUs=3000000)

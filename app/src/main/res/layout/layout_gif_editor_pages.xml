@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Round 15 ⑤: the GIF editor's pages in the shared media editor shell.
+     Round 16: 【动图】 (frame timeline with 剪辑, speed), 【裁剪】, 【调整】,
+     【滤镜】 like the video editor; play / pause is on the playback bar.
+     Round 17: 【动图】 is laid out like 【视频】 (timeline, time, one icon row). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 【动图】 (round 17): like 【视频】, with 上一帧 / 下一帧 instead of 静音 (no frame slider: it repeated the playback bar). -->
+    <LinearLayout
+        android:id="@+id/gifPageAnimation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <org.lineageos.glimpse.ui.views.TrimTimelineView
+            android:id="@+id/gifTrimTimeline"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:contentDescription="@string/gif_editor_trim" />
+
+        <TextView
+            android:id="@+id/gifTimeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_horizontal"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@android:color/white"
+            tools:text="00:00 / 00:05" />
+
+        <LinearLayout
+            android:id="@+id/gifToolsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/gifPrevFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/gif_editor_prev_frame"
+                android:src="@drawable/ic_frame_previous" />
+
+            <ImageButton
+                android:id="@+id/gifNextFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/gif_editor_next_frame"
+                android:src="@drawable/ic_frame_next" />
+
+            <TextView
+                android:id="@+id/gifSpeedButton"
+                style="@style/MediaEditorSpeedTool"
+                android:text="1X"
+                tools:ignore="HardcodedText" />
+
+            <ImageButton
+                android:id="@+id/gifExportFrameButton"
+                style="@style/MediaEditorIconTool"
+                android:contentDescription="@string/media_editor_export_frame"
+                android:src="@drawable/ic_export_frame" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 【裁剪】 -->
+    <include
+        android:id="@+id/gifPageCrop"
+        layout="@layout/layout_media_editor_crop_page" />
+
+    <!-- 【调整】 -->
+    <include
+        android:id="@+id/gifPageAdjust"
+        layout="@layout/layout_media_editor_adjust_page" />
+
+    <!-- 【滤镜】 -->
+    <include
+        android:id="@+id/gifPageFilter"
+        layout="@layout/layout_media_editor_filter_page" />
+</merge>

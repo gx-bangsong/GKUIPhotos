@@ -5,8 +5,12 @@
 set -Eeuo pipefail
 
 readonly APP_NAME="Glimpse"
+# Install identities. Must match distributionIds in app/build.gradle.kts (docs/DISTRIBUTION.md).
 readonly EXPECTED_APPLICATION_ID="org.lineageos.glimpse"
+readonly STANDALONE_APPLICATION_ID="io.github.gxbangsong.gkuiphotos"
 readonly SIGNER_FILE="release-signer.sha256"
+# app/build.gradle.kts copies every *-release.apk here after assembleRelease.
+readonly RELEASE_DIR="build/outputs/apk/release"
 
 fail() {
     printf 'ERROR: %s\n' "$*" >&2
@@ -62,49 +66,22 @@ chmod 600 "$keystore_path"
 export KEYSTORE_FILE="$keystore_path"
 export CI=true
 
+# Both distributions are built and must pass every gate before anything is written to dist/:
+# a failure in either one publishes nothing (docs/adr/0001-standalone-distribution.md).
+rm -rf "$RELEASE_DIR"
 ./gradlew --no-daemon assembleRelease
+legacy_built="${RELEASE_DIR}/app-release.apk"
+[[ -f "$legacy_built" ]] || fail "Legacy release APK missing: $legacy_built"
+legacy_apk="${temporary_dir}/legacy-release.apk"
+cp "$legacy_built" "$legacy_apk"
 
-mapfile -t release_apks < <(
-    find build/outputs/apk/release -maxdepth 1 -type f -name '*-release.apk' -print 2>/dev/null |
-        sort
-)
-[[ ${#release_apks[@]} -eq 1 ]] ||
-    fail "Expected exactly one signed *-release.apk, found ${#release_apks[@]}"
-source_apk="${release_apks[0]}"
-
-badging="$(aapt dump badging "$source_apk")" || fail "aapt could not inspect the APK"
-package_line="$(printf '%s\n' "$badging" | grep -m1 '^package:')"
-application_id="$(printf '%s\n' "$package_line" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
-version_code="$(printf '%s\n' "$package_line" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p")"
-version_name="$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")"
-
-[[ "$application_id" == "$EXPECTED_APPLICATION_ID" ]] ||
-    fail "Unexpected applicationId: $application_id (expected $EXPECTED_APPLICATION_ID)"
-[[ ! "$application_id" =~ (^|\.)(dev|debug)($|\.) ]] ||
-    fail "Development applicationId found in release APK: $application_id"
-if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
-    fail "Release APK is debuggable"
-fi
-[[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "Invalid versionCode in APK: $version_code"
-[[ -n "$version_name" ]] || fail "APK has no versionName"
-[[ "$version_name" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] ||
-    fail "versionName is unsafe for an artifact filename: $version_name"
-
-if ! signer_output="$(apksigner verify --verbose --print-certs "$source_apk" 2>&1)"; then
-    printf '%s\n' "$signer_output" >&2
-    fail "APK signature verification failed"
-fi
-signer_sha256="$(
-    printf '%s\n' "$signer_output" |
-        sed -n 's/^Signer #1 certificate SHA-256 digest: //p' |
-        head -n 1 |
-        normalize_fingerprint
-)"
-[[ "$signer_sha256" =~ ^[0-9a-f]{64}$ ]] ||
-    fail "Could not read the signing certificate SHA-256 fingerprint"
+./gradlew --no-daemon -Pdistribution=standalone assembleRelease
+standalone_built="${RELEASE_DIR}/app-standalone-release.apk"
+[[ -f "$standalone_built" ]] || fail "Standalone release APK missing: $standalone_built"
+standalone_apk="${temporary_dir}/standalone-release.apk"
+cp "$standalone_built" "$standalone_apk"
 
 if [[ ! -f "$SIGNER_FILE" ]]; then
-    printf 'Detected signer SHA-256: %s\n' "$signer_sha256" >&2
     fail "$SIGNER_FILE is missing; verify the fingerprint, add it, and rerun"
 fi
 expected_signer="$(
@@ -114,8 +91,62 @@ expected_signer="$(
 )"
 [[ "$expected_signer" =~ ^[0-9a-f]{64}$ ]] ||
     fail "$SIGNER_FILE must contain one SHA-256 fingerprint"
-[[ "$signer_sha256" == "$expected_signer" ]] ||
-    fail "Signing certificate mismatch (actual $signer_sha256, expected $expected_signer)"
+
+# inspect_apk <apk> <expected applicationId> <label>
+# Gates one APK and sets inspected_application_id / inspected_version_code /
+# inspected_version_name / inspected_signer_sha256.
+inspect_apk() {
+    local apk="$1" expected_id="$2" label="$3" badging package_line signer_output
+    badging="$(aapt dump badging "$apk")" || fail "aapt could not inspect the $label APK"
+    package_line="$(printf '%s\n' "$badging" | grep -m1 '^package:')"
+    inspected_application_id="$(printf '%s\n' "$package_line" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+    inspected_version_code="$(printf '%s\n' "$package_line" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p")"
+    inspected_version_name="$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")"
+
+    [[ "$inspected_application_id" == "$expected_id" ]] ||
+        fail "Unexpected $label applicationId: $inspected_application_id (expected $expected_id)"
+    [[ ! "$inspected_application_id" =~ (^|\.)(dev|debug)($|\.) ]] ||
+        fail "Development applicationId found in $label release APK: $inspected_application_id"
+    if printf '%s\n' "$badging" | grep -q '^application-debuggable'; then
+        fail "$label release APK is debuggable"
+    fi
+    [[ "$inspected_version_code" =~ ^[1-9][0-9]*$ ]] ||
+        fail "Invalid versionCode in $label APK: $inspected_version_code"
+    [[ -n "$inspected_version_name" ]] || fail "$label APK has no versionName"
+    [[ "$inspected_version_name" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] ||
+        fail "versionName is unsafe for an artifact filename: $inspected_version_name"
+
+    if ! signer_output="$(apksigner verify --verbose --print-certs "$apk" 2>&1)"; then
+        printf '%s\n' "$signer_output" >&2
+        fail "$label APK signature verification failed"
+    fi
+    inspected_signer_sha256="$(
+        printf '%s\n' "$signer_output" |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p' |
+            head -n 1 |
+            normalize_fingerprint
+    )"
+    [[ "$inspected_signer_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+        fail "Could not read the $label signing certificate SHA-256 fingerprint"
+    if printf '%s\n' "$signer_output" | grep -q '^Signer #2 '; then
+        fail "$label APK has more than one signer"
+    fi
+    [[ "$inspected_signer_sha256" == "$expected_signer" ]] ||
+        fail "$label signing certificate mismatch (actual $inspected_signer_sha256, expected $expected_signer)"
+}
+
+inspect_apk "$legacy_apk" "$EXPECTED_APPLICATION_ID" legacy
+application_id="$inspected_application_id"
+version_code="$inspected_version_code"
+version_name="$inspected_version_name"
+signer_sha256="$inspected_signer_sha256"
+
+inspect_apk "$standalone_apk" "$STANDALONE_APPLICATION_ID" standalone
+standalone_application_id="$inspected_application_id"
+[[ "$inspected_version_code" == "$version_code" && "$inspected_version_name" == "$version_name" ]] ||
+    fail "Distributions disagree on version: legacy $version_code/$version_name, standalone $inspected_version_code/$inspected_version_name"
+[[ "$inspected_signer_sha256" == "$signer_sha256" ]] ||
+    fail "Distributions are signed by different certificates"
 
 previous_release_json=""
 previous_release_error="${temporary_dir}/previous-release-error.txt"
@@ -152,18 +183,27 @@ fi
 
 rm -rf dist
 mkdir -p dist
+# Legacy asset names are unchanged: Glimpse-<versionName>.apk and build-info.json.
 artifact_name="${APP_NAME}-${version_name}.apk"
 artifact_path="dist/${artifact_name}"
-cp "$source_apk" "$artifact_path"
+cp "$legacy_apk" "$artifact_path"
 apk_sha256="$(sha256sum "$artifact_path" | awk '{print $1}')"
 printf '%s  %s\n' "$apk_sha256" "$artifact_name" >"${artifact_path}.sha256"
 
+standalone_artifact_name="${APP_NAME}-standalone-${version_name}.apk"
+standalone_artifact_path="dist/${standalone_artifact_name}"
+cp "$standalone_apk" "$standalone_artifact_path"
+standalone_apk_sha256="$(sha256sum "$standalone_artifact_path" | awk '{print $1}')"
+printf '%s  %s\n' "$standalone_apk_sha256" "$standalone_artifact_name" >"${standalone_artifact_path}.sha256"
+
+# write_build_info <applicationId> <apk sha256> <output>  (same field names for both)
+write_build_info() {
 jq -n \
-    --arg applicationId "$application_id" \
+    --arg applicationId "$1" \
     --argjson versionCode "$version_code" \
     --arg versionName "$version_name" \
     --arg signer_sha256 "$signer_sha256" \
-    --arg apk_sha256 "$apk_sha256" \
+    --arg apk_sha256 "$2" \
     --arg commit "$commit_hash" \
     --arg source "$source_url" \
     '{
@@ -177,7 +217,10 @@ jq -n \
         apk_sha256: $apk_sha256,
         commit: $commit,
         source_url: $source
-    }' >dist/build-info.json
+    }' >"$3"
+}
+write_build_info "$application_id" "$apk_sha256" dist/build-info.json
+write_build_info "$standalone_application_id" "$standalone_apk_sha256" dist/build-info-standalone.json
 
 tag="v${version_name}"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
@@ -188,11 +231,14 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
         printf 'version_name=%s\n' "$version_name"
         printf 'signer_sha256=%s\n' "$signer_sha256"
         printf 'apk_sha256=%s\n' "$apk_sha256"
+        printf 'standalone_application_id=%s\n' "$standalone_application_id"
+        printf 'standalone_apk_sha256=%s\n' "$standalone_apk_sha256"
         printf 'commit=%s\n' "$commit_hash"
         printf 'source_url=%s\n' "$source_url"
     } >>"$GITHUB_OUTPUT"
 fi
 
 printf 'Release artifact: %s\n' "$artifact_path"
+printf 'Standalone artifact: %s\n' "$standalone_artifact_path"
 printf 'Release tag: %s\n' "$tag"
 printf 'Signer SHA-256: %s\n' "$signer_sha256"

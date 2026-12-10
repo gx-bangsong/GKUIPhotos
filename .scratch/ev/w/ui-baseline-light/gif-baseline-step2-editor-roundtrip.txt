@@ -1,0 +1,1 @@
+rt sourceRaw=[10, 7, 2] GIF89a 64x48 frames=3 descriptors=3 gce=3 loopBlock=true loopCount=0 rawDelays=[100, 70, 20] totalCs=190 trailingBytes=0 lzwError=lzw=frame:0 offset:66 width:4 dict:10 pixels:8/3072 reason:end code before all pixels minCodeSize=[2] maxCodeWidth=4 clearCodes=[1, 1, 1] pixelIssue=lzw=frame:0 offset:66 width:4 identicalNeighbours=-1

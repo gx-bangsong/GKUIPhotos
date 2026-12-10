@@ -1,0 +1,32 @@
+display=720x1520 density=1.0
+am start (quarter): Status: ok
+image pane=quarter bounds=[0,0][720,380] multiWindow=true window=720x380dp
+image quarter: root=720x380 cropRight=520 deckLeft=520 deck=200x380 guide=520 save=[614,328][704,376] saveVisible=true cropBottom=293 rulerTop=293 rulerShown=true split=true
+markup grid quarter: cells=84x72-4-4@[536,48][620,120], 84x72-4-4@[620,48][704,120], 84x72-4-4@[536,120][620,192], 84x72-4-4@[620,120][704,192], 84x72-4-4@[536,192][620,264] ok=true
+markup shapes quarter: statusTop=0 switcherTop=8 buttons=38@[524,324][562,380], 38@[562,328][600,376], 38@[600,328][638,376], 39@[638,328][677,376], 39@[677,324][716,380] ok=true
+am start (half): Status: ok
+image pane=half bounds=[0,0][720,760] multiWindow=true window=720x760dp
+image half: root=720x760 cropRight=520 deckLeft=520 deck=200x760 guide=520 save=[614,708][704,756] saveVisible=true cropBottom=673 rulerTop=673 rulerShown=true split=true
+markup grid half: cells=84x72-4-4@[536,48][620,120], 84x72-4-4@[620,48][704,120], 84x72-4-4@[536,120][620,192], 84x72-4-4@[620,120][704,192], 84x72-4-4@[536,192][620,264] ok=true
+markup shapes half: statusTop=0 switcherTop=8 buttons=38@[524,704][562,760], 38@[562,708][600,756], 38@[600,708][638,756], 39@[638,708][677,756], 39@[677,704][716,760] ok=true
+am start (side): Status: ok
+image pane=side bounds=[0,0][360,1520] multiWindow=true window=360x1520dp
+image side: root=360x1520 cropRight=160 deckLeft=160 deck=200x1520 guide=160 save=[254,1468][344,1516] saveVisible=true cropBottom=1433 rulerTop=1433 rulerShown=true split=true
+markup grid side: cells=84x72-4-4@[176,48][260,120], 84x72-4-4@[260,48][344,120], 84x72-4-4@[176,120][260,192], 84x72-4-4@[260,120][344,192], 84x72-4-4@[176,192][260,264] ok=true
+markup shapes side: statusTop=0 switcherTop=8 buttons=38@[164,1464][202,1520], 38@[202,1468][240,1516], 38@[240,1468][278,1516], 39@[278,1468][317,1516], 39@[317,1464][356,1520] ok=true
+density override: 299dpi
+am start (quarter): Status: ok
+image pane=quarter bounds=[0,0][720,380] multiWindow=true window=385x220dp
+image quarter-phone: root=720x411 cropRight=346 deckLeft=346 deck=374x411 guide=346 save=[522,313][690,403] saveVisible=true cropBottom=250 rulerTop=250 rulerShown=true split=true
+markup grid quarter-phone: cells=157x133-7-7@[376,91][533,224], 157x133-7-7@[533,91][690,224], 157x133-7-7@[376,224][533,306], 157x133-7-7@[533,224][690,306], 157x133-7-7@[30,357][187,490] ok=true
+markup shapes quarter-phone: statusTop=0 switcherTop=15 buttons=72@[353,306][425,411], 72@[425,313][497,403], 72@[497,313][569,403], 72@[569,313][641,403], 72@[641,306][713,411] ok=true
+am start (half): Status: ok
+image pane=half bounds=[0,0][720,760] multiWindow=true window=385x407dp
+image half-phone: root=720x760 cropRight=346 deckLeft=346 deck=374x760 guide=346 save=[522,662][690,752] saveVisible=true cropBottom=599 rulerTop=599 rulerShown=true split=true
+markup grid half-phone: cells=157x133-7-7@[376,91][533,224], 157x133-7-7@[533,91][690,224], 157x133-7-7@[376,224][533,357], 157x133-7-7@[533,224][690,357], 157x133-7-7@[376,357][533,490] ok=true
+markup shapes half-phone: statusTop=0 switcherTop=15 buttons=72@[353,655][425,760], 72@[425,662][497,752], 72@[497,662][569,752], 72@[569,662][641,752], 72@[641,655][713,760] ok=true
+am start (oneplus): Status: ok
+image pane=oneplus bounds=[0,0][720,471] multiWindow=true window=385x252dp
+image oneplus-phone: root=720x471 cropRight=346 deckLeft=346 deck=374x471 guide=346 save=[522,373][690,463] saveVisible=true cropBottom=310 rulerTop=310 rulerShown=true split=true
+markup grid oneplus-phone: cells=157x67-7-0@[376,91][533,158], 157x67-7-0@[533,91][690,158], 157x67-7-0@[376,158][533,225], 157x67-7-0@[533,158][690,225], 157x67-7-0@[376,225][533,292] ok=true
+markup shapes oneplus-phone: statusTop=0 switcherTop=15 buttons=72@[353,366][425,471], 72@[425,373][497,463], 72@[497,373][569,463], 72@[569,373][641,463], 72@[641,366][713,471] ok=true

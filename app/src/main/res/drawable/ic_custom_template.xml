@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-FileCopyrightText: Material Design Authors / Google LLC
      SPDX-License-Identifier: Apache-2.0
+     Material Symbols Outlined "dashboard_customize" (weight 400, grade 0, optical size 24)
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M19,19H5V5h7V3H5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2v-7h-2v7zM14.59,4.41L13.17,5.83l4.59,4.59 1.41,-1.41 -4.58,-4.6zM20.71,5.63c0.39,-0.39 0.39,-1.02 0,-1.41l-1.93,-1.93c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.06,1.06 3.34,3.34 1.06,-1.06z" />
+        android:pathData="M120,120L440,120L440,440L120,440L120,120ZM200,200L200,200L200,360L200,360L200,200ZM520,120L840,120L840,440L520,440L520,120ZM600,200L600,200L600,360L600,360L600,200ZM120,520L440,520L440,840L120,840L120,520ZM200,600L200,600L200,760L200,760L200,600ZM640,520L720,520L720,640L840,640L840,720L720,720L720,840L640,840L640,720L520,720L520,640L640,640L640,520ZM600,200L600,360L760,360L760,200L600,200ZM200,200L200,360L360,360L360,200L200,200ZM200,600L200,760L360,760L360,600L200,600Z" />
 </vector>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Round 15 ④: video editor canvas. videoCropContainer clips the player to
+     the 裁剪 result; the player view is sized, shifted and turned by
+     VideoEditorActivity (MediaEditGeometry.previewPlacement). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/videoPreviewArea"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/videoCropContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp">
+
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/videoPlayerView"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:resize_mode="fill"
+            app:shutter_background_color="@android:color/transparent"
+            app:surface_type="texture_view"
+            app:use_controller="false" />
+    </FrameLayout>
+</FrameLayout>

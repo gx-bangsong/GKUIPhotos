@@ -80,6 +80,15 @@
             android:drawableTop="@drawable/ic_edit"
             android:text="@string/file_action_edit" />
 
+        <!-- Private viewer only (ADR 0002): move out / replace. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/privateActionButton"
+            style="@style/Theme.Glimpse.MediaViewer.BottomSheet.Button"
+            android:drawableTop="@drawable/ic_lock_open"
+            android:text="@string/privacy_locked_unlock_public"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/deleteButton"
             style="@style/Theme.Glimpse.MediaViewer.BottomSheet.Button"
@@ -94,7 +103,9 @@
 
     </LinearLayout>
 
-    <!-- Independent actions remain reachable on narrow windows. -->
+    <!-- Independent actions remain reachable on narrow windows. Round 10:
+         no outline; ViewActivity applies the Settings opacity and switches to
+         compact icon-only capsules on split-screen / short panes. -->
     <HorizontalScrollView
         android:id="@+id/toolboxActions"
         android:layout_width="match_parent"
@@ -111,19 +122,19 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/toolbox_title" app:cornerRadius="12dp"
                 app:backgroundTint="@android:color/black" app:icon="@drawable/ic_toolbox"
-                app:iconTint="@android:color/white" app:strokeColor="@android:color/white" app:strokeWidth="1dp" />
+                app:iconTint="@android:color/white" app:strokeWidth="0dp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolboxCompressButton" style="@style/Theme.Glimpse.MediaViewer.ToolboxCapsule"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
                 android:text="@string/toolbox_compress" app:cornerRadius="12dp"
                 app:backgroundTint="@android:color/black" app:icon="@drawable/ic_compress"
-                app:iconTint="@android:color/white" app:strokeColor="@android:color/white" app:strokeWidth="1dp" />
+                app:iconTint="@android:color/white" app:strokeWidth="0dp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolboxConvertButton" style="@style/Theme.Glimpse.MediaViewer.ToolboxCapsule"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
                 android:text="@string/toolbox_convert" app:cornerRadius="12dp"
                 app:backgroundTint="@android:color/black" app:icon="@drawable/ic_convert"
-                app:iconTint="@android:color/white" app:strokeColor="@android:color/white" app:strokeWidth="1dp" />
+                app:iconTint="@android:color/white" app:strokeWidth="0dp" />
         </LinearLayout>
     </HorizontalScrollView>
 

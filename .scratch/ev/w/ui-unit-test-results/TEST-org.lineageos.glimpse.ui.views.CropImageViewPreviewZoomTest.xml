@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-08T16:47:21.160Z" hostname="runnervm5g69j" time="0.188">
+  <properties/>
+  <testcase name="zoomOutStopsAtTheFittedFrame" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.03"/>
+  <testcase name="returningToCropRestoresTheFittedFrame" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.02"/>
+  <testcase name="dragWithoutZoomDoesNotMoveTheOutput" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.053"/>
+  <testcase name="zoomOutsideCropKeepsTheChosenCropAndGrowsItsFrame" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.023"/>
+  <testcase name="dragOutsideCropPansThePreviewOnly" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.031"/>
+  <testcase name="zoomOutsideCropKeepsTheUncroppedOutput" classname="org.lineageos.glimpse.ui.views.CropImageViewPreviewZoomTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

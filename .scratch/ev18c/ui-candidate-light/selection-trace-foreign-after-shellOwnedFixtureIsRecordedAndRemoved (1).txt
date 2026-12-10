@@ -1,0 +1,10 @@
+test=shellOwnedFixtureIsRecordedAndRemoved before=1 deleted=1 remaining=0
+
+id=1000000521 data=/storage/emulated/0/Pictures/GlimpseUiTest/shell_fixture_6319cecc-554b-4e41-b674-1a3efe4aa8e7.png file_exists_after=no
+exit=0 stderr_base64=
+exit=0 stderr_base64=
+exit=0 stderr_base64=
+exit=0 stderr_base64=
+exit=0 stderr_base64=
+exit=0 stderr_base64=
+exit=0 stderr_base64=

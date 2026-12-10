@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.DeckPanelOpsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:08:59.646Z" hostname="runnervm5g69j" time="0.911">
+  <properties/>
+  <testcase name="rapidRotationFlipsTimesFourNeverThrowsAndKeepsOrder" classname="org.lineageos.glimpse.ui.DeckPanelOpsTest" time="0.744"/>
+  <testcase name="repeatedSameModeIsANoOp" classname="org.lineageos.glimpse.ui.DeckPanelOpsTest" time="0.07"/>
+  <testcase name="placeChildClampsOutOfRangeIndexesInsteadOfThrowing" classname="org.lineageos.glimpse.ui.DeckPanelOpsTest" time="0.095"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

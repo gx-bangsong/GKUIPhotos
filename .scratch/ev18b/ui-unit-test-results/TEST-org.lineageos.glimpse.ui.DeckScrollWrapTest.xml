@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.DeckScrollWrapTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-09T06:12:45.761Z" hostname="runnervm5g69j" time="0.441">
+  <properties/>
+  <testcase name="compactModeWrapsChildrenIntoACappedScrollableColumn" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.052"/>
+  <testcase name="shortTwoColumnPaneDocksThePinnedBarUnderTheScroll" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.069"/>
+  <testcase name="cappedScrollKeepsTallerDeckContentReachable" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.048"/>
+  <testcase name="twoColumnShortPaneWrapsIntoAFullHeightScrollColumn" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.081"/>
+  <testcase name="leavingCompactRestoresTheOriginalFlatDeck" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.07"/>
+  <testcase name="twoColumnHandsTheDeckBackToTheSwitcherUntouched" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.051"/>
+  <testcase name="leavingTheShortPaneRestoresThePinnedBarInPlace" classname="org.lineageos.glimpse.ui.DeckScrollWrapTest" time="0.069"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

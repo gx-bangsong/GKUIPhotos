@@ -1,0 +1,20 @@
+display=720x1520 density=1.0
+am start (quarter): Status: ok
+video pane=quarter bounds=[0,0][720,380] multiWindow=true window=720x380dp
+video quarter: root=720x380 preview=520x380 panelLeft=520 panel=200x324 expected=520 tabs=true timeline=true/56 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=260 pagesBottom=204 tabsShown=true ok=true
+am start (half): Status: ok
+video pane=half bounds=[0,0][720,760] multiWindow=true window=720x760dp
+video half: root=720x760 preview=520x760 panelLeft=520 panel=200x704 expected=520 tabs=true timeline=true/56 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=640 pagesBottom=394 tabsShown=true ok=true
+am start (side): Status: ok
+video pane=side bounds=[0,0][360,1520] multiWindow=true window=360x1520dp
+video side: root=360x1520 preview=160x1520 panelLeft=160 panel=200x1464 expected=160 tabs=true timeline=true/56 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=1400 pagesBottom=774 tabsShown=true ok=true
+density override: 299dpi
+am start (quarter): Status: ok
+video pane=quarter bounds=[0,0][720,380] multiWindow=true window=385x220dp
+video quarter-phone: root=720x411 preview=346x411 panelLeft=346 panel=374x306 expected=346 tabs=true timeline=true/105 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=209 pagesBottom=184 tabsShown=true ok=true
+am start (half): Status: ok
+video pane=half bounds=[0,0][720,760] multiWindow=true window=385x407dp
+video half-phone: root=720x760 preview=346x760 panelLeft=346 panel=374x655 expected=346 tabs=true timeline=true/105 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=535 pagesBottom=404 tabsShown=true ok=true
+am start (oneplus): Status: ok
+video pane=oneplus bounds=[0,0][720,471] multiWindow=true window=385x252dp
+video oneplus-phone: root=720x471 preview=346x471 panelLeft=346 panel=374x366 expected=346 tabs=true timeline=true/105 save=true playbar=false centrePlay=true time=00:00 / 00:03 tabsTop=269 pagesBottom=244 tabsShown=true ok=true

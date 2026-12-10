@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
@@ -24,7 +25,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:text="美团众包" />
+                tools:text="美团众包" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/ruleEnabled"
@@ -38,7 +39,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="meituan"
+            tools:text="meituan"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -47,7 +48,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Path: Meituan, 美团"
+            tools:text="Path: Meituan, 美团"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:maxLines="2"
             android:ellipsize="end" />
@@ -57,7 +58,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="EXIF: Meituan"
+            tools:text="EXIF: Meituan"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:maxLines="2"
             android:ellipsize="end" />

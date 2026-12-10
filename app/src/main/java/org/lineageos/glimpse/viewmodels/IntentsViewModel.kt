@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.lineageos.glimpse.PickerStart
 import org.lineageos.glimpse.ViewActivity
 import org.lineageos.glimpse.ext.applicationContext
 import org.lineageos.glimpse.ext.asArray
@@ -65,6 +66,7 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
          */
         class ViewIntent(
             val medias: List<Media>,
+            val initialMedia: Media? = null,
         ) : ParsedIntent()
 
         /**
@@ -132,12 +134,14 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
                 return@mapLatest null
             }
 
+            var dataItem: MediaItem<*>? = null
             val mediaItems = buildList {
                 intent.data?.let { data ->
                     uriToContent(
                         data,
                         intent.type?.let { MimeUtils.mimeTypeToMediaType(it) }
                     )?.let {
+                        dataItem = it
                         add(it)
                     }
                 }
@@ -157,26 +161,24 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
                 }
             }
 
-            val mimeType = intent.type?.let {
-                when (it) {
-                    MediaStore.Images.Media.CONTENT_TYPE -> MimeUtils.MIME_TYPE_IMAGE_ANY
-                    MediaStore.Video.Media.CONTENT_TYPE -> MimeUtils.MIME_TYPE_VIDEO_ANY
-
-                    MimeUtils.MIME_TYPE_ANY -> null
-
-                    else -> when {
-                        it.startsWith("image/") || it.startsWith("video/") -> it
-
-                        else -> null
-                    }
-                }
-            }
+            val pickFilter = PickerStart.filter(intent.type)
 
             when (intent.action) {
                 null,
                 Intent.ACTION_MAIN -> ParsedIntent.MainIntent()
 
-                Intent.ACTION_VIEW -> ParsedIntent.ViewIntent(mediaItems.filterIsInstance<Media>())
+                Intent.ACTION_VIEW -> {
+                    // When the clip already lists the data Uri (a gallery opened at
+                    // one item), keep the clip order and open at the data item.
+                    val medias = mediaItems.filterIsInstance<Media>()
+                    val start = dataItem as? Media
+                    val clipHasStart = start != null && medias.count { it.uri == start.uri } > 1
+                    if (clipHasStart) {
+                        ParsedIntent.ViewIntent(medias.drop(1), start)
+                    } else {
+                        ParsedIntent.ViewIntent(medias)
+                    }
+                }
 
                 MediaStore.ACTION_REVIEW -> ParsedIntent.ReviewIntent(
                     AlbumViewModel.AlbumRequest(
@@ -209,8 +211,8 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
 
                 Intent.ACTION_GET_CONTENT,
                 Intent.ACTION_PICK -> ParsedIntent.PickIntent(
-                    mimeType?.let { MimeUtils.mimeTypeToMediaType(it) },
-                    mimeType?.takeUnless { it.endsWith("/*") },
+                    pickFilter.first,
+                    pickFilter.second,
                     intent.extras?.getBoolean(
                         Intent.EXTRA_ALLOW_MULTIPLE, false
                     ) ?: false,

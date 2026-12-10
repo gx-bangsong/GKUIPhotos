@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Contextual top app bar actions while items are selected (M3). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/moveOut"
+        android:icon="@drawable/ic_lock_open"
+        android:title="@string/privacy_locked_unlock_public"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/deletePermanently"
+        android:icon="@drawable/ic_delete"
+        android:title="@string/privacy_locked_delete"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+</menu>

@@ -31,8 +31,6 @@ import android.os.SystemClock
 import android.widget.ScrollView
 import com.google.android.material.slider.Slider
 import androidx.exifinterface.media.ExifInterface
-import androidx.core.graphics.ColorUtils
-import com.google.android.material.color.MaterialColors
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -53,13 +51,18 @@ import org.junit.rules.TestRule
 import org.junit.runners.model.Statement
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.lineageos.glimpse.IdLicenseActivity
 import org.lineageos.glimpse.ImageEditorActivity
+import org.lineageos.glimpse.LockedAlbumActivity
 import org.lineageos.glimpse.R
 import org.lineageos.glimpse.collage.CollageActivity
 import org.lineageos.glimpse.collage.CollageView
 import org.lineageos.glimpse.ui.views.CropImageView
 import org.lineageos.glimpse.ui.views.AnnotationOverlayView
 import org.lineageos.glimpse.ui.views.MosaicEffect
+import org.lineageos.glimpse.utils.privacy.LockedVaultRepository
+import org.lineageos.glimpse.utils.privacy.PrivacyLockManager
+import org.lineageos.glimpse.utils.privacy.VaultItem
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -478,15 +481,13 @@ class UiScreenshotTest {
         val save = device.wait(Until.findObject(By.res(context.packageName, "collageSave")), 15000)
         assertNotNull("Collage rejected $count photos or did not open", save)
         assertTrue("Collage loading did not complete", device.wait(Until.hasObject(By.res(context.packageName, "collageSave").enabled(true)), 30000))
-        // The old baseline uses a deliberately dark-only viewer theme. Assert the
-        // actual resolved surface, not merely the emulator's night-mode setting.
-        if (isCandidate() || context.resources.getIdentifier("collageModePhoto", "id", context.packageName) != 0) {
-            val expected = InstrumentationRegistry.getArguments().getString("expectedTheme")
-            if (expected != null) instrumentation.runOnMainSync {
+        // Round 14: the collage workspace is pure black in light and dark
+        // system themes alike, like the image editor.
+        if (isCandidate()) {
+            instrumentation.runOnMainSync {
                 val root = activity!!.findViewById<View>(R.id.collageRoot)
-                val color = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurface)
-                val light = ColorUtils.calculateLuminance(color) > 0.5
-                assertEquals("Resolved collage surface does not match $expected mode", expected == "light", light)
+                val color = (root.background as? android.graphics.drawable.ColorDrawable)?.color
+                assertEquals("Collage workspace is not pure black", Color.BLACK, color)
             }
         }
     }
@@ -690,9 +691,15 @@ class UiScreenshotTest {
                     listOf(child) + if (child is ViewGroup) descendants(child) else emptyList()
                 }
                 val views = descendants(root)
-                val importButton = views.filterIsInstance<TextView>().first { it.text == activity!!.getString(R.string.editor_brush_import) }
-                val density = activity!!.resources.displayMetrics.density
-                assertEquals((14 * density).toInt(), importButton.paddingLeft)
+                val id = context.resources.getIdentifier("markup_add_brush", "id", context.packageName)
+                val importButton = requireNotNull(root.findViewById<com.google.android.material.chip.Chip>(id))
+                val ordinary = views.filterIsInstance<com.google.android.material.chip.Chip>()
+                    .first { it.text == activity!!.getString(R.string.editor_brush_normal) }
+                assertTrue("Import and brush chip end padding differ", kotlin.math.abs(importButton.paddingRight - ordinary.paddingRight) <= 1)
+                assertEquals(ordinary.chipStartPadding, importButton.chipStartPadding, 1f)
+                assertEquals(ordinary.chipEndPadding, importButton.chipEndPadding, 1f)
+                assertEquals(ordinary.textStartPadding, importButton.textStartPadding, 1f)
+                assertEquals(ordinary.textEndPadding, importButton.textEndPadding, 1f)
             }
             if (isCandidate()) {
                 subtool(R.string.markup_color_section)
@@ -806,14 +813,31 @@ class UiScreenshotTest {
             return id
         }
         tool(R.string.editor_markup_sticker)
-        subtool(resource("markup_import_section"))
-        val sticker = device.wait(Until.findObject(By.text(context.getString(R.string.editor_sticker_import))), 5000)
+        subtool(resource("markup_preset_stickers"))
+        val sticker = device.wait(Until.findObject(By.res(context.packageName, "markup_add_sticker")), 5000)
         assertNotNull("Sticker import entrance missing", sticker)
+        instrumentation.runOnMainSync {
+            val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+            val id = context.resources.getIdentifier("markup_add_sticker", "id", context.packageName)
+            val button = requireNotNull(root.findViewById<View>(id))
+            assertEquals("Sticker import must be first", 0, (button.parent as ViewGroup).indexOfChild(button))
+            val visible = Rect()
+            assertTrue("Sticker import entrance is clipped", button.getGlobalVisibleRect(visible) &&
+                visible.width() == button.width && visible.height() == button.height)
+            assertTrue("Sticker import must be clickable", button.isClickable)
+        }
         screenshot("touch-inventory-sticker-import")
+        subtool(resource("markup_custom_stickers"))
+        instrumentation.runOnMainSync {
+            val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+            val id = context.resources.getIdentifier("markup_add_sticker", "id", context.packageName)
+            assertTrue("Sticker import must not appear on the custom subpage", root.findViewById<View>(id) == null)
+        }
 
         tool(R.string.editor_markup_mosaic)
         subtool(R.string.markup_effect_section)
         val viewport = Rect()
+        var mosaicScroll: android.widget.HorizontalScrollView? = null
         instrumentation.runOnMainSync {
             fun findScroll(view: View): android.widget.HorizontalScrollView? {
                 if (view is android.widget.HorizontalScrollView) return view
@@ -823,28 +847,166 @@ class UiScreenshotTest {
                 return null
             }
             val scroll = requireNotNull(findScroll(activity!!.findViewById(R.id.markupOptionsContent)))
+            mosaicScroll = scroll
             assertTrue("Mosaic effect scroller not visible", scroll.getGlobalVisibleRect(viewport))
         }
         assertTrue("Mosaic scroll injection failed", device.swipe(viewport.right - 12, viewport.centerY(),
             viewport.left + 12, viewport.centerY(), 30))
+        // The swipe can leave a fling running; scrollTo() does not cancel an
+        // OverScroller fling, which would keep moving the row after the reset.
+        // Wait for the scroll position to settle before resetting to the start.
+        fun mosaicScrollX(): Int { var x = 0; instrumentation.runOnMainSync { x = requireNotNull(mosaicScroll).scrollX }; return x }
+        var settled = mosaicScrollX()
+        val settleDeadline = android.os.SystemClock.uptimeMillis() + 3000
+        while (android.os.SystemClock.uptimeMillis() < settleDeadline) {
+            android.os.SystemClock.sleep(100)
+            val now = mosaicScrollX()
+            if (now == settled) break
+            settled = now
+        }
+        instrumentation.runOnMainSync { requireNotNull(mosaicScroll).scrollTo(0, 0) }
         device.waitForIdle()
-        val mosaic = device.wait(Until.findObject(By.text(context.getString(R.string.editor_mosaic_import))), 5000)
+        val mosaic = device.wait(Until.findObject(By.res(context.packageName, "markup_add_pattern")), 5000)
         assertNotNull("Mosaic import entrance missing", mosaic)
         instrumentation.runOnMainSync {
             val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
-            fun findMosaicImport(view: View): TextView? {
-                if (view is TextView && view.text.toString() == context.getString(R.string.editor_mosaic_import)) return view
-                if (view is ViewGroup) for (i in 0 until view.childCount) {
-                    findMosaicImport(view.getChildAt(i))?.let { return it }
-                }
-                return null
-            }
-            val button = requireNotNull(findMosaicImport(root))
+            val mosaicId = context.resources.getIdentifier("markup_add_pattern", "id", context.packageName)
+            val button = requireNotNull(root.findViewById<View>(mosaicId))
+            val group = button.parent as ViewGroup
+            assertEquals("Mosaic import must be first", 0, group.indexOfChild(button))
+            assertTrue("Mosaic import must be clickable", button.isClickable)
             val visible = Rect()
-            assertTrue("Mosaic import entrance is clipped", button.getGlobalVisibleRect(visible) &&
+            val shown = button.getGlobalVisibleRect(visible)
+            assertTrue("Mosaic import entrance is clipped: visible=$visible shown=$shown " +
+                "button=${button.width}x${button.height} scrollX=${requireNotNull(mosaicScroll).scrollX} " +
+                "scroller=${requireNotNull(mosaicScroll).width}", shown &&
                 visible.width() == button.width && visible.height() == button.height)
         }
         screenshot("touch-inventory-mosaic-import")
+    }
+
+    @CandidateOnly("Unified markup entrances are candidate-only")
+    @Test fun markupUnifiedEntrances() {
+        editor()
+        fun id(name: String): Int = context.resources.getIdentifier(name, "id", context.packageName)
+        fun label(name: String): String = context.getString(context.resources.getIdentifier(name, "string", context.packageName))
+        fun screenshot(name: String) {
+            device.waitForIdle(1000)
+            val file = File(output, "$name.png")
+            assertTrue("Screenshot failed: $name", device.takeScreenshot(file))
+            publishDiagnostic("$name.png", "image/png", file.readBytes())
+        }
+        fun chipEntrance(idName: String, description: String) {
+            instrumentation.runOnMainSync {
+                val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+                val add = requireNotNull(root.findViewById<com.google.android.material.chip.Chip>(id(idName)))
+                val group = add.parent as com.google.android.material.chip.ChipGroup
+                val ordinary = group.getChildAt(1) as com.google.android.material.chip.Chip
+                val next = group.getChildAt(2) as com.google.android.material.chip.Chip
+                val density = context.resources.displayMetrics.density
+                assertEquals("Entrance must be first", 0, group.indexOfChild(add))
+                assertEquals(label(description), add.contentDescription)
+                assertEquals(add.contentDescription, add.tooltipText)
+                assertTrue("Entrance must be clickable", add.isClickable)
+                assertTrue("Entrance touch target", add.width >= (48 * density).toInt() && add.height >= (48 * density).toInt())
+                assertEquals(ordinary.textSize, add.textSize, 1f)
+                assertEquals(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14f,
+                    context.resources.displayMetrics), add.textSize, 1f)
+                assertEquals(ordinary.height.toFloat(), add.height.toFloat(), 1f)
+                assertEquals(ordinary.chipCornerRadius, add.chipCornerRadius, 1f)
+                assertEquals(8f * density, add.chipCornerRadius, 1f)
+                assertEquals(ordinary.chipStartPadding, add.chipStartPadding, 1f)
+                assertEquals(ordinary.chipEndPadding, add.chipEndPadding, 1f)
+                assertEquals(ordinary.textStartPadding, add.textStartPadding, 1f)
+                assertEquals(ordinary.textEndPadding, add.textEndPadding, 1f)
+                val entryGap = ordinary.left - add.right
+                val ordinaryGap = next.left - ordinary.right
+                assertEquals("Entry spacing differs from regular chips", ordinaryGap.toFloat(), entryGap.toFloat(), 1f)
+                assertEquals("Entry spacing is not 8dp", 8f * density, entryGap.toFloat(), 1f)
+                assertTrue("Entry text is clipped", add.paint.measureText(add.text.toString()) <=
+                    add.width - add.paddingLeft - add.paddingRight + 1f)
+                assertTrue("Entry lacks plus icon", add.chipIcon != null && add.isChipIconVisible)
+            }
+        }
+        fun circularEntrance(idName: String, description: String, index: Int) {
+            instrumentation.runOnMainSync {
+                val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+                val add = requireNotNull(root.findViewById<com.google.android.material.card.MaterialCardView>(id(idName)))
+                val row = add.parent as ViewGroup
+                assertEquals("Fixed entry position", index, row.indexOfChild(add))
+                assertEquals(label(description), add.contentDescription)
+                assertEquals(add.contentDescription, add.tooltipText)
+                assertTrue("Fixed entry must be clickable", add.isClickable)
+                val density = context.resources.displayMetrics.density
+                assertEquals(48f * density, add.width.toFloat(), 1f)
+                assertEquals(48f * density, add.height.toFloat(), 1f)
+                assertEquals(24f * density, add.radius, 1f)
+                assertTrue("Fixed entry must contain only an icon", add.childCount == 1 && add.getChildAt(0) is ImageView)
+            }
+        }
+        fun palette(background: Boolean) {
+            val addId = if (background) "markup_add_background_color" else "markup_add_color"
+            val description = if (background) "markup_add_background_color_description" else "markup_add_color_description"
+            circularEntrance(addId, description, 0)
+            if (background) circularEntrance("markup_no_background_control", "markup_no_background", 1)
+            instrumentation.runOnMainSync {
+                val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+                val add = requireNotNull(root.findViewById<com.google.android.material.card.MaterialCardView>(id(addId)))
+                val row = add.parent as ViewGroup
+                val firstSwatch = row.getChildAt(if (background) 2 else 1) as com.google.android.material.card.MaterialCardView
+                val density = context.resources.displayMetrics.density
+                for (i in 0 until row.childCount - 1) {
+                    assertEquals("Palette gap", 2f * density,
+                        (row.getChildAt(i + 1).left - row.getChildAt(i).right).toFloat(), 1f)
+                }
+                assertEquals(firstSwatch.width.toFloat(), add.width.toFloat(), 1f)
+                assertEquals(firstSwatch.height.toFloat(), add.height.toFloat(), 1f)
+                assertEquals(firstSwatch.radius, add.radius, 1f)
+                if (background) {
+                    val none = requireNotNull(root.findViewById<com.google.android.material.card.MaterialCardView>(id("markup_no_background_control")))
+                    assertEquals(firstSwatch.width.toFloat(), none.width.toFloat(), 1f)
+                    assertEquals(firstSwatch.height.toFloat(), none.height.toFloat(), 1f)
+                    assertEquals(firstSwatch.radius, none.radius, 1f)
+                    none.performClick()
+                    val selectedNone = requireNotNull(root.findViewById<com.google.android.material.card.MaterialCardView>(id("markup_no_background_control")))
+                    assertTrue("No-background must be selected", selectedNone.isSelected)
+                    val width = selectedNone.strokeWidth
+                    val color = selectedNone.strokeColor
+                    val currentRow = selectedNone.parent as ViewGroup
+                    (currentRow.getChildAt(2) as com.google.android.material.card.MaterialCardView).performClick()
+                    val updatedNone = requireNotNull(root.findViewById<com.google.android.material.card.MaterialCardView>(id("markup_no_background_control")))
+                    val selectedSwatch = (updatedNone.parent as ViewGroup).getChildAt(2) as com.google.android.material.card.MaterialCardView
+                    assertTrue("Background swatch must be selected", selectedSwatch.isSelected)
+                    assertEquals("Selection stroke width differs", selectedSwatch.strokeWidth, width)
+                    assertEquals("Selection stroke color differs", selectedSwatch.strokeColor, color)
+                    updatedNone.performClick()
+                }
+            }
+        }
+        tool(R.string.editor_markup_doodle); subtool(R.string.markup_brush_section)
+        chipEntrance("markup_add_brush", "markup_add_brush_description")
+        subtool(R.string.markup_color_section); palette(false); screenshot("touch-unified-color")
+        tool(R.string.editor_markup_shapes); subtool(R.string.markup_shape_section)
+        chipEntrance("markup_add_shape", "markup_add_shape_description"); screenshot("touch-unified-chip")
+        tool(R.string.editor_markup_mosaic); subtool(R.string.markup_effect_section)
+        chipEntrance("markup_add_pattern", "markup_add_pattern_description")
+        tool(R.string.editor_markup_sticker)
+        subtool(context.resources.getIdentifier("markup_preset_stickers", "string", context.packageName))
+        circularEntrance("markup_add_sticker", "markup_add_sticker_description", 0)
+        instrumentation.runOnMainSync {
+            val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
+            val add = requireNotNull(root.findViewById<View>(id("markup_add_sticker")))
+            val row = add.parent as ViewGroup
+            val ordinary = row.getChildAt(1)
+            assertEquals(ordinary.width.toFloat(), add.width.toFloat(), 1f)
+            assertEquals(ordinary.height.toFloat(), add.height.toFloat(), 1f)
+            assertEquals(8f * context.resources.displayMetrics.density, (ordinary.left - add.right).toFloat(), 1f)
+        }
+        screenshot("touch-unified-sticker")
+        tool(R.string.editor_markup_text)
+        subtool(context.resources.getIdentifier("markup_font", "string", context.packageName))
+        chipEntrance("markup_add_font", "markup_add_font_description")
+        subtool(R.string.editor_markup_text_bg); palette(true); screenshot("touch-unified-background")
     }
 
     @Test fun markupTextSelected() {
@@ -1147,7 +1309,7 @@ class UiScreenshotTest {
                 it.write("<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M 0 0 L 100 0 L 50 100 Z\"/></svg>".toByteArray())
             }
             editor(); tool(R.string.editor_markup_shapes); subtool(R.string.markup_shape_section)
-            var button = device.findObject(By.text(context.getString(R.string.editor_shape_import)))
+            var button = device.findObject(By.res(context.packageName, "markup_add_shape"))
             if (button == null) {
                 val outer = requireNotNull(device.findObject(By.res(context.packageName, "markupOptionsScroll")))
                 val row = requireNotNull(outer.findObject(By.clazz("android.widget.HorizontalScrollView")))
@@ -1156,7 +1318,7 @@ class UiScreenshotTest {
                 repeat(3) { assertTrue("Shape options swipe injection failed", device.swipe(r.right - 10, r.centerY(), r.left + 10, r.centerY(), 20)) }
                 device.waitForIdle()
                 capture("markup-shape-import-$mode-after-scroll")
-                button = device.findObject(By.text(context.getString(R.string.editor_shape_import)))
+                button = device.findObject(By.res(context.packageName, "markup_add_shape"))
             }
             assertNotNull("Custom shape import action missing", button)
             if (bypassSaf) {
@@ -1456,8 +1618,10 @@ class UiScreenshotTest {
             val importLabel = context.resources.getIdentifier("markup_font_import", "string", context.packageName)
             assertTrue(fontPage != 0 && importLabel != 0)
             subtool(fontPage)
-            val importButton = device.wait(Until.findObject(By.text(context.getString(importLabel))), 5000)
+            val importButton = device.wait(Until.findObject(By.res(context.packageName, "markup_add_font")), 5000)
             assertNotNull("Import entry unavailable", importButton)
+            val fontDescription = context.resources.getIdentifier("markup_add_font_description", "string", context.packageName)
+            assertEquals(context.getString(fontDescription), importButton!!.contentDescription)
             val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE); addDataType("*/*")
             }
@@ -1465,13 +1629,13 @@ class UiScreenshotTest {
             val before = (fonts.getMethod("ids").invoke(instance) as List<*>).toSet()
             importButton!!.click()
             waitForBoundedUiIdle(instrumentation, device, "cancel font picker")
-            assertTrue("Font import entry did not return", device.wait(Until.hasObject(By.text(context.getString(importLabel))), 5000))
+            assertTrue("Font import entry did not return", device.wait(Until.hasObject(By.res(context.packageName, "markup_add_font")), 5000))
             instrumentation.removeMonitor(cancelled)
             assertEquals("Cancelled picker changed font library", before, (fonts.getMethod("ids").invoke(instance) as List<*>).toSet())
             val accepted = instrumentation.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(fontUri)), true)
             importButton.click()
             waitForBoundedUiIdle(instrumentation, device, "accept font picker")
-            assertTrue("Font import entry did not return", device.wait(Until.hasObject(By.text(context.getString(importLabel))), 5000))
+            assertTrue("Font import entry did not return", device.wait(Until.hasObject(By.res(context.packageName, "markup_add_font")), 5000))
             instrumentation.removeMonitor(accepted)
             val id = MessageDigest.getInstance("SHA-256").digest(otf.readBytes()).joinToString("") { "%02x".format(it) }
             val deadline = System.currentTimeMillis() + 15000
@@ -1698,7 +1862,9 @@ class UiScreenshotTest {
             val density = context.resources.displayMetrics.density
             val min = (48 * density).toInt()
             val gap = (8 * density).toInt()
-            val chips = (0 until group.childCount).map { group.getChildAt(it) }
+            val importId = context.resources.getIdentifier("markup_add_font", "id", context.packageName)
+            val chips = (0 until group.childCount).map { group.getChildAt(it) }.filter { it.id != importId }
+            assertTrue("Three ordinary font choices are required", chips.size >= 3)
             chips.forEach { chip ->
                 assertTrue("Font choice lacks 48dp touch target", chip.width >= min && chip.height >= min)
                 assertTrue("Font choice lacks accessibility label", !chip.contentDescription.isNullOrBlank())
@@ -1708,13 +1874,20 @@ class UiScreenshotTest {
                 assertTrue("Font choices are too close", chips[i].left - chips[i - 1].right >= gap)
                 assertTrue("Font choices are misaligned", kotlin.math.abs(chips[i].top - chips[0].top) <= 1)
             }
-            val importButton = requireNotNull(findText(root, context.getString(importLabel)))
+            val importButton = requireNotNull(root.findViewById<com.google.android.material.chip.Chip>(importId))
+            val ordinary = chips.first() as com.google.android.material.chip.Chip
             assertTrue("Import needs a 48dp touch target", importButton.width >= min && importButton.height >= min)
             assertTrue("Import must be clickable", importButton.isClickable)
-            assertEquals("Import text size", android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, context.resources.displayMetrics), importButton.textSize, 0.5f)
-            val a = IntArray(2); val b = IntArray(2)
-            group.getLocationOnScreen(a); importButton.getLocationOnScreen(b)
-            assertTrue("Import overlaps the font choices", b[0] - (a[0] + group.width) >= gap)
+            assertEquals("Import text size", ordinary.textSize, importButton.textSize, 1f)
+            assertEquals("Import height", ordinary.height.toFloat(), importButton.height.toFloat(), 1f)
+            assertEquals("Import corner", ordinary.chipCornerRadius, importButton.chipCornerRadius, 1f)
+            assertEquals(ordinary.chipStartPadding, importButton.chipStartPadding, 1f)
+            assertEquals(ordinary.chipEndPadding, importButton.chipEndPadding, 1f)
+            assertEquals(ordinary.textStartPadding, importButton.textStartPadding, 1f)
+            assertEquals(ordinary.textEndPadding, importButton.textEndPadding, 1f)
+            assertEquals("Import must be first", 0, group.indexOfChild(importButton))
+            assertTrue("Import overlaps the font choices", ordinary.left - importButton.right >= gap)
+
         }
         capture("markup-font-styled")
     }
@@ -1730,6 +1903,13 @@ class UiScreenshotTest {
                 val child = group.getChildAt(i)
                 if (child is TextView && child.text.toString() == label) return child
                 if (child is ViewGroup) findText(child, label)?.let { return it }
+            }
+            return null
+        }
+        fun findByDescription(view: View, description: String): View? {
+            if (view.contentDescription?.toString() == description) return view
+            if (view is ViewGroup) for (i in 0 until view.childCount) {
+                findByDescription(view.getChildAt(i), description)?.let { return it }
             }
             return null
         }
@@ -1766,10 +1946,15 @@ class UiScreenshotTest {
         instrumentation.runOnMainSync {
             val root = activity!!.findViewById<ViewGroup>(R.id.markupOptionsContent)
             val noBackgroundLabel = activity!!.getString(activity!!.resources.getIdentifier("markup_no_background", "string", activity!!.packageName))
-            val noBackground = requireNotNull(findText(root, "⊘")) { "No-background control (⊘) missing" }
+            val noBackgroundId = context.resources.getIdentifier("markup_no_background_control", "id", context.packageName)
+            val noBackground = requireNotNull(root.findViewById<View>(noBackgroundId)) { "No-background control (⊘) missing" }
             assertEquals("⊘ lacks its accessibility label", noBackgroundLabel, noBackground.contentDescription)
             val min = (48f * context.resources.displayMetrics.density).toInt()
+            val redView = findByDescription(root, context.getString(R.string.markup_color_red))
+            assertNotNull("Background swatch view missing", redView)
             assertTrue("No-background (⊘) touch target too small", noBackground.width >= min && noBackground.height >= min)
+            assertEquals("No-background width differs from swatch", redView!!.width.toFloat(), noBackground.width.toFloat(), 1f)
+            assertEquals("No-background height differs from swatch", redView.height.toFloat(), noBackground.height.toFloat(), 1f)
             assertTrue("Text action must not appear on the background page", findText(root, activity!!.getString(R.string.markup_text_action)) == null)
             assertTrue("No-background (⊘) control must be clickable", noBackground.isClickable)
         }
@@ -1849,20 +2034,21 @@ class UiScreenshotTest {
         // and undo must bring the same background back.
         val exportedWithBackground = exportBackgroundAlpha()
         assertTrue("Text background must be exported before ⊘", exportedWithBackground > 0)
-        requireNotNull(device.wait(Until.findObject(By.desc(newString("markup_no_background"))), 5000)) {
+        requireNotNull(device.wait(Until.findObject(By.res(context.packageName, "markup_no_background_control")), 5000)) {
             "No-background control (⊘) missing"
         }.click()
         device.waitForIdle()
         assertEquals("⊘ must remove the background from the export", 0, exportBackgroundAlpha())
         instrumentation.runOnMainSync { assertTrue("⊘ undo unavailable", overlay.undo()) }
         assertEquals("Undo must restore the exported background", exportedWithBackground, exportBackgroundAlpha())
-        val noBackground = device.wait(Until.findObject(By.desc(newString("markup_no_background"))), 5000)
+        val noBackground = device.wait(Until.findObject(By.res(context.packageName, "markup_no_background_control")), 5000)
         assertNotNull("No-background control missing", noBackground)
         noBackground!!.click(); device.waitForIdle()
         instrumentation.runOnMainSync { assertTrue("No background was not applied", !requireNotNull(overlay.activeText).hasBackgroundPill) }
-        val custom = device.wait(Until.findObject(By.desc(newString("markup_custom_color"))), 5000)
+        val custom = device.wait(Until.findObject(By.res(context.packageName, "markup_add_background_color")), 5000)
         assertNotNull("Custom background control missing", custom)
-        custom!!.click()
+        assertEquals(newString("markup_add_background_color_description"), custom!!.contentDescription)
+        custom.click()
         val opacityId = context.resources.getIdentifier("annotation_background_opacity", "id", context.packageName)
         assertTrue("Background opacity ID missing", opacityId != 0)
         fun dragOpacityFromOpaque(): Int {
@@ -1920,7 +2106,7 @@ class UiScreenshotTest {
         white!!.click(); device.waitForIdle()
         val opaqueExportAlpha = exportBackgroundAlpha()
         assertEquals("Opaque background export alpha", 255, opaqueExportAlpha)
-        requireNotNull(device.findObject(By.desc(newString("markup_custom_color")))).click()
+        requireNotNull(device.findObject(By.res(context.packageName, "markup_add_background_color"))).click()
         val dragged = dragOpacityFromOpaque()
         lastConfirmationSnapshot = null
         lastConfirmedColor = null
@@ -1947,7 +2133,17 @@ class UiScreenshotTest {
         assertEquals("Redo export must match translucent export", translucentExportAlpha, exportBackgroundAlpha())
         capture("markup-custom-background")
         subtool(R.string.markup_color_section)
-        requireNotNull(device.findObject(By.desc(newString("markup_custom_color")))).click()
+        val textColorAdd = requireNotNull(device.findObject(By.res(context.packageName, "markup_add_color")))
+        assertEquals(newString("markup_add_color_description"), textColorAdd.contentDescription)
+        textColorAdd.click()
+        assertNotNull("Text color picker did not open", device.wait(
+            Until.findObject(By.text(context.getString(android.R.string.ok))), 5000))
+        instrumentation.runOnMainSync {
+            assertTrue("Text color picker must not contain the background opacity control",
+                android.view.inspector.WindowInspector.getGlobalWindowViews().none {
+                    it.findViewById<Slider>(opacityId)?.isShown == true
+                })
+        }
         assertTrue("Text color must not offer opacity", !device.hasObject(By.desc(newString("markup_color_opacity"))))
         device.pressBack()
         } catch (original: Throwable) {
@@ -2485,5 +2681,103 @@ class UiScreenshotTest {
             device.unfreezeRotation()
             device.waitForIdle()
         }
+    }
+
+    // --- Private screens (ticket 07). Baseline and candidate share these class names, so the
+    // pairs compare the old custom UI with the M3 one. Vault items are always removed afterwards.
+
+    private fun startPrivate(activityClass: Class<out Activity>, unlocked: Boolean) {
+        if (unlocked) PrivacyLockManager.unlockSession() else PrivacyLockManager.lockSession()
+        start(Intent(context, activityClass))
+    }
+
+    private fun finishPrivate() {
+        activity?.let { a -> instrumentation.runOnMainSync { a.finish() } }
+        activity = null
+        device.waitForIdle()
+        PrivacyLockManager.lockSession()
+    }
+
+    private fun withVault(count: Int, block: (List<VaultItem>) -> Unit) {
+        val imported = images.take(count).map {
+            requireNotNull(LockedVaultRepository.importToVault(context, it)) { "vault import failed for $it" }
+        }
+        try {
+            block(imported)
+        } finally {
+            finishPrivate()
+            LockedVaultRepository.deleteItems(context, imported)
+        }
+    }
+
+    private fun waitForGrid(count: Int): androidx.recyclerview.widget.RecyclerView {
+        val grid = requireNotNull(activity).findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerView)
+        val deadline = System.currentTimeMillis() + 10000
+        while (System.currentTimeMillis() < deadline) {
+            var ready = false
+            instrumentation.runOnMainSync { ready = (grid.adapter?.itemCount ?: 0) >= count && grid.childCount >= count }
+            if (ready) return grid
+            Thread.sleep(200)
+        }
+        throw AssertionError("locked album grid did not show $count items")
+    }
+
+    @Test fun lockedAlbumGrid() {
+        withVault(3) {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            waitForGrid(3)
+            capture("privacy-locked-album")
+        }
+    }
+
+    @Test fun lockedAlbumSelection() {
+        withVault(3) {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            val grid = waitForGrid(3)
+            instrumentation.runOnMainSync { grid.getChildAt(0).performLongClick() }
+            capture("privacy-locked-album-selection")
+        }
+    }
+
+    @Test fun lockedAlbumEmpty() {
+        assumeTrue("vault already holds items on this device",
+            LockedVaultRepository.getVaultItems(context).isEmpty())
+        try {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = true)
+            capture("privacy-locked-album-empty")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @Test fun privacyPinDialog() {
+        try {
+            startPrivate(LockedAlbumActivity::class.java, unlocked = false)
+            capture("privacy-pin-dialog")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @Test fun idFolder() {
+        try {
+            startPrivate(IdLicenseActivity::class.java, unlocked = true)
+            capture("privacy-id-folder")
+        } finally {
+            finishPrivate()
+        }
+    }
+
+    @CandidateOnly("Smart album rules do not exist on the baseline")
+    @Test fun smartAlbumRuleDialog() {
+        // Resolved by name: the baseline sources compile this harness too.
+        @Suppress("UNCHECKED_CAST")
+        val rules = Class.forName("org.lineageos.glimpse.SmartAlbumRulesActivity") as Class<out Activity>
+        start(Intent(context, rules))
+        val fab = context.resources.getIdentifier("fabAdd", "id", context.packageName)
+        assertTrue("rules screen has no add button", fab != 0)
+        instrumentation.runOnMainSync { requireNotNull(activity).findViewById<View>(fab).performClick() }
+        device.waitForIdle()
+        capture("smart-album-rule-dialog")
     }
 }

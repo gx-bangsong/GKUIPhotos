@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lineageos.glimpse.ui.PortraitFilterStrengthTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T04:06:15.648Z" hostname="runnervm5g69j" time="0.839">
+  <properties/>
+  <testcase name="selectingAFilterShowsTheStrengthSliderInPortrait" classname="org.lineageos.glimpse.ui.PortraitFilterStrengthTest" time="0.474"/>
+  <testcase name="noneHasNoStrengthSlider" classname="org.lineageos.glimpse.ui.PortraitFilterStrengthTest" time="0.365"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+]]></system-err>
+</testsuite>

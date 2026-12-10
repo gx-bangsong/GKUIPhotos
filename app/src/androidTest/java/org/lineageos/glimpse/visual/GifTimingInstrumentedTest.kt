@@ -988,8 +988,18 @@ class GifTimingInstrumentedTest {
         val editor = instrumentation.startActivitySync(
             GifEditorActivity.createIntent(context, source).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         activity = editor
+        // Round 17: the frame slider is gone (it repeated the playback bar);
+        // the candidate shows "00:00 / 00:0x" under the timeline once decoded.
+        val timeLabelId = context.resources.getIdentifier("gifTimeLabel", "id", context.packageName)
+        val frameSliderId = context.resources.getIdentifier("frameSeekBar", "id", context.packageName)
         assertTrue("GIF editor did not decode $frameCount frames within 20 s", waitOnMain(20_000) {
-            editor.findViewById<SeekBar>(R.id.frameSeekBar).max == frameCount - 1
+            val label = if (timeLabelId != 0) editor.findViewById<android.widget.TextView>(timeLabelId) else null
+            val slider = if (frameSliderId != 0) editor.findViewById<SeekBar>(frameSliderId) else null
+            when {
+                label != null -> label.text.contains("/")
+                slider != null -> slider.max == frameCount - 1
+                else -> false
+            }
         })
         val changed = Semaphore(0)
         val observer = object : ContentObserver(null) {
@@ -998,8 +1008,27 @@ class GifTimingInstrumentedTest {
         resolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
         try {
             runOnMainWithTimeout(instrumentation, "trigger GIF export") {
-                val toolbar = editor.findViewById<Toolbar>(R.id.toolbar)
-                check(toolbar.menu.performIdentifierAction(R.id.action_export, 0)) { "Export menu item was not handled" }
+                // Candidate: the toolbar was replaced by a docked Save button
+                // (gifSaveButton, resolved by name so the baseline job still
+                // compiles); baseline keeps the toolbar export menu item.
+                // Round 15: the GIF editor moved onto the shared media editor
+                // shell (mediaEditorSave); older candidates used gifSaveButton.
+                val saveId = listOf("mediaEditorSave", "gifSaveButton")
+                    .map { context.resources.getIdentifier(it, "id", context.packageName) }
+                    .firstOrNull { it != 0 } ?: 0
+                val save = if (saveId != 0) editor.findViewById<View>(saveId) else null
+                // Round 16: 保存副本 stays grey until there is an edit; turn
+                // the GIF 180° (same size, same delays) to have one.
+                if (save != null && !save.isEnabled) {
+                    val rotate = context.resources.getIdentifier("rotateButton", "id", context.packageName)
+                    repeat(2) { check(editor.findViewById<View>(rotate).performClick()) { "rotate not handled" } }
+                }
+                if (save != null) {
+                    check(save.isEnabled && save.performClick()) { "GIF Save button was not handled" }
+                } else {
+                    val toolbar = requireNotNull(editor.findViewById<Toolbar>(R.id.toolbar)) { "No GIF export control" }
+                    check(toolbar.menu.performIdentifierAction(R.id.action_export, 0)) { "Export menu item was not handled" }
+                }
             }
             val deadline = SystemClock.uptimeMillis() + 30_000
             var found: Uri? = null

@@ -8,6 +8,7 @@ package org.lineageos.glimpse
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
@@ -45,6 +46,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -53,9 +55,14 @@ import org.lineageos.glimpse.models.idphoto.IdPhotoCatalog
 import org.lineageos.glimpse.models.idphoto.IdPhotoCustomPresetManager
 import org.lineageos.glimpse.models.idphoto.IdPhotoPreset
 import org.lineageos.glimpse.models.idphoto.PresetGroup
+import org.lineageos.glimpse.ui.DeckScrollWrap
+import org.lineageos.glimpse.ui.IdPhotoSpecBadge
+import org.lineageos.glimpse.ui.LargeScreenLayout
+import org.lineageos.glimpse.ui.ToolSidePanelSplit
 import org.lineageos.glimpse.ui.views.CropImageView
 import org.lineageos.glimpse.utils.media.IdPhotoGenerator
 import org.lineageos.glimpse.utils.media.IdPhotoPrintSheetComposer
+import org.lineageos.glimpse.utils.media.SolidColorMattingEngine
 import org.lineageos.glimpse.viewmodels.IdPhotoBgColorItem
 import org.lineageos.glimpse.viewmodels.IdPhotoBottomTab
 import org.lineageos.glimpse.viewmodels.IdPhotoViewModel
@@ -77,8 +84,20 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
 
     private val cropImageView by lazy { findViewById<CropImageView>(R.id.cropImageView) }
     private val specBadgeText by lazy { findViewById<TextView>(R.id.specBadgeText) }
+    private val specBadgeCard by lazy { findViewById<View>(R.id.specBadgeCard) }
+    private val specCaptionText by lazy { findViewById<TextView>(R.id.specCaptionText) }
     private val loadingIndicator by lazy { findViewById<CircularProgressIndicator>(R.id.loadingIndicator) }
     private val bottomControls by lazy { findViewById<View>(R.id.bottomControls) }
+    private val previewContainer by lazy { findViewById<View>(R.id.previewContainer) }
+
+    /** Two-column split state (ruling ⑥ round 3); configChanges never re-inflates. */
+    private var appliedSplitMode: LargeScreenLayout.EditorLayoutMode? = null
+    private var appliedCanvasFraction = 0f
+    private var storedStatusTop = 0
+    private var storedNavPad = 0
+    private var idBasePanelTopPadding = 0
+    private var idSinglePreviewBottomMargin = 0
+    private var idSinglePanelHeight = 0
 
     // Specs mode views
     private val specsContainer by lazy { findViewById<View>(R.id.specsContainer) }
@@ -196,7 +215,19 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
 
         val rootLayout = findViewById<View>(R.id.idPhotoRootLayout)
         val preview = findViewById<View>(R.id.previewContainer)
+
+        // Capture the single-column geometry before any split is applied
+        // (ruling ⑥ round 3).
+        idSinglePreviewBottomMargin =
+            (preview.layoutParams as androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams).bottomMargin
+        idSinglePanelHeight = bottomControls.layoutParams.height
+        idBasePanelTopPadding = bottomControls.paddingTop
         bottomControls.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            // Two-column: the preview is the left column, not stacked above
+            // the panel — syncing from the panel's height would collapse it.
+            if (appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN) {
+                return@addOnLayoutChangeListener
+            }
             val params = preview.layoutParams as androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
             val bottomMargin = bottom - top
             if (params.bottomMargin != bottomMargin) {
@@ -211,12 +242,26 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
             val bottomInset = maxOf(navBars.bottom, ime.bottom)
 
             preview.updatePadding(top = statusBars.top)
-            bottomControls.updatePadding(bottom = navBars.bottom + 8)
+            storedStatusTop = statusBars.top
+            storedNavPad = navBars.bottom + 8
+            applyControlInsets()
             catalogPickerOverlay.updatePadding(
                 top = statusBars.top,
                 bottom = bottomInset + 16,
             )
             insets
+        }
+
+        // Landscape/large-screen split (ruling ⑥ round 3): preview left ~70%,
+        // bottom controls as a full-height right column. configChanges means
+        // orientation never re-inflates, so this runs from the root layout.
+        rootLayout.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val density = v.resources.displayMetrics.density
+            updateSplitMode(
+                (v.width / density).roundToInt(),
+                (v.height / density).roundToInt(),
+            )
+            applyControlInsets()
         }
 
         if (viewModel.sourceUri == null) {
@@ -255,6 +300,91 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
         }
 
         observeViewModelState()
+    }
+
+    /**
+     * Landscape/large-screen split (ruling ⑥ round 3): preview left ~70%,
+     * bottom controls as a full-height right column; restores the original
+     * stacked layout in single-column.
+     */
+    private fun updateSplitMode(widthDp: Int, heightDp: Int) {
+        // Round 14 ②: like the GIF and image editors, every split-screen
+        // pane (25%/50%, top/bottom or left/right) and every wide-but-short
+        // window uses the two-column interface. The single-column stack's
+        // ~230dp control deck is taller than a 25% pane and left the photo
+        // canvas with no height at all.
+        val mode = LargeScreenLayout.editorLayoutMode(
+            widthDp,
+            heightDp,
+            fallBackWhenShort = false,
+            inMultiWindow = isInMultiWindowMode,
+        )
+        // Narrow panes widen the tools column to >= 200dp (round 10).
+        val fraction = LargeScreenLayout.canvasFraction(widthDp)
+        val scroll = LargeScreenLayout.needsScrollableColumn(mode, heightDp, isInMultiWindowMode)
+        val root = findViewById<android.view.ViewGroup>(R.id.idPhotoRootLayout)
+        if (mode != appliedSplitMode ||
+            (mode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN && fraction != appliedCanvasFraction)
+        ) {
+            // Not measured yet: keep the mode unmarked so the first real
+            // layout pass still applies it.
+            if (root.width <= 0) return
+            val applied = ToolSidePanelSplit.apply(
+                root, previewContainer, bottomControls, mode,
+                idSinglePreviewBottomMargin, idSinglePanelHeight, fraction,
+            )
+            if (!applied) return
+            appliedSplitMode = mode
+            appliedCanvasFraction = fraction
+        }
+        placeSpecBadge()
+        // A short or split pane scrolls the tools column, with 取消/保存
+        // docked underneath so Save never scrolls out of view.
+        (bottomControls as? LinearLayout)?.let { deck ->
+            DeckScrollWrap.apply(
+                deck,
+                mode,
+                compact = false,
+                windowHeightPx = root.height,
+                scrollColumn = scroll,
+                pinned = findViewById(R.id.actionBarContainer),
+            )
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // Entering/leaving split-screen flips the two-column gate even when
+        // the pane size stays the same (round 10).
+        val root = findViewById<View>(R.id.idPhotoRootLayout)
+        if (root.width > 0) {
+            val density = resources.displayMetrics.density
+            updateSplitMode((root.width / density).roundToInt(), (root.height / density).roundToInt())
+            applyControlInsets()
+        }
+    }
+
+    /**
+     * Round 15 ①: the floating spec badge covered the top of the crop frame.
+     * Two-column moves the spec to a one-line caption in the tools column;
+     * single column keeps the badge and starts the crop view below it.
+     */
+    private fun placeSpecBadge() {
+        IdPhotoSpecBadge.place(
+            twoColumn = appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN,
+            badge = specBadgeCard,
+            crop = cropImageView,
+            caption = specCaptionText,
+        )
+    }
+
+    /** Panel insets: XML padding + status/nav insets; status only when columned. */
+    private fun applyControlInsets() {
+        val two = appliedSplitMode == LargeScreenLayout.EditorLayoutMode.TWO_COLUMN
+        bottomControls.updatePadding(
+            top = idBasePanelTopPadding + if (two) storedStatusTop else 0,
+            bottom = storedNavPad,
+        )
     }
 
     private fun setupCropView() {
@@ -407,7 +537,15 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
                         if (reason != null) {
                             MaterialAlertDialogBuilder(this@IdPhotoActivity)
                                 .setTitle(R.string.id_photo_title)
-                                .setMessage(reason)
+                                .setMessage(
+                                    when (reason) {
+                                        SolidColorMattingEngine.REFUSAL_MESSAGE ->
+                                            getString(R.string.id_photo_matting_refused_uneven)
+                                        SolidColorMattingEngine.REFUSAL_MESSAGE_SEPARABILITY ->
+                                            getString(R.string.id_photo_matting_refused_separability)
+                                        else -> reason
+                                    }
+                                )
                                 .setPositiveButton(android.R.string.ok, null)
                                 .show()
                             viewModel.clearMattingRefusalEvent()
@@ -517,6 +655,10 @@ class IdPhotoActivity : AppCompatActivity(R.layout.activity_id_photo) {
             getString(preset.nameRes)
         }
         specBadgeText.text = "$nameStr · ${preset.targetWidthPx}×${preset.targetHeightPx} px · ${preset.dpi} DPI (${preset.widthMm}×${preset.heightMm}mm)"
+        specCaptionText.text = IdPhotoSpecBadge.compactText(nameStr, preset.widthMm, preset.heightMm)
+        // The badge text changes height on narrow screens: keep the crop
+        // view below it.
+        placeSpecBadge()
 
         val printCount = IdPhotoPrintSheetComposer.calculatePrintCount(preset)
         if (printCount >= 2) {

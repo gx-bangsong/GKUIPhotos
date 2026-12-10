@@ -84,16 +84,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:headlineText="@string/privacy_locked_album"
-                    app:leadingIconImage="@drawable/ic_lock"
-                    app:supportingText="@string/privacy_locked_album_desc" />
+                    app:leadingIconImage="@drawable/ic_lock" />
 
                 <org.lineageos.glimpse.ui.views.ListItem
                     android:id="@+id/idLicenseListItem"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:headlineText="@string/privacy_id_licenses_title"
-                    app:leadingIconImage="@drawable/ic_id_card"
-                    app:supportingText="@string/privacy_id_licenses_desc" />
+                    app:leadingIconImage="@drawable/ic_id_card" />
 
             </LinearLayout>
 

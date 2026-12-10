@@ -1,0 +1,2 @@
+test=shellOwnedFixtureIsRecordedAndRemoved directory=Pictures/GlimpseUiTest/ found=1 firstInstallTimeMillis=1796798323925
+id=1000000103 data=/storage/emulated/0/Pictures/GlimpseUiTest/shell_fixture_dc582cc0-5532-4120-8c14-c73cb95ba906.png date_added_seconds=1796798428 owner=com.android.shell is_pending=0 is_trashed=0 file_exists=yes

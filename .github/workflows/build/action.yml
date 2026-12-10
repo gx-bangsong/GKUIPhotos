@@ -29,3 +29,63 @@ runs:
         name: app-debug.apk
         path: app/build/outputs/apk/debug/app-debug.apk
         archive: false
+        retention-days: 1
+
+    # Second install identity (docs/DISTRIBUTION.md). Debug only: GitHub Actions sets CI=true and
+    # this repository refuses release builds in CI without the production secrets; the standalone
+    # release identity is gated by scripts/ci-build.sh before anything is published.
+    - name: Check legacy install identity
+      shell: bash
+      run: |
+        set -euo pipefail
+        AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)/aapt2"
+        id="$("$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk |
+          sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+        if [[ "$id" != org.lineageos.glimpse.dev ]]; then
+          echo "::error::app-debug.apk has applicationId '$id', expected org.lineageos.glimpse.dev"
+          exit 1
+        fi
+        echo "app-debug.apk -> $id"
+
+    - name: Build standalone distribution
+      shell: bash
+      run: ./gradlew -Pdistribution=standalone assembleDebug
+
+    - name: Check standalone install identity
+      shell: bash
+      run: |
+        set -euo pipefail
+        AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)/aapt2"
+        apk=app/build/outputs/apk/debug/app-standalone-debug.apk
+        id="$("$AAPT2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+        if [[ "$id" != io.github.gxbangsong.gkuiphotos.dev ]]; then
+          echo "::error::$apk has applicationId '$id', expected io.github.gxbangsong.gkuiphotos.dev"
+          exit 1
+        fi
+        echo "$apk -> $id"
+        # Provider authorities follow the installed identity; none may keep the legacy package.
+        authorities="$("$AAPT2" dump xmltree --file AndroidManifest.xml \
+          "$apk" | grep -i 'authorities' || true)"
+        echo "$authorities"
+        if grep -qi 'lineageos' <<<"$authorities"; then
+          echo "::error::standalone manifest still has a lineageos provider authority"
+          exit 1
+        fi
+        grep -q 'io.github.gxbangsong.gkuiphotos.dev.fileprovider' <<<"$authorities"
+        # The distribution set is closed.
+        if ./gradlew -q -Pdistribution=unknown help >/dev/null 2>&1; then
+          echo "::error::-Pdistribution=unknown was accepted"
+          exit 1
+        fi
+        if [[ -n "$(git status --porcelain)" ]]; then
+          git status
+          exit 1
+        fi
+        echo "install identities verified"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: app-standalone-debug.apk
+        path: app/build/outputs/apk/debug/app-standalone-debug.apk
+        archive: false
+        retention-days: 1

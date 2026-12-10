@@ -17,8 +17,6 @@ import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.Gravity
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -73,6 +71,8 @@ import org.lineageos.glimpse.models.AlbumType
 import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.RequestStatus
+import org.lineageos.glimpse.ui.SelectionActionCell
+import org.lineageos.glimpse.ui.applyWideScreenCap
 import org.lineageos.glimpse.ui.dialogs.ImageToolboxBottomSheet
 import org.lineageos.glimpse.ui.dialogs.PrivacyPinDialog
 import org.lineageos.glimpse.ui.recyclerview.ThumbnailAdapter
@@ -214,7 +214,7 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
                                 imageMedias,
                             ) {
                                 selectionTracker?.clearSelection()
-                            }.show()
+                            }.also { it.applyWideScreenCap() }.show()
                         }
 
                         true
@@ -466,6 +466,7 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
             if (selectionActive) updateSelectionGridPadding()
             true
         }.also { view.viewTreeObserver.addOnPreDrawListener(it) }
+        selectionSheet.applyWideScreenCap(sheetBehavior)
         sheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onSlide(bottomSheet: View, slideOffset: Float) = updateSelectionGridPadding()
             override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -534,6 +535,11 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
         recyclerView.layoutManager = ThumbnailLayoutManager(
             requireContext(), thumbnailAdapter
         )
+        recyclerView.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            val grid = view as RecyclerView
+            (grid.layoutManager as? ThumbnailLayoutManager)
+                ?.updateSpanForAvailableWidth(grid.width)
+        }
         recyclerView.adapter = thumbnailAdapter
         (recyclerView as SelectionGestureRecyclerView).onGestureFinished = {
             if (pendingSelectionStart) {
@@ -655,9 +661,12 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
 
-        recyclerView.layoutManager = ThumbnailLayoutManager(
-            requireContext(), thumbnailAdapter
-        )
+        // The width here may still be the pre-relayout one; the layout
+        // listener re-runs with the final width. Also re-apply the
+        // wide-window sheet cap for the new window size.
+        (recyclerView.layoutManager as? ThumbnailLayoutManager)
+            ?.updateSpanForAvailableWidth(recyclerView.width)
+        selectionSheet.applyWideScreenCap(sheetBehavior)
     }
 
     private suspend fun loadData() {
@@ -670,7 +679,7 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
                                 AlbumViewModel.AlbumRequest(
                                     albumType = albumType,
                                     albumUri = albumUri,
-                                    mediaType = mediaType,
+                                    mediaType = mediaType ?: it.mediaType,
                                     mimeType = it.mimeType ?: mimeType,
                                 )
                             )
@@ -787,7 +796,9 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
         // The Reels page lives beneath MainFragment's app bar. Remove only the app
         // chrome temporarily, so this fragment's background reaches the status bar.
         if (hideToolbar) {
-            selectionParentAppBar = parentFragment?.view?.findViewById(R.id.appBarLayout)
+            // Round 18: in the picker the title bar belongs to PickerActivity.
+            selectionParentAppBar = activity?.findViewById(R.id.pickerAppBarLayout)
+                ?: parentFragment?.view?.findViewById(R.id.appBarLayout)
             selectionParentAppBar?.let { parentAppBarWasVisible = it.isVisible; it.isVisible = false }
             selectionNavigationBar = activity?.findViewById(R.id.navigationBarView)
             selectionNavigationBar?.let { navigationBarWasVisible = it.isVisible; it.isVisible = false }
@@ -817,33 +828,17 @@ class AlbumFragment : Fragment(R.layout.fragment_album) {
         val foreground = com.google.android.material.color.MaterialColors.getColor(
             selectionSheet, com.google.android.material.R.attr.colorOnSurface)
         items.forEach { item ->
-            val cell = LinearLayout(requireContext()).apply {
-                tag = item.itemId
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                minimumHeight = (80 * density).toInt()
-                setPadding((4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt())
-                isClickable = true
-                isFocusable = true
-                contentDescription = item.title
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener { onSelectionAction(item) }
-            }
-            cell.addView(ImageView(requireContext()).apply {
-                setImageDrawable(item.icon?.mutate())
-                imageTintList = android.content.res.ColorStateList.valueOf(foreground)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams((24 * density).toInt(), (24 * density).toInt()))
-            cell.addView(TextView(requireContext()).apply {
-                text = if (item.itemId == R.id.moveToTrash) getString(R.string.delete) else item.title
-                gravity = Gravity.CENTER
-                maxLines = 2
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (6 * density).toInt()
-            })
+            val cell = SelectionActionCell.create(
+                requireContext(),
+                icon = item.icon?.mutate(),
+                label = if (item.itemId == R.id.moveToTrash) getString(R.string.delete) else item.title ?: "",
+                title = item.title ?: "",
+                tint = foreground,
+            ) { onSelectionAction(item) }
+            cell.tag = item.itemId
             selectionPrimary.addView(cell,
-                LinearLayout.LayoutParams((88 * density).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
+                LinearLayout.LayoutParams((SelectionActionCell.CELL_WIDTH_DP * density).toInt(),
+                    ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         selectionMore.isVisible = false
         selectionSheetHint.isVisible = false
